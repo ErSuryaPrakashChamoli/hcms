@@ -217,7 +217,9 @@ class RecentUploads extends Page implements HasTable
                             'imported' => 'success', 'approved', 'validated' => 'warning', 'failed', 'discarded' => 'danger', default => 'gray',
                         },
                     })
-                    ->description(fn (EmployeeImport $record) => self::statusDetail($record))->wrap(),
+                    ->wrap(),
+                // Owner, 2026-12-16: whom it is with and what happens next, in its own column.
+                TextColumn::make('standing')->label('Where it stands')->state(fn (EmployeeImport $record) => self::statusDetail($record))->placeholder('—')->wrap(),
                 TextColumn::make('uploader.name')->label('Uploaded by')->searchable(),
                 TextColumn::make('run_started_at')->label('Run started')->dateTime()->timezone(fn () => CheckProgress::zone())->placeholder('—')->toggleable(),
                 TextColumn::make('imported_at')->label('Run finished')->dateTime()->timezone(fn () => CheckProgress::zone())->placeholder('—')->toggleable(),
@@ -253,6 +255,8 @@ class RecentUploads extends Page implements HasTable
                 Action::make('open')->label('Open')->icon('heroicon-m-arrow-top-right-on-square')->color('gray')
                     ->url(fn (EmployeeImport $record) => self::urlFor($record))->visible(fn (EmployeeImport $record) => self::urlFor($record) !== null),
                 ImportActions::sendForApproval(),
+                ImportActions::approveUpload(approverOnly: true),
+                ImportActions::rejectUpload(),
                 ImportActions::undoUpload(),
                 ImportActions::downloadOriginal(),
                 ImportActions::downloadResults(),

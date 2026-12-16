@@ -31,6 +31,8 @@ class ListEmployeeImports extends PeopleListRecords
                     return response()->streamDownload(fn () => print ($csv), 'employee-import-template.csv', ['Content-Type' => 'text/csv']);
                 }),
             CreateAction::make()
+                // Owner, 2026-12-16: an approver of these uploads approves them; another person uploads.
+                ->disabled(fn () => ImportActions::uploadRefusal('employees') !== null)->tooltip(fn () => ImportActions::uploadRefusal('employees'))
                 ->label('Upload CSV')
                 ->modalWidth('4xl')->modalSubmitActionLabel('Upload and continue')->createAnother(false)->modalContentFooter(null)
                 ->modalHeading('Upload an employee file')
@@ -39,7 +41,7 @@ class ListEmployeeImports extends PeopleListRecords
                     ImportActions::modeField(EmployeeImports::MODES),
                     ImportActions::formatSection('employees'),
                 ])
-                ->using(fn (array $data) => app(EmployeeImports::class)->register($data['file'], ImportActions::originalName($data), auth()->user(), mode: ImportMode::from($data['mode'])))
+                ->using(fn (array $data, CreateAction $action) => ImportActions::keep($action, fn () => app(EmployeeImports::class)->register($data['file'], ImportActions::originalName($data), auth()->user(), mode: ImportMode::from($data['mode']))))
                 ->successRedirectUrl(fn ($record) => EmployeeImportResource::getUrl('view', ['record' => $record])),
         ];
     }

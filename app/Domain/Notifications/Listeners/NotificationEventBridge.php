@@ -44,6 +44,7 @@ use App\Domain\Workflow\Events\WorkflowCompleted;
 use App\Domain\Workflow\Events\WorkflowTaskAssigned;
 use App\Domain\Workforce\Events\WorkforceEvent;
 use Illuminate\Events\Dispatcher;
+use Illuminate\Support\Str;
 
 /**
  * Domain events -> notification engine (tenant rules). Task assignments additionally get a
@@ -110,9 +111,9 @@ final class NotificationEventBridge
         $what = ($c['type_label'] ?? 'Upload').' '.($c['file'] ?? '');
         $title = match ($event->name) {
             'import.validated' => $what.' is waiting for your approval',
-            'import.approved' => $what.' was approved'.(isset($c['by']) ? ' by '.$c['by'] : '').'; it can be run',
-            'import.rejected' => $what.' was rejected by its workflow; upload a corrected file',
-            'import.completed' => $what.' has been run',
+            'import.approved' => $what.' was approved'.(isset($c['by']) ? ' by '.$c['by'] : ''),
+            'import.rejected' => $what.' was rejected'.(isset($c['by']) ? ' by '.$c['by'] : '').(filled($c['note'] ?? null) ? ': '.Str::limit((string) $c['note'], 120) : '').'; upload a corrected file',
+            'import.completed' => $what.' is in the system'.(isset($c['failed']) && (int) $c['failed'] > 0 ? ' ('.(int) $c['failed'].' row(s) failed)' : ''),
             default => str_replace('.', ' ', $event->name),
         };
 

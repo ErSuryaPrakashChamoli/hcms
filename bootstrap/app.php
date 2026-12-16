@@ -9,6 +9,7 @@ use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\AuthenticateApiKey;
 use App\Http\Middleware\EnforceIdempotency;
 use App\Http\Middleware\EnsureSessionIsValid;
+use App\Http\Middleware\ReleaseFingerprint;
 use App\Http\Middleware\ResolveTenant;
 use App\Http\Middleware\SecurityHeaders;
 use App\Support\Observability\ErrorTracker;
@@ -46,6 +47,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend(AssignRequestId::class);
         // SaaS.8: framing, sniffing, referrer and HSTS headers on every response.
         $middleware->append(SecurityHeaders::class);
+        // Owner, 2026-12-16: /up says which release the website's PHP serves (deploy.sh checks it after reloading PHP).
+        $middleware->append(ReleaseFingerprint::class);
         $middleware->alias(['api.key' => AuthenticateApiKey::class, 'api.idempotent' => EnforceIdempotency::class]);
         $middleware->throttleApi();
         // Phase 14: one error envelope for every /api/* error; idempotency only after the key has bound the tenant.

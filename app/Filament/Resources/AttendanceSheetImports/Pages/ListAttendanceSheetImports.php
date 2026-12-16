@@ -28,6 +28,8 @@ class ListAttendanceSheetImports extends PeopleListRecords
                 ->schema([ImportActions::monthField()])
                 ->action(fn (array $data) => response()->streamDownload(fn () => print (app(AttendanceSheetImports::class)->template($data['month'])), "attendance-{$data['month']}.csv", ['Content-Type' => 'text/csv'])),
             CreateAction::make()
+                // Owner, 2026-12-16: an approver of these uploads approves them; another person uploads.
+                ->disabled(fn () => ImportActions::uploadRefusal(AttendanceSheetImports::TYPE) !== null)->tooltip(fn () => ImportActions::uploadRefusal(AttendanceSheetImports::TYPE))
                 ->label('Upload attendance CSV')
                 ->modalWidth('4xl')->modalSubmitActionLabel('Upload and continue')->createAnother(false)->modalContentFooter(null)
                 ->modalHeading('Upload a month\'s attendance')
@@ -38,7 +40,7 @@ class ListAttendanceSheetImports extends PeopleListRecords
                     ImportActions::blankDaysField(),
                     ImportActions::formatSection(AttendanceSheetImports::TYPE),
                 ])
-                ->using(fn (array $data) => app(AttendanceSheetImports::class)->register($data['file'], ImportActions::originalName($data), auth()->user(), $data['month'], ImportMode::from($data['mode']), $data['blank_days']))
+                ->using(fn (array $data, CreateAction $action) => ImportActions::keep($action, fn () => app(AttendanceSheetImports::class)->register($data['file'], ImportActions::originalName($data), auth()->user(), $data['month'], ImportMode::from($data['mode']), $data['blank_days'])))
                 ->successRedirectUrl(fn ($record) => AttendanceSheetImportResource::getUrl('view', ['record' => $record])),
         ];
     }

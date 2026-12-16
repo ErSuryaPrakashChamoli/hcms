@@ -233,10 +233,23 @@ class DataImport extends Page implements HasSchemas
         return array_values(array_map(fn (array $c) => $c[0], array_filter($format['columns'], fn (array $c) => WorkbookWriter::isRequired((string) $c[1], (string) ($this->intent['mode'] ?? 'both')))));
     }
 
+    /** Owner, 2026-12-16: an approver of this upload type approves it; another person uploads it (said on step 2). */
+    public function uploadRefusal(): ?string
+    {
+        $type = $this->current()['type'] ?? null;
+
+        return is_string($type) ? ImportGovernance::uploadRefusalFor($type, auth()->user()) : null;
+    }
+
     /** Step 2 → 3: keep the intent. */
     public function toPrepare(): void
     {
         $process = $this->requireProcess();
+        if (($why = $this->uploadRefusal()) !== null) {
+            Notification::make()->danger()->title('Not allowed')->body($why)->persistent()->send();
+
+            return;
+        }
         $state = $this->form->getState();
         $this->intent = array_filter([
             'mode' => $process['mode'] ?? ($state['mode'] ?? (ImportCatalogue::modes($process) === null ? null : 'both')),
@@ -259,7 +272,7 @@ class DataImport extends Page implements HasSchemas
             $import->update(['options' => array_merge($import->options ?? [], ['process' => $process['key']])]);
             ImportTypes::service($import->type)->inspect($import);
         } catch (RuntimeException $e) {
-            Notification::make()->danger()->title('The file could not be read')->body($e->getMessage())->persistent()->send();
+            Notification::make()->danger()->title($this->uploadRefusal() !== null ? 'Not allowed' : 'The file could not be read')->body($e->getMessage())->persistent()->send();
 
             return;
         }

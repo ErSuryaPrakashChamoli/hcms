@@ -97,7 +97,9 @@
                             <p class="pos-di-card-sub">Rows outside your choice are skipped.</p>
                         </div>
                     </div>
-                    @if (isset($process['mode']))
+                    @if ($refusal = $this->uploadRefusal())
+                        <div class="pos-di-note" data-tone="error"><x-filament::icon icon="heroicon-m-no-symbol" /><span>{{ $refusal }}</span></div>
+                    @elseif (isset($process['mode']))
                         <div class="pos-di-note"><x-filament::icon icon="heroicon-m-information-circle" /><span>{{ $process['mode'] === 'new' ? 'Rows for records already on file are skipped.' : 'Rows for records not on file are skipped.' }}</span></div>
                     @elseif (\App\Domain\Employment\Imports\ImportCatalogue::modes($process) === null)
                         <div class="pos-di-note"><x-filament::icon icon="heroicon-m-information-circle" /><span>Records already loaded are skipped.</span></div>
@@ -106,7 +108,7 @@
                     <div class="pos-di-actions">
                         <x-filament::button color="gray" icon="heroicon-m-arrow-left" wire:click="back">Back</x-filament::button>
                         <div class="pos-di-actions-end">
-                            <x-filament::button wire:click="toPrepare" icon="heroicon-m-arrow-right" icon-position="after">Next: prepare your data</x-filament::button>
+                            <x-filament::button wire:click="toPrepare" icon="heroicon-m-arrow-right" icon-position="after" :disabled="$refusal !== null">Next: prepare your data</x-filament::button>
                         </div>
                     </div>
                 </section>
@@ -268,7 +270,7 @@
                         @elseif ($review['waiting'])
                             <div class="pos-di-note"><x-filament::icon icon="heroicon-m-clock" /><span>{{ rtrim($review['waiting'], '.') }}.</span></div>
                         @elseif ($import->create_count + $import->update_count === 0)
-                            <div class="pos-di-note" data-tone="warning"><x-filament::icon icon="heroicon-m-information-circle" /><span>Nothing to import: no row adds or changes anything.</span></div>
+                            <div class="pos-di-note" data-tone="warning"><x-filament::icon icon="heroicon-m-information-circle" /><span>{{ \App\Domain\Employment\Imports\UploadStanding::line($import, auth()->user()) }}</span></div>
                         @endif
 
                         @if ($review['can_submit'])

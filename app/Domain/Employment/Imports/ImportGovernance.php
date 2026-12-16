@@ -23,8 +23,11 @@ use RuntimeException;
  *     `imports.approver_role` when one is set) approves; for bank and salary uploads that checker may open the upload
  *     once it is validated;
  *   - workflow: validating the upload raises `import.validated`, which starts the workflows listening for it (subject:
- *     the upload); ImportWorkflowBridge approves or discards it when the run ends. While a run is open nobody approves by
- *     hand; with no run, maker-checker applies.
+ *     the upload); ImportWorkflowBridge approves and runs, or discards, it when the run ends. While a run is open nobody
+ *     approves by hand; with no run, maker-checker applies.
+ * Owner, 2026-12-16: the people an upload type names as approvers do not upload it (uploadRefusal, on the model); an
+ * upload waiting for a person is in their Inbox (UploadApprovalSource); approving writes the data at once; an upload
+ * that writes nothing asks nobody.
  * The rule is enforced on the model (every upload service's approve() goes through it), so no screen or path skips it.
  */
 final class ImportGovernance
@@ -206,16 +209,155 @@ final class ImportGovernance
      */
     public static function maySendForApproval(EmployeeImport $import, ?User $user): bool
     {
-        return $user !== null && $import->status === 'validated' && ! $import->isSheet()
+        return $user !== null && $import->status === 'validated' && ! $import->isSheet() && self::hasRowsToImport($import)
             && self::modeFor($import) === 'workflow' && self::openWorkflow($import) === null && self::workflowListening()
             && ((int) $import->uploaded_by === (int) $user->getKey() || ImportTypes::allowed($user, (string) $import->type));
+    }
+
+    /** A checked upload with something to write and no row left to decide (a master upload counts its worksheets later). */
+    public static function hasRowsToImport(EmployeeImport $import): bool
+    {
+        return (int) self::attribute($import, 'review_count') === 0 && self::writesSomething($import);
+    }
+
+    /** Whether a checked upload would add or change anything (an upload of rows already in writes nothing). */
+    public static function writesSomething(EmployeeImport $import): bool
+    {
+        return $import->isWorkbook() || (int) self::attribute($import, 'create_count') + (int) self::attribute($import, 'update_count') > 0;
+    }
+
+    /**
+     * Owner, 2026-12-16: a checked upload no workflow decides (maker-checker, or workflow approval with no published
+     * workflow) waits for a person: it is listed in the Inbox of those who may approve it (UploadApprovalSource).
+     */
+    public static function waitsForPerson(EmployeeImport $import): bool
+    {
+        if ($import->status !== 'validated' || $import->isSheet() || ! self::hasRowsToImport($import)) {
+            return false;
+        }
+
+        return match (self::modeFor($import)) {
+            'other_person' => true,
+            'workflow' => self::openWorkflow($import) === null && ! self::workflowListening(),
+            default => false,
+        };
+    }
+
+    /** Whether the user is one of the people who approve this upload by hand (Inbox, upload screens). */
+    public static function approvesByHand(EmployeeImport $import, User $user): bool
+    {
+        if (! self::waitsForPerson($import) || ! self::mayApproveNow($import, $user)) {
+            return false;
+        }
+
+        // With no approver role set, a checker is someone else who may work on that upload type.
+        return self::approverRole() !== null || ImportTypes::allowed($user, (string) $import->type);
+    }
+
+    /**
+     * Owner, 2026-12-16: an approver rejects a checked upload: it is discarded with their note, kept on the upload (who,
+     * when, why) and sent to its uploader, who uploads a corrected file.
+     */
+    public static function reject(EmployeeImport $import, User $by, string $note, ?string $auditReason = null): EmployeeImport
+    {
+        if (trim($note) === '') {
+            throw new RuntimeException('Add a reason so the uploader knows what to correct.');
+        }
+        $import->options = array_merge($import->options ?? [], ['rejected' => ['by' => (int) $by->getKey(), 'at' => now()->toIso8601String(), 'note' => mb_substr(trim($note), 0, 500)]]);
+        ImportTypes::service((string) $import->type)->discard($import, $auditReason ?? 'Rejected: '.trim($note));
+        ImportEvent::dispatch('import.rejected', $import->refresh(), self::eventContext($import) + ['by' => $by->name, 'note' => trim($note)], [(int) $import->uploaded_by]);
+
+        return $import;
     }
 
     /** Whether an active, published workflow starts on "Data upload validated" (without one, maker-checker applies). */
     public static function workflowListening(): bool
     {
+        return self::listening()->exists();
+    }
+
+    /** @return Builder<Workflow> the active, published workflows that start on "Data upload validated" */
+    private static function listening(): Builder
+    {
         return Workflow::query()->where('trigger_event', 'import.validated')->where('status', 'active')->whereHas('published')
-            ->where(fn (Builder $q) => $q->whereNull('subject_type')->orWhere('subject_type', EmployeeImport::class))->exists();
+            ->where(fn (Builder $q) => $q->whereNull('subject_type')->orWhere('subject_type', EmployeeImport::class));
+    }
+
+    /**
+     * Owner, 2026-12-16: the people named to approve this upload: the people and roles the published upload workflows'
+     * approval steps name (fallbacks too) under workflow approval, else the approver role's holders. Relative approvers
+     * (a line manager) name nobody in advance; under "the person working on it approves" nobody is named.
+     *
+     * @return list<int>
+     */
+    public static function approverIds(EmployeeImport $import): array
+    {
+        $mode = self::modeFor($import);
+        if ($mode === 'self') {
+            return [];
+        }
+        $userIds = [];
+        $roleIds = [];
+        $workflows = $mode === 'workflow' ? self::listening()->with('published')->get() : collect();
+        foreach ($workflows as $workflow) {
+            foreach ($workflow->published?->nodes() ?? [] as $node) {
+                if (($node['type'] ?? null) !== 'approval') {
+                    continue;
+                }
+                $config = (array) ($node['config'] ?? []);
+                foreach ([$config['approver'] ?? null, $config['fallback'] ?? null, ...array_values((array) ($config['approvers'] ?? []))] as $spec) {
+                    match ($spec['type'] ?? null) {
+                        'user' => $userIds[] = (int) ($spec['user_id'] ?? 0),
+                        'role' => $roleIds[] = (int) ($spec['role_id'] ?? 0),
+                        default => null,
+                    };
+                }
+            }
+        }
+        if ($workflows->isEmpty() && ($slug = self::approverRole()) !== null) {
+            $roleIds[] = (int) Role::query()->where('slug', $slug)->value('id');
+        }
+        $roleIds = array_values(array_filter($roleIds));
+        $holders = $roleIds === [] ? [] : User::query()->forCurrentTenant()->whereHas('roles', fn (Builder $q) => $q->whereKey($roleIds))->pluck('id')->all();
+
+        return array_values(array_unique(array_filter(array_map('intval', [...$userIds, ...$holders]))));
+    }
+
+    /** The same, before a file is chosen: whether this person may upload this type at all (Data import, upload screens). */
+    public static function uploadRefusalFor(string $type, ?User $user): ?string
+    {
+        if ($user === null) {
+            return null;
+        }
+
+        return self::uploadRefusal(new EmployeeImport(['type' => $type, 'source' => 'ui', 'uploaded_by' => $user->getKey()]));
+    }
+
+    /** Owner, 2026-12-16: an approver of an upload type does not upload it; another person uploads, they approve. */
+    public static function uploadRefusal(EmployeeImport $import): ?string
+    {
+        if ($import->isSheet() || $import->source !== 'ui' || $import->uploaded_by === null
+            || ! in_array((int) $import->uploaded_by, self::approverIds($import), true)) {
+            return null;
+        }
+
+        $label = ImportTypes::label((string) $import->type);
+
+        return 'You approve '.$label.(preg_match('/(upload|import)$/i', $label) ? 's' : ' uploads').', so you cannot upload them: another person uploads, you approve.';
+    }
+
+    /**
+     * Owner, 2026-12-16: an approved upload goes into the system at once (a master upload starts its worksheets), run as
+     * its uploader while they may still work on it (bank and salary uploads are run by their uploader only), else by the
+     * approver.
+     */
+    public static function runApproved(EmployeeImport $import, User $approver): EmployeeImport
+    {
+        $uploader = User::query()->find($import->uploaded_by);
+        $runner = $uploader !== null && $uploader->isActive() && ImportTypes::allowed($uploader, (string) $import->type) ? $uploader : $approver;
+        $service = ImportTypes::service((string) $import->type);
+
+        return $service instanceof WorkbookImports ? $service->start($import, $runner) : $service->run($import, $runner);
     }
 
     /** Start the workflows on "Data upload validated" for the upload now, as checking it does; the run started. */
@@ -238,6 +380,14 @@ final class ImportGovernance
     }
 
     // ---- model hooks (EmployeeImport::booted) ----------------------------------------------------------------
+
+    /** Before an upload is kept: an approver of its type does not upload it (every screen and path). */
+    public static function creating(EmployeeImport $import): void
+    {
+        if (($why = self::uploadRefusal($import)) !== null) {
+            throw new RuntimeException($why);
+        }
+    }
 
     /** Before an upload is saved: the approval rule, and the time a run starts. */
     public static function updating(EmployeeImport $import): void
@@ -276,9 +426,13 @@ final class ImportGovernance
         }
 
         match ($import->status) {
-            'validated' => ImportEvent::dispatch('import.validated', $import, $context, self::modeFor($import) !== 'self' ? self::checkerIds($import) : [], self::modeFor($import) === 'workflow' && self::openWorkflow($import) === null),
+            // Owner, 2026-12-16: an upload that writes nothing (every row already in) asks nobody to approve it.
+            'validated' => ImportEvent::dispatch('import.validated', $import, $context, self::modeFor($import) !== 'self' && self::writesSomething($import) ? self::checkerIds($import) : [],
+                self::modeFor($import) === 'workflow' && self::writesSomething($import) && self::openWorkflow($import) === null),
             'approved' => ImportEvent::dispatch('import.approved', $import, $context + ['by' => User::query()->find($import->approved_by)?->name], (int) $import->approved_by !== (int) $import->uploaded_by ? [(int) $import->uploaded_by] : []),
-            'imported' => ImportEvent::dispatch('import.completed', $import, $context + ['failed' => (int) self::attribute($import, 'failure_count')]),
+            // Owner, 2026-12-16: the uploader hears the data is in when someone else approved it.
+            'imported' => ImportEvent::dispatch('import.completed', $import, $context + ['failed' => (int) self::attribute($import, 'failure_count')],
+                self::attribute($import, 'approved_by') !== null && (int) self::attribute($import, 'approved_by') !== (int) $import->uploaded_by ? [(int) $import->uploaded_by] : []),
             default => null,
         };
     }

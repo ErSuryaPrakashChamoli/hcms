@@ -31,6 +31,7 @@ use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\View;
+use Filament\Support\Exceptions\Halt;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
@@ -126,18 +127,9 @@ final class ImportActions
 
             self::sendForApproval(),
 
-            Action::make('approve')->label('Approve import')->icon('heroicon-m-hand-thumb-up')->color('warning')
-                ->visible(fn (EmployeeImport $record) => $record->status === 'validated' && ImportGovernance::mayApproveNow($record, auth()->user()))
-                ->requiresConfirmation()
-                ->modalDescription(fn (EmployeeImport $record) => match ($record->type) {
-                    PunchImports::TYPE => "Records {$record->create_count} punch(es), skips {$record->error_count} error(s) and {$record->skip_count} duplicate(s).",
-                    SalaryImports::TYPE => "Prepares a draft cycle of {$record->create_count} line(s), skips {$record->error_count} error(s) and {$record->skip_count} other(s).",
-                    BankAccountImports::TYPE => "Adds bank details for {$record->create_count} and updates them for {$record->update_count} employee(s), skips {$record->error_count} error(s) and {$record->skip_count} other(s).",
-                    AttendanceSheetImports::TYPE => 'Marks '.self::monthLabel($record)." attendance for {$record->create_count} and corrects {$record->update_count} employee(s), skips {$record->error_count} error(s) and {$record->skip_count} other(s).",
-                    default => "Creates {$record->create_count} and updates {$record->update_count} employee(s), skips {$record->error_count} error(s) and {$record->skip_count} other(s).",
-                })
-                ->schema([Textarea::make(AuditReasonField::NAME)->label('Reason')->required()->maxLength(500)])
-                ->action(fn (EmployeeImport $record, array $data) => self::run(fn () => $svc($record)->approve($record, auth()->user(), $data[AuditReasonField::NAME]), 'Import approved')),
+            self::approveUpload(),
+
+            self::rejectUpload(),
 
             Action::make('run')->label('Run import')->icon('heroicon-m-play')->color('success')
                 ->visible(fn (EmployeeImport $record) => $record->status === 'approved')
@@ -182,6 +174,27 @@ final class ImportActions
         ];
     }
 
+    /** Owner, 2026-12-16: why the signed-in person may not upload this type (they approve it), for the upload buttons. */
+    public static function uploadRefusal(string $type): ?string
+    {
+        return ImportGovernance::uploadRefusalFor($type, auth()->user());
+    }
+
+    /**
+     * Owner, 2026-12-16: keep an uploaded file as an upload; a refusal (an approver of the type uploading, a file that
+     * cannot be taken) is said in a notification and the form stays open, never an error page.
+     */
+    public static function keep(Action $action, callable $register): EmployeeImport
+    {
+        try {
+            return $register();
+        } catch (RuntimeException $e) {
+            Notification::make()->danger()->title('Not uploaded')->body($e->getMessage())->persistent()->send();
+
+            throw (new Halt)->rollBackDatabaseTransaction();
+        }
+    }
+
     /** Owner, 2026-12-15: send a checked upload that no workflow is deciding to its approval workflow. */
     public static function sendForApproval(): Action
     {
@@ -189,6 +202,46 @@ final class ImportActions
             ->visible(fn (EmployeeImport $record) => ImportGovernance::maySendForApproval($record, auth()->user()))
             ->requiresConfirmation()
             ->action(fn (EmployeeImport $record) => self::run(fn () => ImportGovernance::sendForApproval($record, auth()->user()), 'Sent for approval'));
+    }
+
+    /**
+     * Owner, 2026-12-16: approving writes the data at once; nobody has to come back and press Run. On lists it is offered
+     * to the upload's approvers only ($approverOnly); on the upload's own screen to whoever the approval rule allows.
+     */
+    public static function approveUpload(bool $approverOnly = false): Action
+    {
+        return Action::make('approve')->label('Approve and import')->icon('heroicon-m-hand-thumb-up')->color('warning')
+            ->visible(fn (EmployeeImport $record) => ($user = auth()->user()) !== null && $record->status === 'validated'
+                && ($approverOnly ? ImportGovernance::approvesByHand($record, $user) : ImportGovernance::mayApproveNow($record, $user)))
+            ->requiresConfirmation()
+            ->modalDescription(fn (EmployeeImport $record) => match ($record->type) {
+                PunchImports::TYPE => "Records {$record->create_count} punch(es), skips {$record->error_count} error(s) and {$record->skip_count} duplicate(s).",
+                SalaryImports::TYPE => "Prepares a draft cycle of {$record->create_count} line(s), skips {$record->error_count} error(s) and {$record->skip_count} other(s).",
+                BankAccountImports::TYPE => "Adds bank details for {$record->create_count} and updates them for {$record->update_count} employee(s), skips {$record->error_count} error(s) and {$record->skip_count} other(s).",
+                AttendanceSheetImports::TYPE => 'Marks '.self::monthLabel($record)." attendance for {$record->create_count} and corrects {$record->update_count} employee(s), skips {$record->error_count} error(s) and {$record->skip_count} other(s).",
+                default => "Creates {$record->create_count} and updates {$record->update_count} record(s), skips {$record->error_count} error(s) and {$record->skip_count} other(s).",
+            })
+            ->schema([Textarea::make(AuditReasonField::NAME)->label('Reason')->required()->maxLength(500)])
+            ->action(fn (EmployeeImport $record, array $data) => self::run(function () use ($record, $data) {
+                self::service($record)->approve($record, auth()->user(), $data[AuditReasonField::NAME]);
+
+                return ImportGovernance::runApproved($record->refresh(), auth()->user());
+            }, fn (EmployeeImport $i) => match ($i->status) {
+                'imported' => 'Approved and imported: '.(UploadStanding::line($i, auth()->user()) ?? 'done'),
+                'failed' => 'Approved; the import failed',
+                default => 'Approved: importing now',
+            }));
+    }
+
+    /** Owner, 2026-12-16: the approver turns a checked upload down; its uploader is told why and uploads a corrected file. */
+    public static function rejectUpload(): Action
+    {
+        return Action::make('rejectUpload')->label('Reject')->icon('heroicon-m-hand-thumb-down')->color('danger')
+            ->visible(fn (EmployeeImport $record) => ($user = auth()->user()) !== null && ImportGovernance::approvesByHand($record, $user))
+            ->requiresConfirmation()
+            ->modalDescription(fn (EmployeeImport $record) => 'The upload is discarded and '.($record->uploader?->name ?? 'its uploader').' is told why.')
+            ->schema([Textarea::make('note')->label('Reason')->required()->maxLength(500)])
+            ->action(fn (EmployeeImport $record, array $data) => self::run(fn () => ImportGovernance::reject($record, auth()->user(), (string) $data['note']), 'Upload rejected'));
     }
 
     /** Owner, 2026-12-16: take a run monthly attendance upload back; its days are worked out again. */

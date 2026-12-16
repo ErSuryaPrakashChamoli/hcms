@@ -201,6 +201,7 @@ use App\Domain\Experience\Sources\ProfileChangeApprovalSource;
 use App\Domain\Experience\Sources\SalaryStructureApprovalSource;
 use App\Domain\Experience\Sources\TimeOfficeApprovalSource;
 use App\Domain\Experience\Sources\TransferApprovalSource;
+use App\Domain\Experience\Sources\UploadApprovalSource;
 use App\Domain\Feedback\Models\FeedbackRequest;
 use App\Domain\Feedback\Models\FeedbackTemplate;
 use App\Domain\Feedback\Models\QuestionBank;
@@ -396,7 +397,9 @@ class ParityServiceProvider extends ServiceProvider
             // Salary structure versions waiting for a second person's approval.
             SalaryStructureApprovalSource::class,
             // Pay review cycles (salary uploads and merit cycles), one item per cycle for whoever takes the next step.
-            CompensationCycleApprovalSource::class], 'humiq.approval_sources');
+            CompensationCycleApprovalSource::class,
+            // Owner, 2026-12-16: checked data uploads waiting for a person's approval (no workflow deciding them).
+            UploadApprovalSource::class], 'humiq.approval_sources');
         // HROne parity PO-8: a batch unprocess leaves alone the encashments a payroll run not yet finalized carries.
         $this->app->bind(EncashmentsBeingPaid::class, PendingEncashmentPayments::class);
         $this->app->tag([LeaveEncashmentInput::class, AttendanceArrearInput::class, LoanDisbursementInput::class, LoanRecoveryInput::class, VariablePayInput::class, ReimbursementClaimInput::class, ShiftAllowanceInput::class,

@@ -27,6 +27,9 @@ class EmployeeImport extends Model
     {
         // HROne setup parity P2: the approval rule (imports.approval_mode) and the run start time hold for every upload
         // service; status changes raise the import events.
+        static::creating(function (EmployeeImport $import): void {
+            ImportGovernance::creating($import);
+        });
         static::updating(function (EmployeeImport $import): void {
             ImportGovernance::updating($import);
         });

@@ -201,9 +201,16 @@ local and newer pages are missing.
    - Rebuilds the config, route, event and view caches plus Filament's component cache (`filament:optimize`) and the
      icon cache. A stale Filament component cache hides every page and resource added since it was built.
    - `--except=cache` keeps the application cache (scheduler locks, heartbeat).
-7. `php artisan queue:restart`
+7. `php artisan queue:restart`, then reload the website's PHP (`systemctl reload php8.x-fpm`, or the web server for
+   mod_php). PHP's opcode cache keeps the previous release's code until then: on 2026-12-16 a deploy left production
+   on the old screens. deploy.sh reloads every running php-fpm / Apache service (as root or with passwordless sudo) and
+   says so when it cannot.
 8. `php artisan humiq:readiness`: no FAIL lines.
 9. `php artisan up`.
+10. Live check: deploy.sh stamps each release (`storage/app/release`: commit and time, read into the cached config as
+    `humiq.release`), and `/up` answers with a fingerprint of it in the `X-HumIQ-Release` header (a hash, never the
+    commit). After `up` the script compares the two and prints a WARNING when the website still serves an older
+    release. By hand: `curl -sI https://<host>/up | grep -i x-humiq-release`.
 
 ### 9a. Production baseline seed (`ProductionSeeder`)
 

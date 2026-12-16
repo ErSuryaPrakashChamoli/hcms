@@ -76,6 +76,10 @@ step "Code: $BRANCH at origin/$BRANCH"
 git checkout "$BRANCH"
 git merge --ff-only "origin/$BRANCH"
 git log -1 --format='%h %s (%cr)'
+# Owner, 2026-12-16: this release's stamp (commit and time), read into the cached configuration; /up answers with its
+# fingerprint and the live check at the end compares it (2026-12-16: a deploy left the website on the old screens).
+RELEASE="$(git rev-parse --short HEAD) $(date -u +%Y%m%dT%H%M%SZ)"
+printf '%s\n' "$RELEASE" > storage/app/release
 
 step "Settings: this release's names in .env, and no settings cached by the last release"
 # The cached config holds the last release's settings, which the commands below would read in place of this release's
@@ -106,6 +110,23 @@ step "Caches: clear the stale ones, rebuild config, routes, events, views, Filam
 php artisan optimize:clear --except=cache
 php artisan optimize
 php artisan queue:restart
+
+step "PHP: reload the website's PHP, so it serves this release (its opcode cache keeps the old code until then)"
+reloaded=""
+for unit in $(systemctl list-units --type=service --state=running --no-legend --plain 2> /dev/null |
+  awk '{ print $1 }' | grep -E '^(php[0-9.]*-fpm|php-fpm|apache2|httpd|lsws|lshttpd)\.service$' || true); do
+  if [ "$(id -u)" -eq 0 ]; then
+    systemctl reload "$unit" && reloaded="$reloaded $unit"
+  elif sudo -n true 2> /dev/null; then
+    sudo systemctl reload "$unit" && reloaded="$reloaded $unit"
+  fi
+done
+if [ -n "$reloaded" ]; then
+  echo "Reloaded:$reloaded"
+else
+  echo "PHP was not reloaded here (no running php-fpm / Apache service found, or no sudo)." >&2
+  echo "Reload it yourself, e.g. sudo systemctl reload php8.3-fpm (or restart the web server); the live check below tells." >&2
+fi
 
 step "Salary uploads left in draft: submitted for review, as their uploader"
 # Reported, never keeps the application down. Uploads run before 2026-12-07 stayed drafts nobody else could approve.
@@ -147,3 +168,23 @@ php artisan humiq:readiness || echo "Readiness reported FAIL lines above: review
 trap - ERR
 step "Back online"
 php artisan up
+
+step "Live check: the website serves this release"
+# Reported, never fails the deploy: the website answers /up with the fingerprint of the release its PHP has loaded.
+APP_URL=$(grep -E '^APP_URL=' .env | tail -n 1 | cut -d= -f2- | tr -d "\"'" || true)
+expected=$(printf '%s' "$RELEASE" | sha1sum | cut -c1-12)
+served=""
+if [ -n "$APP_URL" ] && command -v curl > /dev/null 2>&1; then
+  served=$(curl -sS -o /dev/null -D - --max-time 20 "${APP_URL%/}/up" 2> /dev/null |
+    awk -F': *' 'tolower($1) == "x-humiq-release" { print $2 }' | tr -d '\r' || true)
+fi
+if [ "$served" = "$expected" ]; then
+  echo "OK: ${APP_URL%/} serves release $RELEASE."
+elif [ -z "$APP_URL" ] || ! command -v curl > /dev/null 2>&1; then
+  echo "Not checked (no APP_URL in .env or no curl). Open ${APP_URL:-the site}/up and compare its X-HumIQ-Release header with $expected." >&2
+else
+  echo >&2
+  echo "WARNING: ${APP_URL%/} does NOT serve this release yet (it answered '${served:-no release}', expected $expected)." >&2
+  echo "The website's PHP still holds the previous code, so the screens stay as they were." >&2
+  echo "Reload PHP (sudo systemctl reload php8.3-fpm, or restart the web server), then rerun: curl -sI ${APP_URL%/}/up" >&2
+fi

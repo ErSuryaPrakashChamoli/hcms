@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
 
 /**
  * Owner, 2026-12-16: where an upload stands, in one short line naming who it is with: "With you: columns to match",
- * "Waiting for Priya · HR approval · since 15 Dec, 14:02", "Approved by Ravi on 15 Dec, 14:10 · to run", "Rejected by
+ * "Waiting for Priya · HR approval · since 15 Dec, 14:02", "Approved by Ravi on 15 Dec, 14:10 · Next: run it", "Rejected by
  * Ravi: wrong month", "Undone by Asha: 120 day(s) cleared". The viewer is "you". Read on Recent uploads, the upload's
  * own screen and Data import, so the uploader sees whom an upload waits for and what became of it, and why no
  * "Send for approval" is offered (no published workflow, a run still open, or the uploader approves it).
@@ -33,10 +33,10 @@ final class UploadStanding
             'inspected' => "With {$uploader}: columns to match",
             'mapped' => "With {$uploader}: rows to check",
             'validated' => self::checked($import, $viewer, $uploader),
-            'approved' => 'Approved by '.self::person($import->approved_by, $viewer).self::at($import->approved_at).' · to run',
+            'approved' => 'Approved by '.self::person($import->approved_by, $viewer).self::at($import->approved_at).' · Next: run it',
             'importing' => 'Running',
             'imported' => CycleProgress::importLine($import) ?? 'Imported'.self::at($import->imported_at).': '.self::counts($import),
-            'failed' => 'Failed'.($import->error ? ': '.Str::limit((string) $import->error, 80) : ''),
+            'failed' => 'Failed'.($import->error ? ': '.Str::limit((string) $import->error, 80) : '').' · Next: upload a corrected file',
             'discarded' => self::discarded($import, $viewer),
             'undone' => self::undone($import, $viewer),
             default => null,
@@ -49,32 +49,45 @@ final class UploadStanding
         if ((int) $import->review_count > 0) {
             return "With {$uploader}: {$import->review_count} row(s) to decide";
         }
-        if (! $import->isWorkbook() && (int) $import->create_count + (int) $import->update_count === 0) {
-            return 'Checked: nothing to import';
+        if (! ImportGovernance::hasRowsToImport($import)) {
+            return self::nothingToImport($import);
         }
         $mode = ImportGovernance::modeFor($import);
         if ($mode === 'self') {
-            return "With {$uploader}: to approve";
+            return "Checked · Next: {$uploader} ".($uploader === 'you' ? 'import' : 'imports').' it';
         }
         if ($mode === 'workflow') {
             if (($run = ImportGovernance::openWorkflow($import)) !== null) {
                 return self::waitingOn($run, $viewer);
             }
             if (! ImportGovernance::workflowListening()) {
-                return 'No published approval workflow · waiting for '.self::checkers($import, $viewer).' to approve';
+                return 'Waiting for '.self::checkers($import, $viewer).' to approve (Inbox) · no published workflow';
             }
+            $send = ' · Next: '.$uploader.' '.($uploader === 'you' ? 'send' : 'sends').' it for approval';
             $last = ImportGovernance::latestWorkflow($import);
             if ($last !== null && in_array($last->status, [InstanceStatus::Cancelled, InstanceStatus::Failed], true)) {
-                return 'Workflow run '.mb_strtolower($last->status->getLabel()).' · not sent again';
+                return 'Workflow run '.mb_strtolower($last->status->getLabel()).$send;
             }
             if ($last !== null && $last->status === InstanceStatus::Completed && $last->outcome === 'approved') {
-                return 'Approved in its workflow by the uploader · send for approval again';
+                return 'Approved in its workflow by the uploader'.$send;
             }
 
-            return 'Not sent for approval';
+            return 'Not sent for approval'.$send;
         }
 
-        return 'Waiting for '.self::checkers($import, $viewer).' to approve';
+        return 'Waiting for '.self::checkers($import, $viewer).' to approve (Inbox)';
+    }
+
+    /** A checked upload that writes nothing: why, and what to do with it. */
+    private static function nothingToImport(EmployeeImport $import): string
+    {
+        if ((int) $import->error_count > 0) {
+            return 'Nothing to import: '.$import->error_count.' row(s) with errors · Next: correct them and upload again';
+        }
+        // A monthly attendance upload can be taken back, so the same month can go through approval again.
+        $again = $import->type === AttendanceSheetImports::TYPE ? '; to load the month again, undo the earlier upload first' : '';
+
+        return 'Nothing new: no row adds or changes anything · Next: discard it'.$again;
     }
 
     /** An open workflow run: the people (or role) its pending steps are with, or whom it was sent back to. */
@@ -110,15 +123,19 @@ final class UploadStanding
             : self::names($holders->map(fn (User $u) => (int) $u->getKey() === (int) $viewer?->getKey() ? 'you' : $u->name)->all());
     }
 
-    /** A discarded upload: rejected in its workflow (by whom, why), or discarded by someone (the audit trail says who). */
+    /** A discarded upload: rejected by its approver (by whom, why), or discarded by someone (the audit trail says who). */
     private static function discarded(EmployeeImport $import, ?User $viewer): string
     {
+        $rejected = (array) ($import->options['rejected'] ?? []);
+        if ($rejected !== []) {
+            return 'Rejected by '.self::person($rejected['by'] ?? null, $viewer).(($rejected['note'] ?? '') !== '' ? ': '.Str::limit((string) $rejected['note'], 60) : '').' · Next: upload a corrected file';
+        }
         $run = ImportGovernance::latestWorkflow($import);
         if ($run !== null && $run->status === InstanceStatus::Completed && $run->outcome === 'rejected') {
             $by = WorkflowTask::query()->where('workflow_instance_id', $run->getKey())->whereNotNull('completed_by')->orderByDesc('completed_at')->orderByDesc('id')->value('completed_by');
             $note = $run->contextValue('last_note');
 
-            return 'Rejected by '.self::person($by, $viewer).($note ? ': '.Str::limit((string) $note, 60) : '');
+            return 'Rejected by '.self::person($by, $viewer).($note ? ': '.Str::limit((string) $note, 60) : '').' · Next: upload a corrected file';
         }
         $event = AuditEvent::query()->where('entity_type', EmployeeImport::class)->where('entity_id', (string) $import->getKey())
             ->latest('occurred_at')->latest('id')->first(['actor_id', 'actor_name', 'reason', 'occurred_at']);

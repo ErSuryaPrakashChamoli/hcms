@@ -10,12 +10,16 @@ use App\Domain\Employment\Actions\HireEmployeeAction;
 use App\Domain\Employment\Enums\ImportMode;
 use App\Domain\Employment\Imports\EmployeeImport;
 use App\Domain\Employment\Imports\EmployeeImports;
+use App\Domain\Employment\Imports\ImportGovernance;
+use App\Domain\Employment\Imports\UploadStanding;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Leave\Models\LeaveRequest;
 use App\Domain\Leave\Models\LeaveType;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Payroll\Services\PayCycle;
+use App\Domain\Platform\Services\SettingsRepository;
+use App\Domain\Workflow\Services\WorkflowEngine;
 use App\Filament\Pages\RecentUploads;
 use App\Filament\Resources\AttendanceSheetImports\AttendanceSheetImportResource;
 use App\Filament\Resources\AttendanceSheetImports\Pages\ListAttendanceSheetImports;
@@ -25,6 +29,7 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 require_once __DIR__.'/AttendanceTestHelpers.php';
+require_once __DIR__.'/../Workflow/WorkflowTestHelpers.php';
 
 /* Monthly attendance uploads: a sheet of day codes becomes marks the engine applies; the file never writes attendance days. */
 
@@ -271,4 +276,37 @@ it('undoes a run upload: its days are worked out again, an earlier upload\'s day
         ->callAction('undoUpload', ['audit_reason' => 'Start over'])->assertHasNoActionErrors()->assertNotified('Upload undone: 1 day(s) cleared');
     expect($fourth->refresh()->status)->toBe('undone')->and($mark($this->asha, '2026-10-02'))->toBeNull();
     Livewire::test(ViewAttendanceSheetImport::class, ['record' => $fourth->id])->assertActionHidden('undoUpload')->assertActionHidden('discard');
+});
+
+it('takes a month through approval: the approver cannot upload it, approving marks the days, a repeat says what to do', function () {
+    $approver = tenantUser($this->tenant, ['employee.view', 'employee.import', 'attendance.view', 'attendance.manage', 'task.view', 'task.act']);
+    app(SettingsRepository::class)->set('imports.approval_mode', 'workflow', 'Upload approval');
+    [$nodes, $edges] = linear([['id' => 'approve', 'type' => 'approval', 'name' => 'HR approval', 'config' => ['mode' => 'single', 'approver' => ['type' => 'user', 'user_id' => $approver->id]]]]);
+    publishWorkflow($nodes, $edges, ['name' => 'Data Upload Approval', 'trigger_event' => 'import.validated', 'subject_type' => EmployeeImport::class]);
+
+    // The approver approves; another person uploads.
+    $this->actingAs($approver);
+    expect(fn () => stageSheetCsv("Employee code,1\nEMP1,A\n"))->toThrow(RuntimeException::class, 'You approve Monthly attendance uploads');
+    $this->actingAs($this->hr);
+
+    $import = $this->imports->inspect(stageSheetCsv("Employee code,1,2\nEMP1,A,P\n"));
+    $import = $this->imports->validate($this->imports->map($import, $import->mapping));
+    $run = ImportGovernance::openWorkflow($import);
+    expect($run)->not->toBeNull()->and($run->tasks()->first()->assignee_id)->toBe($approver->id)
+        ->and(UploadStanding::line($import, $this->hr))->toStartWith('Waiting for '.$approver->name.' · HR approval · since ');
+
+    // Approved means in the system: the days are marked at once, in the uploader's name.
+    app(WorkflowEngine::class)->completeTask($run->tasks()->first(), 'approved', 'October is right', $approver);
+    expect($import->refresh()->status)->toBe('imported')->and($import->approved_by)->toBe($approver->id)
+        ->and(dayStatus($this->asha, '2026-10-01'))->toBe('absent')
+        ->and(AttendanceMark::query()->where('employee_import_id', $import->id)->value('marked_by'))->toBe($this->hr->id);
+
+    // The same sheet again writes nothing: no approval is asked for, and the line says what to do with it.
+    $again = $this->imports->inspect(stageSheetCsv("Employee code,1,2\nEMP1,A,P\n"));
+    $again = $this->imports->validate($this->imports->map($again, $again->mapping));
+    expect($again->create_count + $again->update_count)->toBe(0)->and(ImportGovernance::openWorkflow($again))->toBeNull()
+        ->and(ImportGovernance::maySendForApproval($again, $this->hr))->toBeFalse()
+        ->and(UploadStanding::line($again, $this->hr))->toBe('Nothing new: no row adds or changes anything · Next: discard it; to load the month again, undo the earlier upload first');
+    $bad = $this->imports->inspect(stageSheetCsv("Employee code,1\nEMP9,A\n"));
+    expect(UploadStanding::line($this->imports->validate($this->imports->map($bad, $bad->mapping)), $this->hr))->toBe('Nothing to import: 1 row(s) with errors · Next: correct them and upload again');
 });

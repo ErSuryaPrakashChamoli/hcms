@@ -217,6 +217,10 @@ return [
 
     'name' => env('HUMIQ_NAME', 'Markedge HumIQ'),
 
+    // The release deploy.sh stamped (commit and time). /up answers with its fingerprint, so the deploy can check the
+    // website's PHP serves this release and not the one its opcode cache still holds (ReleaseFingerprint).
+    'release' => is_file(storage_path('app/release')) ? trim((string) file_get_contents(storage_path('app/release'))) : null,
+
     /*
     | resource.action keys, grouped by module. Synced to the permissions table by
     | `php artisan humiq:sync-permissions`.

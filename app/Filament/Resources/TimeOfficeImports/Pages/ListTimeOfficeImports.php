@@ -52,7 +52,7 @@ class ListTimeOfficeImports extends PeopleListRecords
                     // The format guide of the upload chosen above, under the file and the choice.
                     ImportActions::formatSectionFor(fn (Get $get) => $get('type')),
                 ])
-                ->using(fn (array $data) => ImportActions::service($data['type'])->register($data['file'], ImportActions::originalName($data), auth()->user(), null, array_filter(['mode' => $data['mode'] ?? null])))
+                ->using(fn (array $data, CreateAction $action) => ImportActions::keep($action, fn () => ImportActions::service($data['type'])->register($data['file'], ImportActions::originalName($data), auth()->user(), null, array_filter(['mode' => $data['mode'] ?? null]))))
                 ->successRedirectUrl(fn ($record) => $resource::getUrl('view', ['record' => $record])),
         ];
     }

@@ -25,6 +25,8 @@ class ListBankAccountImports extends PeopleListRecords
                 ->color('gray')
                 ->action(fn () => response()->streamDownload(fn () => print (app(BankAccountImports::class)->template()), 'bank-details-template.csv', ['Content-Type' => 'text/csv'])),
             CreateAction::make()
+                // Owner, 2026-12-16: an approver of these uploads approves them; another person uploads.
+                ->disabled(fn () => ImportActions::uploadRefusal(BankAccountImports::TYPE) !== null)->tooltip(fn () => ImportActions::uploadRefusal(BankAccountImports::TYPE))
                 ->label('Upload bank details CSV')
                 ->modalWidth('4xl')->modalSubmitActionLabel('Upload and continue')->createAnother(false)->modalContentFooter(null)
                 ->modalHeading('Upload a bank details file')
@@ -33,7 +35,7 @@ class ListBankAccountImports extends PeopleListRecords
                     ImportActions::modeField(BankAccountImports::MODES),
                     ImportActions::formatSection(BankAccountImports::TYPE),
                 ])
-                ->using(fn (array $data) => app(BankAccountImports::class)->register($data['file'], ImportActions::originalName($data), auth()->user(), mode: ImportMode::from($data['mode'])))
+                ->using(fn (array $data, CreateAction $action) => ImportActions::keep($action, fn () => app(BankAccountImports::class)->register($data['file'], ImportActions::originalName($data), auth()->user(), mode: ImportMode::from($data['mode']))))
                 ->successRedirectUrl(fn ($record) => BankAccountImportResource::getUrl('view', ['record' => $record])),
         ];
     }
