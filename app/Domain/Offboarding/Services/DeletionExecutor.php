@@ -57,9 +57,11 @@ final class DeletionExecutor
         if (! TenantDeletions::enabled()) {
             return false;
         }
-        $claimed = $this->tenants->bypass(fn () => TenantDeletion::query()->whereKey($deletionId)->where('status', DeletionStatus::Approved->value)
+        // Acceptance closure (D63): MariaDB may name this claim the loser of a deadlock with a cancel racing it; the claim
+        // runs again and then finds the deletion cancelled (not claimed), instead of failing the worker with error 1213.
+        $claimed = DB::transaction(fn () => $this->tenants->bypass(fn () => TenantDeletion::query()->whereKey($deletionId)->where('status', DeletionStatus::Approved->value)
             ->where('scheduled_for', '<=', now())
-            ->update(['status' => DeletionStatus::InProgress->value, 'attempts' => DB::raw('attempts + 1'), 'heartbeat_at' => now(), 'updated_at' => now()]));
+            ->update(['status' => DeletionStatus::InProgress->value, 'attempts' => DB::raw('attempts + 1'), 'heartbeat_at' => now(), 'updated_at' => now()])), 3);
         if ($claimed !== 1) {
             return false;
         }

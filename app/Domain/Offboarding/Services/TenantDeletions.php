@@ -342,8 +342,9 @@ final class TenantDeletions
 
     private function close(TenantDeletion $deletion, ?User $actor, string $reason, array $from, DeletionStatus $to, array $fields, AuditAction $action): TenantDeletion
     {
-        $changed = $this->tenants->bypass(fn () => TenantDeletion::query()->whereKey($deletion->getKey())->whereIn('status', array_map(fn (DeletionStatus $s) => $s->value, $from))
-            ->update(['status' => $to->value, 'in_flight_key' => null, 'updated_at' => now()] + $fields));
+        // Acceptance closure (D63): the other side of the worker's claim; on a MariaDB deadlock it runs again from the row as it is.
+        $changed = DB::transaction(fn () => $this->tenants->bypass(fn () => TenantDeletion::query()->whereKey($deletion->getKey())->whereIn('status', array_map(fn (DeletionStatus $s) => $s->value, $from))
+            ->update(['status' => $to->value, 'in_flight_key' => null, 'updated_at' => now()] + $fields)), 3);
         if ($changed !== 1) {
             throw new LifecycleRefused('This deletion can no longer be '.$to->value.'.');
         }

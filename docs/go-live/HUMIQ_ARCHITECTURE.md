@@ -111,4 +111,6 @@ Deployment, configuration and recovery: [HUMIQ_DEPLOYMENT_RUNBOOK.md](HUMIQ_DEPL
 | Organisation on audit events | `AuditOrganisation`; `org_*` columns sealed into the keyed hash for new events only; change history filters by "Department at the time" | D48 (revised), D53 |
 | Release checks | `humiq:release:check --stage=before/after` (`ReleaseChecks`); `audit_anchors` disk for anchors off the app's storage | D55, runbook §1 |
 | Letters e-signature | `LetterSigning`, `LetterSigningRequest` / `LetterSigner`, drivers `humiq` (built in) and `rest` (`RestSignatureDriver`), `SignLetter` page, `SignedLetterPdf`, `POST /webhooks/esign/{driver}`, `humiq:letters:esign-expire` | D54, `docs/architecture/letters.md` |
-| Deadlock retries for MariaDB | `DB::transaction(…, 3)` on signup link confirmation and lease recovery, compensation steps and payroll finalisation | D57, D59 |
+| Deadlock retries for MariaDB | `DB::transaction(…, 3)` on signup link confirmation and lease recovery, compensation steps, payroll finalisation, the tenant-deletion claim and deletion cancel / reject | D57, D59, D63 |
+| Audit evidence on rollback | The `down()` of `key_the_audit_chain` and `add_organisation_to_audit_events` refuse while events depend on their columns | D60, runbook §5 |
+| Undeliverable recipients | `SuppressUndeliverableMail` (production) takes reserved addresses off messages; `EmailChannel` records a delivery with only such recipients as `not_sent` (`RecipientNotMailed`); `ReleaseChecks::mail` refuses them | D61, D62 |

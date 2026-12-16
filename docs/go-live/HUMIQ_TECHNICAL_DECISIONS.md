@@ -56,7 +56,7 @@ The module decisions of this programme are recorded next to their design:
 | Error tracking, alerts, failed-job screen, heartbeats | `hcm-programme/14-deployment-and-operations.md` |
 | Hourly leave (D36–D40) | `architecture/leave-architecture.md`, decision log |
 | Per-employee payment reconciliation (D41–D47) | `architecture/payroll-architecture.md` §19, decision log |
-| Acceptance closure: asset reach (D52 revised), audit organisation at the time (D48 revised, D53), letters e-signature (D54), release checks (D55), no statutory figures in code (D56), MariaDB deadlock retries and MariaDB accepted (D57–D59) | decision log, "Acceptance closure (2026-12-15)" |
+| Acceptance closure: asset reach (D52 revised), audit organisation at the time (D48 revised, D53), letters e-signature (D54), release checks (D55), no statutory figures in code (D56), MariaDB deadlock retries and MariaDB accepted (D57–D59), audit migrations refuse a rollback that would destroy the chain's evidence (D60), no false pass for the release check's test e-mail (D61), e-mail to demo accounts recorded as not sent (D62), tenant-deletion claim and cancel retry on a MariaDB deadlock (D63) | decision log, "Acceptance closure (2026-12-15)" |
 
 ## 2. Defaults chosen to keep behaviour unchanged
 
