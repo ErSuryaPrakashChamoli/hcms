@@ -133,6 +133,36 @@ it('files handed-over documents with their origin and fingerprint, never trustin
         ->and($ack->payload['data']['employee_code'])->toBe(Employee::query()->where('source', 'rms')->value('employee_code'));
 });
 
+it('fetches a document again through a re-sent hand-over when its first link had expired, and never takes it twice', function () {
+    // Integration closure 2026-12-16, live rehearsal finding D1: the same file in a later event was skipped as known, so a
+    // document whose link expired stayed failed although the recruitment system had sent a fresh link.
+    Storage::fake(config('humiq.documents.disk'));
+    DocumentType::query()->firstOrCreate(['code' => 'OFFER'], ['name' => 'Signed offer letter', 'category' => 'employment', 'status' => 'active']);
+    $pdf = "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF";
+    Http::fake([
+        'https://files.rms.example.test/old*' => Http::response(['error' => 'expired'], 403),
+        'https://files.rms.example.test/new*' => Http::response($pdf, 200, ['Content-Type' => 'application/pdf']),
+    ]);
+    $documents = fn (string $link) => ['documents' => [['id' => 'DOC-77', 'type' => 'offer_letter', 'file_name' => 'offer.pdf', 'url' => "https://files.rms.example.test/{$link}?sig=x",
+        'sha256' => hash('sha256', $pdf), 'mime_type' => 'application/pdf', 'size_bytes' => strlen($pdf)]]];
+
+    ($this->send)('evt-1', 'candidate.handed_over', ($this->payload)($this->handOver + $documents('old')))->assertStatus(202);
+    expect(RecruitmentHandOver::query()->sole()->documents[0])->toMatchArray(['status' => 'failed'])
+        ->and(RecruitmentHandOver::query()->sole()->documents[0]['problem'])->toContain('HTTP 403')
+        ->and(EmployeeDocument::query()->count())->toBe(0);
+
+    ($this->send)('evt-2', 'candidate.handed_over', ($this->payload)($this->handOver + $documents('new')))->assertStatus(202);
+    $entries = RecruitmentHandOver::query()->sole()->documents;
+    expect($entries)->toHaveCount(1)
+        ->and($entries[0])->toMatchArray(['status' => 'stored', 'id' => 'DOC-77', 'event_id' => InboundEvent::query()->where('external_event_id', 'evt-2')->value('id')])
+        ->and(EmployeeDocument::query()->sole()->sha256)->toBe(hash('sha256', $pdf));
+
+    ($this->send)('evt-3', 'candidate.handed_over', ($this->payload)($this->handOver + $documents('new')))->assertStatus(202);
+    expect(EmployeeDocument::query()->count())->toBe(1)
+        ->and(RecruitmentHandOver::query()->sole()->documents)->toHaveCount(1);
+    Http::assertSentCount(2);
+});
+
 it('answers where a hand-over stands, to its own connection\'s key only', function () {
     app(SettingsRepository::class)->set(JoiningReadiness::SETTING_VERIFIED, true, 'Verified documents first');
     ($this->send)('evt-1', 'candidate.handed_over', ($this->payload)($this->handOver))->assertStatus(202);

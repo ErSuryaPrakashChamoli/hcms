@@ -149,6 +149,21 @@ it('acknowledges dead letters so they leave the failure count, and replays sever
     actAsTenant(null);
 });
 
+it('replays a dead letter taken from a list of deliveries, and audits it', function () {
+    // Integration closure live rehearsal 2026-12-16: replay() named the endpoint through a lazy load; on a delivery read with
+    // others that is refused under strict mode after the delivery had already gone back to pending, so it went unaudited.
+    actAsTenant($this->tenant);
+    sv26Delivery($this->endpoint, ['status' => 'dead_letter', 'attempts' => 5, 'dead_lettered_at' => now(), 'next_attempt_at' => null]);
+    sv26Delivery($this->endpoint, ['status' => 'dead_letter', 'attempts' => 5, 'dead_lettered_at' => now(), 'next_attempt_at' => null]);
+
+    foreach (WebhookDelivery::query()->orderBy('id')->get() as $delivery) {
+        app(Webhooks::class)->replay($delivery, $this->admin);
+    }
+
+    expect(WebhookDelivery::query()->pluck('status')->unique()->all())->toBe(['pending'])
+        ->and(AuditEvent::query()->where('action', AuditAction::WebhookReplayed->value)->count())->toBe(2);
+});
+
 it('sends a sample of any event as a test (never real data), and the ping as before by default', function () {
     actAsTenant($this->tenant);
     Http::fake(['https://erp.example.test/*' => Http::response('ok', 200)]);

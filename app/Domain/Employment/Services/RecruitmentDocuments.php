@@ -60,10 +60,26 @@ final class RecruitmentDocuments
         }
         $list = (array) ($handOver->documents ?? []);
         $known = collect($list)->pluck('sha256')->filter()->all();
+        $seen = [];
         $queued = 0;
         foreach ($offer->documents as $index => $doc) {
+            if (in_array($doc['sha256'], $seen, true)) {
+                continue; // listed twice in this event
+            }
+            $seen[] = $doc['sha256'];
             if (in_array($doc['sha256'], $known, true)) {
-                continue; // the same file again (a revision re-sends the offer's documents)
+                // The same file again (a revision re-sends the offer's documents): a file already stored or refused is not
+                // taken twice. One whose earlier link failed (links expire within a day) or was never used is fetched
+                // through this event's fresh link: asking the recruitment system to send it again is how HR recovers it.
+                foreach ($list as $i => $entry) {
+                    if (($entry['sha256'] ?? null) === $doc['sha256'] && in_array($entry['status'] ?? null, ['failed', 'queued'], true)) {
+                        $list[$i] = array_merge($entry, ['event_id' => (int) $event->id, 'index' => $index, 'status' => 'queued', 'problem' => null]
+                            + array_intersect_key($doc, array_flip(['id'])));
+                        $queued++;
+                    }
+                }
+
+                continue;
             }
             $known[] = $doc['sha256'];
             $status = in_array($doc['type'], self::REFUSED, true) ? ['status' => 'refused', 'problem' => 'Salary and bank documents are never taken from a recruitment system.']

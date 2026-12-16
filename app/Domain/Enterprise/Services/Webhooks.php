@@ -163,6 +163,9 @@ final class Webhooks
         if (! in_array($delivery->status, ['dead_letter', 'failed'], true)) {
             throw new RuntimeException('Only dead-lettered deliveries are replayed.');
         }
+        // Loaded before anything changes: the audit names the endpoint, and a lazy load of a delivery taken from a list
+        // refused under strict mode after the delivery was already live again, unaudited (integration closure 2026-12-16).
+        $delivery->loadMissing('endpoint');
         // SV-26: a replayed delivery is live again, so an earlier acknowledgement no longer applies.
         $delivery->update(['status' => 'pending', 'attempts' => 0, 'replay_count' => $delivery->replay_count + 1, 'next_attempt_at' => now(), 'dead_lettered_at' => null,
             'acknowledged_at' => null, 'acknowledged_by' => null]);
