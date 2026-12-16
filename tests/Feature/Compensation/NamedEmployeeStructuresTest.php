@@ -56,6 +56,12 @@ beforeEach(function () {
     $this->rahul = $hire($this->finance);
     $this->asha = $hire($this->sales);
     $this->vikram = $hire($this->finance);
+    // Fixed names: a generated name can carry an apostrophe ("O'Conner"), which the employee field's option data writes
+    // as \u0027, so a text match on the page would miss it (seen in the full suite, 2026-12-16).
+    foreach (['rahul' => ['Rahul', 'Sharma'], 'asha' => ['Asha', 'Rao'], 'vikram' => ['Vikram', 'Iyer']] as $key => [$first, $last]) {
+        $this->{$key}->person->forceFill(['first_name' => $first, 'middle_name' => null, 'last_name' => $last, 'preferred_name' => null])->save();
+        $this->{$key}->refresh();
+    }
 
     // An approved structure from 1 Oct 2026, prepared and approved by two different people.
     $this->approved = function (string $name, array $who = []): SalaryStructure {
