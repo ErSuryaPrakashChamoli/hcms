@@ -205,7 +205,7 @@ it('issues the badge’s certificate through Letters and shares public badges on
     $recognition = $this->recognitions->give($badge, $this->ravi, $this->asha->user, 'Brilliant');
     $letter = Letter::query()->where('source_type', $recognition->getMorphClass())->where('source_id', $recognition->id)->firstOrFail();
     expect($letter->status)->toBe('issued')->and($letter->type)->toBe('badge_certificate')
-        ->and($letter->subject)->toBe('Certificate – Star of the month')->and($letter->body)->toContain('from '.$this->asha->user->name)
+        ->and($letter->subject)->toBe('Certificate – Star of the month')->and($letter->body)->toContain('from '.e($this->asha->user->name))
         ->and($recognition->certificate?->id)->toBe($letter->id);
 
     // The default certificate applies to badges without their own; a template needing approval waits for it.

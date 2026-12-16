@@ -169,7 +169,7 @@ it('fills an uploaded Word template, joining the runs Word split a variable over
         ->toContain('<w:tbl>')->toContain('Cost to company (CTC)')->toContain('566,040.00')
         ->toContain('r:embed="rIdHumIQSignature"')->toContain('Neha Kapoor, Head of HR &amp; a visa')
         ->not->toContain('{{')
-        ->and($parts['word/header1.xml'])->toContain($this->company->legal_name ?: $this->company->name)
+        ->and($parts['word/header1.xml'])->toContain(htmlspecialchars($this->company->legal_name ?: $this->company->name, ENT_XML1 | ENT_QUOTES, 'UTF-8'))
         ->and($parts['word/_rels/document.xml.rels'])->toContain('Target="media/humiq-signature.png"')->toContain('Target="header1.xml"')
         ->and($parts)->toHaveKey('word/media/humiq-signature.png')
         ->and($parts['[Content_Types].xml'])->toContain('<Default Extension="png" ContentType="image/png"/>');

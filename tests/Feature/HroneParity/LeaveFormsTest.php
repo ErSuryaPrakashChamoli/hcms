@@ -272,7 +272,7 @@ it('lists who else in the team is away on the chosen dates by the leave calendar
     $rows = $team->for($this->mira->user, $this->asha, '2026-09-23', '2026-09-23');
     expect($rows)->toHaveCount(1)->and($rows[0])->toMatchArray(['employee_id' => $this->ravi->id, 'label' => 'Earned leave', 'pending' => false])
         ->and($team->for($this->mira->user, $this->asha, '2026-09-28', '2026-09-28'))->toBe([]);
-    expect(LeaveActions::renderTeamAway($this->asha, '2026-09-23', '2026-09-23')->toHtml())->toContain($this->ravi->display_name)->toContain('Earned leave')->toContain('23 Sep – 24 Sep');
+    expect(LeaveActions::renderTeamAway($this->asha, '2026-09-23', '2026-09-23')->toHtml())->toContain(e($this->ravi->display_name))->toContain('Earned leave')->toContain('23 Sep – 24 Sep');
 
     // HR scoped to another company sees nobody from this team; the same HR scoped to the team's company sees Ravi.
     $hr = tenantUser($this->tenant, ['leave.view']);
