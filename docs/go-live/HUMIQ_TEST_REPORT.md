@@ -67,7 +67,7 @@ added since.
 | The failed files again, after D57 and the test fixes | | 25 passed, 1 failed (compensation 6b) |
 | Compensation file again, after D59 | | 8 passed; 6b alone again: 1 passed |
 | Whole suite | `a26e4d0d` | 147 passed, 1 failed (894 assertions, 39 min): `OffboardingConcurrencyTest` 6, below |
-| **Whole suite on the final code** | `⟨FINAL⟩` | **⟨MDB-RESULT⟩** |
+| **Whole suite on the final code** | `108b6e12` | **148 passed, 0 failed, 0 skipped (897 assertions, 37 min)** |
 
 The failures, and what was done:
 

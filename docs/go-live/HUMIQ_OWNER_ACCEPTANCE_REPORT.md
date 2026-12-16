@@ -63,7 +63,7 @@ and the other six are outside what code alone can finish.
 | Suite | Code | Result |
 |---|---|---|
 | Full suite (Unit + Feature, SQLite, 24 shards) | `108b6e12` | **⟨FULL-LINE⟩** |
-| Concurrency suite on MariaDB 10.11.20 | `108b6e12` | **⟨MDB-RESULT⟩** |
+| Concurrency suite on MariaDB 10.11.20 | `108b6e12` | **148 passed, 0 failed, 0 skipped (897 assertions, 37 min)** |
 | MariaDB staging rehearsal | `108b6e12` | Every step passed (section 4) |
 | Operations rehearsal | `108b6e12` | Every check behaved as specified (section 7) |
 | Concurrency suite on MySQL 8.4.13 | 2026-12-15 | 148 passed (after one outdated expectation was corrected) |
@@ -93,7 +93,7 @@ machine with fictional data only.
   - The run on `a26e4d0d` found one more, timing-dependent: the deletion worker's claim racing a cancel.
   - All are fixed (D57, D59, D63; [HUMIQ_TEST_REPORT.md](HUMIQ_TEST_REPORT.md) §3). In none of them was wrong data
     written.
-  - Final run: ⟨MDB-RESULT⟩.
+  - Final run: 148 passed, 0 failed, 0 skipped (897 assertions, 37 min).
 - **Not verified:** the production server itself (exact MariaDB version, settings, disk, users).
   `humiq:release:check --stage=before` reports the version, engine and isolation level there before anything changes.
 
