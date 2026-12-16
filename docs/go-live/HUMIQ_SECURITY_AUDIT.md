@@ -29,6 +29,7 @@ Severity: **Critical** (data of another organisation, money, or sign-in at risk 
 | S16 | Audit events did not record the organisation at the time, so a transferred person's earlier changes appeared under their new department | Low (accuracy of the record) | Fixed: company, department and location at the time stored on each event and sealed in its keyed hash; events from before keep their exact hashes and verify unchanged (D48 revised) | `AuditOrganisation`, `AuditEvent::canonicalPayload` · `tests/Feature/Audit/AuditOrganisationSnapshotTest.php` |
 | S17 | On MariaDB (production's database) three races ended in a raw deadlock error where MySQL waited: two clicks on one signup link, the signup lease recovery, and a back-dated pay change racing payroll finalisation | Low (availability; no wrong data was written) | Fixed: those steps retry from a fresh locked read (D57, D59); the concurrency suite passes on MariaDB 10.11.20 | `SignupApplications::confirm`, `SignupMaintenance::recoverInterrupted`, `CompensationChanges::transition`, `PayrollRuns::finalize` · `tests/MySql/SignupConcurrencyTest.php`, `tests/MySql/CompensationConcurrencyTest.php` |
 | S18 | Letters e-signature adds a signing page, a public provider callback and signed files (new surface, D54) | Medium (new surface) | Built closed: the signing page opens only for the signed-in signer's own step (404 for anyone else and across tenants; the step id is locked); the letter's SHA-256 is recomputed before each signature and a changed letter is refused and audited; the callback answers only a valid HMAC-SHA256 over `timestamp.body` within 300 s, bodies over 256 KB are refused, nothing is echoed; external calls go through `SafeHttp`; signer IP, browser and e-mail are masked in audit; the signed copy is a private employee document with its own hash. The external call to a provider runs inside the database transaction (only with the opt-in REST adapter) | `LetterSigning`, `SignLetter`, `RestSignatureDriver` · `tests/Feature/Letters/ESign/LetterSigningTest.php`, `tests/Feature/Letters/ESign/ExternalSigningDriverTest.php`, `tests/Feature/Admin/EveryPageOpensTest.php` |
+| S19 | Found by the MariaDB operations rehearsal. (a) The release check reported a test e-mail to a reserved address as accepted while production dropped it (false pass). (b) Rolling back the release migrations after the release had written events dropped the audit hash scheme and sealed organisation, so the chain could no longer be verified (tamper evidence lost by a routine operation). (c) Notification e-mail to demo (reserved) addresses on production was logged "Sent" though never mailed | Medium (b), Low (a, c) | Fixed: (a) reserved addresses refused, and a message that never reached the transport fails the check (D61); (b) both audit migrations refuse to roll back once events depend on their columns (D60); (c) such deliveries are recorded "Not sent" with the reason (D62) | `ReleaseChecks::mail`, the two audit migrations, `EmailChannel` · `tests/Feature/Operations/ReleaseCheckTest.php`, `tests/Feature/Audit/AuditMigrationRollbackGuardTest.php`, `tests/Feature/Notifications/ReservedAddressDeliveryTest.php` |
 
 No Critical finding is open. No High finding is open.
 
@@ -65,6 +66,7 @@ No Critical finding is open. No High finding is open.
 |---|---|---|
 | `composer audit --locked` | 19 advisories (medium / low) in guzzlehttp/guzzle, laravel/framework, laravel/mcp, laravel/pint, league/commonmark, nesbot/carbon | **none** |
 | `npm audit` (production and dev) | 1 high (`ws` 8.21.3, memory exhaustion through pong responses, via the optional `@laravel/multiplex` → `ink`) | **0 vulnerabilities** |
+| `composer audit` again (2026-12-16, acceptance closure) | 2 medium advisories published 2026-12-08 in setasign/fpdi 2.6.10 (an endless loop and memory exhaustion when reading a crafted PDF), pulled in by mPDF; HumIQ uses mPDF only to write payslips and signed letters, not to read uploaded PDFs | **none**: fpdi 2.6.11 (patch release; payslip, letters, e-sign and file-safety tests 52 passed) |
 
 Updated within the existing constraints (no major version change): laravel/framework 13.45.0 → 13.46.0, guzzlehttp/guzzle
 8.2.0 → 8.7.0 (psr7 3.6.1, promises 3.2.0), nesbot/carbon 3.14.0 → 3.15.2, league/commonmark 2.10.3 → 2.10.12,
@@ -86,8 +88,9 @@ the updated packages ([HUMIQ_TEST_REPORT.md](HUMIQ_TEST_REPORT.md)).
 
 - Penetration testing by a third party, and load testing: not done.
 - MySQL / MariaDB-specific behaviour of feature tests: the feature suite runs on SQLite by design (the test guard
-  refuses any other default connection); locking and concurrency are tested on MySQL 8.4 (`tests/MySql`), and the
-  migrations were replayed on MySQL 8.4. Production runs MariaDB: not verified here.
+  refuses any other default connection). Locking and concurrency are tested on MySQL 8.4 and on MariaDB 10.11.20
+  (`tests/MySql`); the release migrations, seeding, rollback, backup, restore and the operations checks were rehearsed
+  on a private MariaDB 10.11.20 copy (runbook §7). The production server itself was not seen.
 - The production server's TLS, firewall, file permissions and backups: operator checks in
   [HUMIQ_DEPLOYMENT_RUNBOOK.md](HUMIQ_DEPLOYMENT_RUNBOOK.md).
 

@@ -11,7 +11,7 @@ Intake and RMS detail: [docs/hcm-programme/13-known-limitations.md](../hcm-progr
 | K2 | India statutory rule packs (PF, ESI, PT, LWF, TDS, gratuity, bonus) are in force but **not verified** by a second administrator | With `humiq.compliance.enforce_verified_rules` on (production default) payroll refuses unverified rules until a reviewer verifies them; HumIQ makes no legal compliance claim | Owner action with a compliance reviewer (roadmap M14) |
 | K3 | Plans and entitlements run in shadow mode (recorded, not enforced) | Organisations are not blocked at plan limits | SaaS.3 decision; owner decides when to enforce |
 | K4 | Subscription payments are in test mode | No real billing | Activating a live payment provider is a paid external step (owner) |
-| K5 | SMS, WhatsApp and push have no provider | Those channels are recorded "Not sent (no provider)"; in-app and e-mail work | Paid providers, owner decision |
+| K5 | SMS, WhatsApp and push have no provider | Those channels are recorded "Not sent" (reason: no provider); in-app and e-mail work | Paid providers, owner decision |
 | K6 | Letters e-signature is HumIQ's own simple electronic signature (typed name, consent, evidence certificate); no Aadhaar eSign or digital-certificate signing, and the external-provider adapter has not run against a live provider | Good for employment letters accepted electronically; a document the law requires to carry an Aadhaar eSign or digital signature (IT Act, Second Schedule) still needs such a provider. The signed copy of a Word letter prints its text, not its Word layout. Signers need a HumIQ sign-in; notices are in-app | Contract a provider, test its sandbox through the REST adapter (D54) |
 | K7 | Hourly leave: unpaid hourly leave never cuts pay by the hour | Pay changes only where the shift's own short-hours rule turns the day into a half day; minutes are recorded (D39) | Hour-based pay cut would need an hourly pay rule the organisation sets |
 | K8 | Hourly leave types cannot be encashed and are left out of day totals | Encashment is per day; reports of "days taken" skip hourly leave (D36, D40) | — |
@@ -23,6 +23,7 @@ Intake and RMS detail: [docs/hcm-programme/13-known-limitations.md](../hcm-progr
 | K14 | *Resolved 2026-12-15 (D48 revised).* Audit events now store the company, department and location of the moment, sealed in the hash | Events written before the release have no stored organisation: the change-history filter falls back to the people in that unit now for them | — |
 | K15 | *Resolved 2026-12-15 (D52 revised).* The asset register, details, search, edits, request fulfilment and reports follow the reader's company, location and department limits | The assets API (`/api/v1/assets`) stays organisation-wide: an API key acts for the organisation and only an administrator issues one with `assets.read` | — |
 | K16 | HumIQ confirms every joining date it applies with `employee.joining_date_changed`, also a date RMS itself sent | RMS treats an unchanged date as a no-op (rehearsed 2026-12-16), so there is no loop; other receivers hear every change | Contract behaviour, kept |
+| K17 | A code rollback across this release leaves a boundary in the audit check | Older code cannot read keyed hashes: its `humiq:audit:verify` reports a break at the first event this release wrote, and this release later reports "unkeyed event after keyed events" where the older code wrote. The schema rollback itself is refused once events exist (D60) | Fix forward; if a rollback happens, record its window in the release record (runbook §5) |
 
 ## 2. Intake and RMS
 
@@ -37,8 +38,8 @@ Intake and RMS detail: [docs/hcm-programme/13-known-limitations.md](../hcm-progr
 
 | # | Limitation | Effect |
 |---|---|---|
-| K30 | Feature tests run on SQLite in memory (a guard refuses any other database so a test can never wipe a real one) | MySQL behaviour is covered by the concurrency suite (`tests/MySql`, MySQL 8.4) and the migration replay on MySQL 8.4, not by the whole feature suite |
-| K31 | Production runs MariaDB; nothing in this programme ran on MariaDB | First run of the 19 migrations on MariaDB is the release itself: take the backup first ([runbook](HUMIQ_DEPLOYMENT_RUNBOOK.md)) |
+| K30 | Feature tests run on SQLite in memory (a guard refuses any other database so a test can never wipe a real one) | Database-server behaviour is covered by the concurrency suite (`tests/MySql`, on MySQL 8.4 and on MariaDB 10.11.20) and by the MariaDB staging rehearsal (migrations, seeding, rollback, restore, operations), not by the whole feature suite |
+| K31 | *Resolved in part 2026-12-16.* The release, a restore and the operations checks were rehearsed on a private MariaDB 10.11.20 copy, and the concurrency suite passes there (HUMIQ_TEST_REPORT.md §3); the production server itself (its exact MariaDB version and settings) was never seen | `humiq:release:check --stage=before` on production reports the server version, engine and isolation level before anything changes; take the backup first ([runbook](HUMIQ_DEPLOYMENT_RUNBOOK.md)) |
 | K32 | SQLite cannot run a full `migrate:reset` (70 older migrations drop foreign keys by name, which SQLite does not support) | Full reset verified on MySQL only; SQLite replay covers fresh install, seeding, this programme's rollback and re-apply |
 | K33 | No load test and no third-party penetration test | Performance and security are verified by code review and automated tests only |
 | K34 | No production verification of any kind | Production checks are listed in the runbook (section 4) |
@@ -49,4 +50,4 @@ Intake and RMS detail: [docs/hcm-programme/13-known-limitations.md](../hcm-progr
 |---|---|---|
 | K40 | `humiq:backup` writes dumps on the app host | Copying them off the host, encrypted, is the operator's job (or use provider snapshots) |
 | K41 | Error alerts go in-app, by e-mail and to one optional webhook | No paging service; e-mail depends on working SMTP (local and production SMTP credentials were rejected in December 2026) |
-| K42 | Audit anchors protect only if the anchor disk is outside the database owner's reach | The default `local` disk is for development |
+| K42 | Audit anchors protect only if the anchor disk is outside the database owner's reach | The default `local` disk is for development. The release check fails when anchors share the application's disk or `storage/`; the rehearsal used a separate folder, production needs an object-lock bucket or storage under another account (runbook §2.4) |

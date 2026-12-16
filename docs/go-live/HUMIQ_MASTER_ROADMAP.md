@@ -1,6 +1,6 @@
 # HumIQ — master roadmap
 
-Status: 2026-12-15. For the owner. One roadmap for the HCM programme (prompts of 2026-12-14). It replaces
+Status: 2026-12-16 (acceptance closure). For the owner. One roadmap for the HCM programme (prompts of 2026-12-14). It replaces
 `docs/hcm-programme/04-roadmap.md` as the plan of record; that file keeps the intake programme's history.
 
 Priority order: people's data and money first, then trustworthy intake, then wrong results, then functional gaps, then
@@ -23,10 +23,11 @@ operability and go-live. New behaviour ships off (as before) unless it fixes a d
 | M10 | Talent and service depth: internal openings, skill matrix, asset loss liability, grievance escalation and history, fixed-term contract extensions, IT access onboarding items, alumni feedback, managers' monthly team register | Done, tested |
 | M10a | Go-live review fixes: restricted documents in notifications (D49), Finance and Department Head roles and the department-head approver (D50), audit filter wording (D48), asset reports follow the reader's scope (D51), APP_KEY rotation keeps the audit chain verifiable; tests for confirmation letters, review history, asset reports, leave notification rules | Done, tested |
 | M11 | Pre-boarding sign-in (WRK-7, D21) | Done, tested |
-| M12 | RMS side of contract 1.1 (RecruitmentEdge repository) | Done, tested (RecruitmentEdge `92c55d0`, not pushed): [HUMIQ_INTEGRATION_STATUS.md](HUMIQ_INTEGRATION_STATUS.md) |
-| M13 | Verification: full suite (SQLite), MySQL 8.4 concurrency suite, migration replay (fresh, rollback, re-apply, seed, repeat) | Done: full suite 4,088 tests (one defect found and fixed), MySQL and replays green: [HUMIQ_TEST_REPORT.md](HUMIQ_TEST_REPORT.md) |
+| M12 | RMS side of contract 1.1 (RecruitmentEdge repository) | Done, tested (RecruitmentEdge `92c55d0` + `3735b6d`, not pushed); a real hand-over succeeded between two running systems on one machine (not staging): [HUMIQ_INTEGRATION_STATUS.md](HUMIQ_INTEGRATION_STATUS.md) |
+| M13 | Verification: full suite (SQLite), MySQL 8.4 concurrency suite, migration replay (fresh, rollback, re-apply, seed, repeat) | Done on 2026-12-15 (4,088 tests); repeated on the final code in the closure (M16) |
 | M14 | Statutory verification: second-administrator verification of the India rule packs | **Owner action** (needs the compliance reviewer) |
-| M15 | Production release | **Requires authorised production action**: [HUMIQ_DEPLOYMENT_RUNBOOK.md](HUMIQ_DEPLOYMENT_RUNBOOK.md) |
+| M15 | Production release | **Requires authorised production action** (the owner pushed `aaf69e5b` and later commits to `origin/production`; deployment not confirmed here): [HUMIQ_DEPLOYMENT_RUNBOOK.md](HUMIQ_DEPLOYMENT_RUNBOOK.md) |
+| M16 | Acceptance closure (2026-12-15/16): capability reconciliation (282 of 288 complete), asset register scope (D52 revised), audit organisation at the time (D48 revised), letters e-signature (D54), release checks (D55), no hard-coded statutory figures (D56), MariaDB 10.11 staging rehearsal with operations checks and the fixes it found (D57–D62) | Done, tested: [HUMIQ_OWNER_ACCEPTANCE_REPORT.md](HUMIQ_OWNER_ACCEPTANCE_REPORT.md) |
 
 ## 2. After go-live (not in this programme)
 
@@ -36,7 +37,7 @@ operability and go-live. New behaviour ships off (as before) unless it fixes a d
 | Entitlement enforcement (plans) | Shadow mode by design (SaaS.3); owner decides when to enforce |
 | Payment provider live mode | Paid external activation; owner action |
 | SMS / WhatsApp / push providers | Paid external services; recorded as "not sent" until a provider is connected |
-| E-signature for letters | Needs a provider choice |
+| Aadhaar eSign / digital-certificate signing for letters | HumIQ's own e-signature is built (D54); a regulated signature needs a contracted provider through the REST adapter |
 | Split shifts; pull-mode attendance devices | Functional depth beyond the audit's gaps |
 | Matching people to internal openings; mobility recommendations | Talent depth |
-| Production MariaDB verification and a restore rehearsal on the production host | Needs production access |
+| Production MariaDB checks and a restore rehearsal on the production host | Rehearsed on a private MariaDB 10.11.20 copy; the production host needs production access |

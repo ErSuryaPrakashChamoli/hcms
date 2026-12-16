@@ -33,8 +33,11 @@ connection is optional per organisation.
 
 ## 3. Contract items, RecruitmentEdge side
 
-Built in the RecruitmentEdge repository on its own branch `feature/dec_14_feature` (commit `92c55d0`; not pushed,
-not released). Record: RecruitmentEdge `docs/integrations/humiq-contract-1.1.md`.
+Built in the RecruitmentEdge repository on its own branch `feature/dec_14_feature`: commit `92c55d0`, then `3735b6d`
+(the hand-over is read back as soon as HumIQ's employee events are applied, a lag found by the live rehearsal, §5).
+Neither is pushed or released; RecruitmentEdge `origin/main` is `7cbc668`. Record: RecruitmentEdge
+`docs/integrations/humiq-contract-1.1.md`. HumIQ's side of contract 1.1 is in `aaf69e5b`, which the owner pushed to
+`origin/main` and `origin/production` on 2026-12-15.
 
 | Item | RecruitmentEdge | Tests |
 |---|---|---|
@@ -46,7 +49,8 @@ not released). Record: RecruitmentEdge `docs/integrations/humiq-contract-1.1.md`
 | Reconciliation | Reads HumIQ's status endpoint through the guarded client (HTTPS, pinned address, no redirects, size cap) once a day per open hand-over and at once after an acknowledgement it could not apply; trusts only a 200 naming the same application; never changes RMS's own joining record | `HumiqHandoverTest` |
 | Boundary | No HumIQ database connection, credentials or models; HTTPS and the API key only | Reviewed (section 1) |
 
-RecruitmentEdge test runs (SQLite, its own suite): `tests/Feature/Api` and `tests/Unit/Api` **227 passed**; tenancy,
+RecruitmentEdge test runs (SQLite, its own suite): `tests/Feature/Api` and `tests/Unit/Api` **228 passed** (2,912
+assertions, at `3735b6d`); tenancy,
 joining, documents, portal, security and audit regression **273 passed**. Its migration was replayed on MySQL 8.4
 (fresh install of all 183 migrations, rollback and re-apply of the new one, identical schema). Two defects found while
 building were fixed: the "still being sent" and "last send failed" checks compared an enum with a string and never
@@ -110,7 +114,11 @@ corrected document sent again.
 
 - No run on staging or production addresses (HTTPS between two hosts). The rehearsal above ran both systems on one
   machine.
-- RecruitmentEdge's side is committed on its own branch only (`feature/dec_14_feature`, not pushed); HumIQ's side is
-  on HumIQ's branch. Each is released from its own repository.
+- RecruitmentEdge's side is committed on its own branch only (`feature/dec_14_feature` at `3735b6d`, not pushed).
+  HumIQ's side is in `origin/production` (pushed by the owner); whether production was deployed is not known here.
+  Each is released from its own repository, and a connection should switch to the formal hand-over only when both are
+  live and a staging hand-over has succeeded.
+- Live integration is **not** claimed: a real hand-over succeeded between two running systems on one machine (§5), not
+  between staging or production hosts.
 - Existing receivers are not subscribed to the three new acknowledgement events (D4): tick them on the connection's
   receiver once the RMS release is live.
