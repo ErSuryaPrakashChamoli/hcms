@@ -36,7 +36,7 @@ beforeEach(function () {
 it('puts the next decision first, with its person, and lists decisions as a stream', function () {
     $this->actingAs($this->manager->user)->get(MyWork::getUrl())->assertOk()
         ->assertSee('Do this next')
-        ->assertSee('Start with '.$this->employee->refresh()->display_name.'’s', false)
+        ->assertSee('Start with '.e($this->employee->refresh()->display_name).'’s', false)
         ->assertSee('data-person="'.$this->employee->id.'"', false)
         ->assertSee('Decisions')
         ->assertSee('data-approval-id="leave:'.$this->request->id.'"', false);

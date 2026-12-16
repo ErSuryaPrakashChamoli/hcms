@@ -231,7 +231,7 @@ it('lets HR request an advance for an employee in scope under the employee\'s po
         ->and($submitted->metadata)->toEqual(['amount' => 5000, 'on_behalf' => true, 'employee_id' => $this->employee->id])->and($submitted->actor_id)->toBe($hrUser->id)
         // No workflow: it waits in the Approval Center for the employee's approvers, as the employee's own request would.
         ->and(collect(app(ApprovalCenter::class)->pending($checker))->firstWhere('type', 'expense_advance')?->title)->toContain($advance->number);
-    $this->get(ExpenseAdvanceResource::getUrl('view', ['record' => $advance]))->assertOk()->assertSee('Requested by')->assertSee($hrUser->name.', on the employee', false);
+    $this->get(ExpenseAdvanceResource::getUrl('view', ['record' => $advance]))->assertOk()->assertSee('Requested by')->assertSee(e($hrUser->name).', on the employee', false);
 
     // A workflow on expense.advance_requested decides it exactly as for the employee's own request.
     [$nodes, $edges] = linear([['id' => 'appr', 'type' => 'approval', 'name' => 'Checker', 'config' => ['mode' => 'single', 'approver' => ['type' => 'user', 'user_id' => $checker->id]]]]);
