@@ -153,7 +153,7 @@ final class SignupApplications
             }
 
             return $application->fresh();
-        });
+        }, 3); // MariaDB may pick the second click as a deadlock victim: the retry then finds the link used (LINK_INVALID)
     }
 
     /** Whether a link would open an application (read-only; the page asks before offering the confirm button). */

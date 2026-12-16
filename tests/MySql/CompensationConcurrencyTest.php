@@ -221,7 +221,7 @@ it('6b. leaves the closed month as it was calculated when a back-dated change la
     // amounts and the difference waits as arrears.
     $o = raceFinalizeAgainstBackDatedChange();
 
-    expect($o['written'])->toBeTrue()->and($o['results'][0])->toBe('ok');
+    expect($o['results'][0])->toBe('ok')->and($o['written'])->toBeTrue(); // the result first: a failure shows its message
     if ($o['results'][1] === 'ok') {
         expect($o['run']->status)->toBe('finalized')
             ->and((float) $o['run']->total('gross'))->toBe($o['calculated'])

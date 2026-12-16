@@ -370,6 +370,12 @@ it('bypasses tenant scoping only in the documented platform services', function 
         // lock) before or without a bound tenant; its nightly reset runs from the scheduler, every query filtered by the
         // marked demo tenant (the tenant row and the kept-reference check).
         'app/Domain/Platform/Support/DemoOrganisation.php', 'app/Domain/Platform/Services/DemoOrganisationReset.php',
+        // Acceptance closure (D48 revised): an audit event's organisation at the time, read for the event's own tenant
+        // (every query filtered by that tenant_id), also when it is recorded with no bound tenant (platform runs, workers).
+        'app/Domain/Audit/Support/AuditOrganisation.php',
+        // Acceptance closure (D55): the operator's release check reads platform-wide counts only (failed notifications and
+        // webhooks, leavers losing sign-in); no tenant record leaves the command.
+        'app/Support/Operations/ReleaseChecks.php',
     ];
 
     expect(array_values(array_diff(appFilesMatching('/->bypass\(|withoutTenancy\(/'), $allowed)))->toBe([]);

@@ -294,7 +294,7 @@ final class PayrollRuns
             PayrollEvent::dispatch('payroll.finalized', $run, ['period' => $run->period->label(), 'payslips' => $count, 'net' => $run->total('net')]);
 
             return $run->refresh();
-        });
+        }, 3); // MariaDB may name this side the loser of a deadlock with a compensation write: run again from the locked row (D59)
 
         // Streamline S2 (ST-2): employees see payslips once they are published — at once only when the tenant chose so.
         return app(PayslipPublishing::class)->atClose() ? app(PayslipPublishing::class)->publish($run, $actor) : $run;

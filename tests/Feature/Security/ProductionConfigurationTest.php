@@ -102,6 +102,21 @@ it('passes a complete production configuration, and flags each break in it', fun
     app()->detectEnvironment(fn () => 'testing');
 });
 
+it('accepts MariaDB, which production runs, as it accepts MySQL (acceptance closure)', function () {
+    productionLikeConfig();
+    config(['database.connections.mariadb' => array_merge(config('database.connections.mysql'), ['driver' => 'mariadb'])]);
+    $previous = config('database.default');
+    config(['database.default' => 'mariadb']);
+    try {
+        $errors = collect(app(ProductionConfigValidator::class)->validate(true))->where('severity', 'error')->pluck('key')->all();
+        expect($errors)->not->toContain('DB_CONNECTION', 'DB_HOST', 'DB_DATABASE', 'DB_PASSWORD');
+        config(['database.connections.mariadb.password' => 'secret']);
+        expect(collect(app(ProductionConfigValidator::class)->validate(true))->where('severity', 'error')->pluck('key')->all())->toContain('DB_PASSWORD');
+    } finally {
+        config(['database.default' => $previous]);
+    }
+});
+
 it('exits non-zero from the validator command on errors and prints keys, not values', function () {
     config(['database.connections.mysql.password' => 'super-secret-db-pw']);
     expect(Artisan::call('humiq:config:validate', ['--as-production' => true]))->toBe(1);

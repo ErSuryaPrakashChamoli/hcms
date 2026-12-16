@@ -147,7 +147,11 @@ final class RecruitmentDocuments
         $maxBytes = 1024 * (int) config('humiq.documents.max_kb', 10240);
         $response = $this->http->to($url)->timeout(30)->withHeaders(['Accept' => '*/*', 'User-Agent' => 'HumIQ-Integrations/1.0'])->get($url);
         if (! $response->successful()) {
-            throw new RuntimeException('The recruitment system answered HTTP '.$response->status().' (the link may have expired).');
+            throw new RuntimeException('The recruitment system answered HTTP '.$response->status().match ($response->status()) {
+                410 => ' (the file was changed or removed there after the hand-over: ask for it again).',
+                403, 404 => ' (the link expired or is not valid: fetch again, or ask for the file again).',
+                default => ' (try again later).',
+            });
         }
         $declared = (int) $response->header('Content-Length');
         if ($declared > $maxBytes) {

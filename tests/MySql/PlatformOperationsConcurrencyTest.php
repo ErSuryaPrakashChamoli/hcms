@@ -222,9 +222,15 @@ it('9. reads an audit chain\'s head through the chain index, never by scanning o
     expect($captured)->not->toBeNull();
 
     $plan = DB::select('EXPLAIN '.str_replace(' for update', '', $captured->sql), $captured->bindings)[0];
-    $analyze = DB::select('EXPLAIN ANALYZE '.str_replace(' for update', '', $captured->sql), $captured->bindings)[0]->EXPLAIN;
-    preg_match('/actual time=[^)]*rows=(\d+)/', substr($analyze, strrpos($analyze, '->')), $m);
+    // Rows actually read: MySQL's EXPLAIN ANALYZE, or MariaDB's ANALYZE (r_rows), as production runs MariaDB.
+    if (stripos((string) DB::selectOne('select version() as v')->v, 'mariadb') !== false) {
+        $read = (float) DB::select('ANALYZE '.str_replace(' for update', '', $captured->sql), $captured->bindings)[0]->r_rows;
+    } else {
+        $analyze = DB::select('EXPLAIN ANALYZE '.str_replace(' for update', '', $captured->sql), $captured->bindings)[0]->EXPLAIN;
+        preg_match('/actual time=[^)]*rows=(\d+)/', substr($analyze, strrpos($analyze, '->')), $m);
+        $read = (float) ($m[1] ?? PHP_INT_MAX);
+    }
 
     expect($plan->key)->toBe('audit_events_chain_head_index')
-        ->and((int) ($m[1] ?? PHP_INT_MAX))->toBeLessThanOrEqual(1);
+        ->and($read)->toBeLessThanOrEqual(1.0);
 });

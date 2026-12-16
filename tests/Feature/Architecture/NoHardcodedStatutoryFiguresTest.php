@@ -27,6 +27,8 @@ it('keeps statutory rates, ceilings and slabs out of the calculation code', func
         $code = collect(token_get_all(file_get_contents($path)))
             ->reject(fn ($token) => is_array($token) && in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true))
             ->map(fn ($token) => is_array($token) ? $token[1] : $token)->implode('');
+        // Queue settings are seconds and counts, not law (a job's `$timeout = 1800` is half an hour, not the PF cap).
+        $code = (string) preg_replace('/\$(timeout|backoff|retryAfter|uniqueFor|tries|maxExceptions)\s*=\s*[^;]+;/', '', $code);
 
         return preg_match_all($figures, $code, $m) ? [str_replace(app_path().'/', '', $path).': '.implode(', ', array_unique($m[0]))] : [];
     })->values()->all();

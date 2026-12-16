@@ -334,12 +334,17 @@ final class CompensationChanges
      */
     private function transition(CompensationChange $change, array $from, User $actor, callable $step): CompensationChange
     {
-        return DB::transaction(function () use ($change, $from, $actor, $step) {
+        // The version the caller saw, read once: a retried attempt compares against it, not against the model the
+        // rolled-back attempt already refreshed. MariaDB (production) can end the wait for a payroll run a finalisation
+        // holds with a deadlock (1213); the whole step then runs again from a fresh read (D59).
+        $expected = $change->lock_version;
+
+        return DB::transaction(function () use ($change, $from, $actor, $step, $expected) {
             $current = CompensationChange::query()->withoutGlobalScope(AccessScope::class)->whereKey($change->id)->lockForUpdate()->firstOrFail();
             if (! in_array($current->status, $from, true)) {
                 throw new CompensationRuleViolation('This compensation change is '.str_replace('_', ' ', $current->status).'; that step is not available.');
             }
-            if ($change->lock_version !== null && (int) $change->lock_version !== (int) $current->lock_version) {
+            if ($expected !== null && (int) $expected !== (int) $current->lock_version) {
                 throw new CompensationRuleViolation('This compensation change was changed by someone else; reload it.');
             }
             $employee = $this->reachable($actor, (int) $current->employee_id);
@@ -349,7 +354,7 @@ final class CompensationChanges
             $change->update(['lock_version' => (int) $current->lock_version + 1]);
 
             return $change;
-        });
+        }, 3);
     }
 
     /** @return array<string, mixed> normalised proposal content */

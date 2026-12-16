@@ -72,7 +72,7 @@ final class PlatformReadiness
 
         // Database, cache, session, queue
         $driver = (string) config('database.connections.'.config('database.default').'.driver');
-        $add('database', 'Database is MySQL (concurrency proven on MySQL)', $level($driver === 'mysql', self::WARN), $driver);
+        $add('database', 'Database is MySQL or MariaDB (concurrency proven on both)', $level(in_array($driver, ['mysql', 'mariadb'], true), self::WARN), $driver);
         $cache = (string) config('cache.default');
         $add('cache', 'Cache store is shared (scheduler locks, heartbeat)', in_array($cache, ['redis', 'database', 'memcached', 'dynamodb'], true) ? self::PASS : ($production ? self::FAIL : self::WARN), $cache);
         $session = (string) config('session.driver');

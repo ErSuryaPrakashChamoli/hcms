@@ -83,8 +83,9 @@ final class ProductionConfigValidator
     {
         $name = (string) config('database.default');
         $c = (array) config("database.connections.{$name}", []);
-        $this->require(($c['driver'] ?? null) === 'mysql', 'DB_CONNECTION', 'incompatible', 'Production runs on MySQL 8 (the concurrency guarantees were proven on MySQL).');
-        if (($c['driver'] ?? null) === 'mysql') {
+        $server = in_array($c['driver'] ?? null, ['mysql', 'mariadb'], true);
+        $this->require($server, 'DB_CONNECTION', 'incompatible', 'Production runs on MySQL 8 or MariaDB 10.11+ (the concurrency guarantees were proven on both).');
+        if ($server) {
             $this->require(filled($c['host'] ?? null) || filled($c['unix_socket'] ?? null), 'DB_HOST', 'missing', 'A database host (or socket) is required.');
             $this->require(filled($c['database'] ?? null), 'DB_DATABASE', 'missing', 'A database name is required.');
             $this->require(filled($c['username'] ?? null) && ($c['username'] ?? null) !== 'root', 'DB_USERNAME', 'insecure', 'Use a dedicated application user, not root.');

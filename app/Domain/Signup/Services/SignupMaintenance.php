@@ -70,14 +70,20 @@ final class SignupMaintenance
         foreach ($stale as $application) {
             $manual = $application->attempts >= (int) config('humiq.signup.provisioning.max_attempts', 5);
             $to = $manual ? SignupStatus::FailedManualReview : SignupStatus::FailedRetryable;
-            $moved = $this->transitions->move($application, $to, ['claim_token' => null, 'failure_code' => 'INTERRUPTED', 'failed_at' => now(),
-                'failure_summary' => 'The set-up stopped before it finished; nothing of it was kept.'.($manual ? ' Attempts are exhausted: an operator decides.' : ' It is retried automatically.'),
-                'next_attempt_at' => $manual ? null : now()], [SignupStatus::Provisioning], (string) $application->claim_token);
-            if ($moved) {
-                $this->audit->record(AuditAction::SignupProvisioningFailed, $application, SignupStatus::Provisioning->value, null, null, ['code' => 'INTERRUPTED']);
-                $manual && $this->audit->record(AuditAction::SignupManualReview, $application, SignupStatus::Provisioning->value, null, 'Attempts exhausted', ['code' => 'INTERRUPTED']);
-                $count++;
-            }
+            // The move and its audit events commit together. A run still committing holds the row: MariaDB can end the wait
+            // with a deadlock (1213), and the retry then finds the run finished (no row moves, nothing is undone).
+            $moved = DB::transaction(function () use ($application, $to, $manual): bool {
+                $moved = $this->transitions->move($application, $to, ['claim_token' => null, 'failure_code' => 'INTERRUPTED', 'failed_at' => now(),
+                    'failure_summary' => 'The set-up stopped before it finished; nothing of it was kept.'.($manual ? ' Attempts are exhausted: an operator decides.' : ' It is retried automatically.'),
+                    'next_attempt_at' => $manual ? null : now()], [SignupStatus::Provisioning], (string) $application->claim_token);
+                if ($moved) {
+                    $this->audit->record(AuditAction::SignupProvisioningFailed, $application, SignupStatus::Provisioning->value, null, null, ['code' => 'INTERRUPTED']);
+                    $manual && $this->audit->record(AuditAction::SignupManualReview, $application, SignupStatus::Provisioning->value, null, 'Attempts exhausted', ['code' => 'INTERRUPTED']);
+                }
+
+                return $moved;
+            }, 3);
+            $moved && $count++;
         }
 
         return $count;
