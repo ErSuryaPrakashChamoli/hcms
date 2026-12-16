@@ -76,18 +76,19 @@ it('serves the income tax, PF and bonus calculators on the rule versions in forc
     $this->get('/')->assertOk()->assertSee('href="/tools/income-tax-calculator"', false)->assertSee('href="/tools/bonus-calculator"', false);
 });
 
-it('reads each figure from Compliance rules: TDS v4, EPF v3 and BONUS v2, with the website-only figures marked', function () {
+it('reads each figure from Compliance rules: TDS v5, EPF v4 and BONUS v2, with the website-only figures marked', function () {
     $tax = CalculatorRules::figures('income_tax');
     $pf = CalculatorRules::figures('pf');
     $bonus = CalculatorRules::figures('bonus');
 
-    expect($tax['rule'])->toMatchArray(['code' => 'TDS', 'version' => 4, 'from' => '1 April 2026'])
+    expect($tax['rule'])->toMatchArray(['code' => 'TDS', 'version' => 5, 'from' => '1 April 2026'])
         ->and($tax['params']['new'])->toMatchArray(['standard_deduction' => 75000, 'rebate_income_limit' => 1200000, 'rebate_max' => 60000])
         ->and($tax['params']['old']['slabs_senior'][0])->toEqual([300000, 0])
         ->and($tax['params']['old']['house_property_interest_limit'])->toBe(200000)
-        ->and($tax['website_only'])->toBe(['old.house_property_interest_limit', 'government_nps_rate'])
+        // TDS v5 (2026-12-16 closure) holds the home-loan interest limit; only the government employer's NPS rate is the page's.
+        ->and($tax['website_only'])->toBe(['government_nps_rate'])
         ->and($tax['params'])->not->toHaveKeys(['legal_basis', 'deduction_trigger'])
-        ->and($pf['rule'])->toMatchArray(['code' => 'EPF', 'version' => 3])
+        ->and($pf['rule'])->toMatchArray(['code' => 'EPF', 'version' => 4])
         ->and($pf['params'])->toMatchArray(['wage_ceiling' => 25000, 'eps_wage_ceiling' => 25000, 'eps_rate' => 0.0833, 'round' => 'nearest'])
         ->and($bonus['rule'])->toMatchArray(['code' => 'BONUS', 'version' => 2])
         ->and($bonus['params'])->toMatchArray(['eligibility_ceiling' => 21000, 'calculation_ceiling' => 7000, 'calculation_ceiling_rule' => 'max_with_minimum_wage']);

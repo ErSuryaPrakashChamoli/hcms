@@ -66,7 +66,7 @@ class MyInvestmentProofResource extends Resource
             ->description(fn () => 'Proofs can be submitted '.app(TaxSettings::class)->proofWindow().'.')
             ->columns([
                 TextColumn::make('financial_year')->label('FY'),
-                TextColumn::make('section')->formatStateUsing(fn (string $state) => InvestmentCatalogue::SECTIONS[$state]['code'] ?? $state),
+                TextColumn::make('section')->formatStateUsing(fn (string $state, $record) => InvestmentCatalogue::code($state, $record?->financial_year)),
                 TextColumn::make('description')->label('Item')->wrap(),
                 TextColumn::make('declared_amount')->label('Declared')->numeric(2),
                 TextColumn::make('proof_claimed_amount')->label('Proof shows')->numeric(2)->placeholder('—'),

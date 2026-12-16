@@ -42,7 +42,8 @@ final class PfChallan extends Builder
             $rule = $this->rule($basis['rule_id'] ?? null);
             $wages = (float) ($basis['wages'] ?? 0);
             $base = (float) ($basis['base'] ?? 0);
-            $edliWages = $rule ? min($wages, (float) $rule->param('edli_wage_ceiling', $wages)) : $wages;
+            // D64: the EDLI and EPS wages payroll worked out, when it recorded them (a month split by days).
+            $edliWages = isset($basis['edli_wages']) ? (float) $basis['edli_wages'] : ($rule ? min($wages, (float) $rule->param('edli_wage_ceiling', $wages)) : $wages);
             $edli += $rule ? round($edliWages * (float) $rule->param('edli_rate', 0), 2) : 0.0;
             $adminTotal += $this->amount($entry, 'PF_ADMIN');
 
@@ -52,7 +53,7 @@ final class PfChallan extends Builder
                 'name' => mb_strtoupper($this->name($entry->employee)),
                 'gross' => round((float) $entry->gross, 2),
                 'epf_wages' => $base,
-                'eps_wages' => $rule ? min($base, (float) $rule->param('eps_wage_ceiling', $base)) : $base,
+                'eps_wages' => isset($basis['eps_wages']) ? (float) $basis['eps_wages'] : ($rule ? min($base, (float) $rule->param('eps_wage_ceiling', $base)) : $base),
                 'edli_wages' => $edliWages,
                 'ee' => round((float) $ee->amount, 2),
                 'eps' => round((float) ($er?->basis['eps'] ?? 0), 2),

@@ -125,7 +125,7 @@ final class InvestmentProofRequestType extends BaseRequestType
     {
         /** @var TdsEmployeeInvestment $record */
         return [
-            'title' => $this->join('Proof', InvestmentCatalogue::SECTIONS[$record->section]['code'] ?? $record->section, $this->short($record->description, 60)),
+            'title' => $this->join('Proof', InvestmentCatalogue::code($record->section, $record->financial_year), $this->short($record->description, 60)),
             'detail' => $this->join('FY '.$record->financial_year, number_format((float) ($record->proof_claimed_amount ?? $record->declared_amount), 2)),
         ];
     }

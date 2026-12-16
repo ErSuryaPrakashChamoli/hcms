@@ -46,7 +46,7 @@
                 ($previous['leave_encashment_exempt'] ?? null) ? 'leave encashment '.$previous['leave_encashment_exempt'] : null,
             ])), ($previous['exemptions_counted'] ?? false)
                 ? 'Counted within the verified limits, your monthly tax does not change.'
-                : 'Kept for Form 12BB, no tax effect until a verified rule sets the limits.');
+                : \App\Domain\Compliance\Support\TaxSections::translate('Kept for Form 12BB, no tax effect until a verified rule sets the limits.'));
         }
     }
 

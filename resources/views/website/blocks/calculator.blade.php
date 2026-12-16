@@ -137,10 +137,10 @@
                         <div class="ps-subform-grid">
                             @foreach ($oldOnly as [$name, $label, $hint])
                                 <div class="ps-field is-pair">
-                                    <label for="{{ $uid }}-{{ $name }}">{{ $label }}</label>
+                                    <label for="{{ $uid }}-{{ $name }}">{{ \App\Domain\Compliance\Support\TaxSections::translate($label) }}</label>
                                     <div class="ps-field-box">
                                         <input id="{{ $uid }}-{{ $name }}" type="number" inputmode="decimal" min="0" step="1" value="{{ ['c80' => '150000', 'pt' => '2500'][$name] ?? '0' }}" data-field="{{ $name }}">
-                                        @if ($hint)<span class="ps-field-hint">{{ $hint }}</span>@endif
+                                        @if ($hint)<span class="ps-field-hint">{{ \App\Domain\Compliance\Support\TaxSections::translate($hint) }}</span>@endif
                                     </div>
                                 </div>
                             @endforeach

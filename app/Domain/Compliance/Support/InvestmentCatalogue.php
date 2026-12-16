@@ -78,7 +78,7 @@ final class InvestmentCatalogue
             'intro' => 'Cash donations above ₹2,000 do not qualify.',
             'items' => [
                 'relief_funds' => ['label' => 'PM National Relief Fund, PM CARES and other government funds', 'help' => 'These usually count in full.', 'proof' => 'Donation receipt'],
-                'charities' => ['label' => 'Registered charities and trusts', 'help' => 'Enter the qualifying amount, usually 50%.', 'proof' => 'Donation receipt with the 80G registration number'],
+                'charities' => ['label' => 'Registered charities and trusts', 'help' => 'Enter the qualifying amount, usually 50%.', 'proof' => 'Donation receipt with the charity’s registration number'],
             ],
         ],
         '80TTA' => [
@@ -114,6 +114,36 @@ final class InvestmentCatalogue
         ],
     ];
 
+    /**
+     * A section as people read it in a tax year: from tax year 2026-27 its code, title, step and texts name the
+     * Income-tax Act, 2025's provisions ("Section 123" for 80C; TaxSections, from the TDS rule in force). Null: this year.
+     *
+     * @return array<string, mixed>
+     */
+    public static function meta(string $section, ?string $financialYear = null): array
+    {
+        $meta = self::SECTIONS[$section];
+        if (! TaxSections::newAct($financialYear)) {
+            return $meta;
+        }
+        $t = fn (string $text): string => TaxSections::translate($text, $financialYear);
+        foreach (['title', 'step', 'intro'] as $field) {
+            $meta[$field] = $t((string) $meta[$field]);
+        }
+        $meta['code'] = $section === 'HRA_RENT' || ($meta['kind'] ?? null) === 'income' ? $meta['code'] : TaxSections::code($section, $financialYear);
+        foreach ($meta['items'] as $key => $item) {
+            $meta['items'][$key] = array_map(fn ($v) => is_string($v) ? $t($v) : $v, $item);
+        }
+
+        return $meta;
+    }
+
+    /** The code shown for a stored section key in a tax year ("80C" before 2026-27, "Section 123" from it). */
+    public static function code(string $section, ?string $financialYear = null): string
+    {
+        return isset(self::SECTIONS[$section]) ? (string) self::meta($section, $financialYear)['code'] : TaxSections::code($section, $financialYear);
+    }
+
     /** The form-safe key of a section ("80C" → "s_80C"): state paths must not start with a digit. */
     public static function formKey(string $section): string
     {
@@ -121,11 +151,14 @@ final class InvestmentCatalogue
     }
 
     /** @return array{label: string, help: string, proof: string, other?: bool}|null */
-    public static function item(string $itemKey): ?array
+    public static function item(string $itemKey, ?string $financialYear = null): ?array
     {
         [$section, $item] = array_pad(explode('.', $itemKey, 2), 2, null);
+        if (! isset(self::SECTIONS[$section]['items'][$item])) {
+            return null;
+        }
 
-        return self::SECTIONS[$section]['items'][$item] ?? null;
+        return func_num_args() > 1 ? self::meta($section, $financialYear)['items'][$item] : self::SECTIONS[$section]['items'][$item];
     }
 
     /** deduction (default), house_property or income: how a section changes taxable income. */

@@ -6,6 +6,7 @@ use App\Domain\Compliance\Models\EmployeePfOption;
 use App\Domain\Compliance\Services\FinancialYear;
 use App\Domain\Compliance\Services\PfOptions;
 use App\Domain\Compliance\Services\VerifiedThresholds;
+use App\Domain\Compliance\Support\TaxSections;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\EmployeeStatutoryDetail;
 use App\Domain\Identity\Models\User;
@@ -97,7 +98,7 @@ final class MyPay
             ]),
             $section('Exemptions and deductions', [
                 $row('House rent allowance exemption', $tax['hra_exempt'] ?? null), $row('Standard deduction', $tax['standard_deduction'] ?? null),
-                $row('Loss from house property', $tax['house_property_loss'] ?? null), $row('Chapter VI-A deductions', $tax['chapter_via'] ?? null),
+                $row('Loss from house property', $tax['house_property_loss'] ?? null), $row(TaxSections::translate('Chapter VI-A deductions', $tax['financial_year'] ?? null), $tax['chapter_via'] ?? null),
             ]),
             $section('Tax', [
                 $row('Taxable income', $tax['taxable_income'] ?? null), $row('Tax on it', $tax['tax_before_rebate'] ?? null), $row('Rebate', $tax['rebate'] ?? null),

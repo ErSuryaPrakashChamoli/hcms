@@ -78,7 +78,7 @@ it('cites the salary-specific TDS rule and the Finance Act section 3, keeping op
 
     // Salary TDS still resolves by payment date. Statutory audit 2026-11-29 (R5): v4 corrects v3 from 1 Apr 2026.
     expect(app(ComplianceRules::class)->resolve('TDS', '2026-03-31')->version)->toBe(1)
-        ->and(app(ComplianceRules::class)->resolve('TDS', '2026-04-01')->version)->toBe(4);
+        ->and(app(ComplianceRules::class)->resolve('TDS', '2026-04-01')->version)->toBe(5); // the 2026-12-16 closure's v5 corrects v4
 });
 
 it('refuses evidence documents whose bytes do not match their recorded SHA-256', function () {

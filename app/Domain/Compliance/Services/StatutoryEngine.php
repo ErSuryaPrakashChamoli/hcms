@@ -66,21 +66,44 @@ final class StatutoryEngine
             $wages = $c->pfWages();
             // HROne parity PY-15: the employee's own wage basis, when set, replaces the establishment's.
             $pfOption = $this->pfOptions->for($c->employee->id, $on);
-            $base = $this->restrictPf($c, $context) ? min($wages, (float) $rule->param('wage_ceiling')) : $wages;
-            $employee = $this->round($base * $rule->param('employee_rate'), $rule);
-            $employer = $this->round($base * $rule->param('employer_rate'), $rule);
-            $eps = $this->round(min($base, (float) $rule->param('eps_wage_ceiling')) * $rule->param('eps_rate'), $rule);
-            $edliBase = min($wages, (float) $rule->param('edli_wage_ceiling'));
+            $restrict = $this->restrictPf($c, $context);
+            // D64 (2026-12-16): a version that takes effect inside the period and says `change_within_month: split_by_days`
+            // splits the month: each part on its own version's ceilings, on day-proportionate wages (EPFO wage-ceiling FAQs
+            // Q7–Q9 for September 2026). Otherwise one part, the version on the period's last day — as before.
+            $base = $epsBase = $edliBase = $employeeRaw = $employerRaw = $epsRaw = $edliRaw = $adminRaw = 0.0;
+            $parts = $this->pfParts($c, $rule);
+            foreach ($parts as $part) {
+                [$r, $share] = [$part['rule'], $part['share']];
+                $full = $restrict ? min($wages, (float) $r->param('wage_ceiling')) : $wages;
+                $b = $full * $share;
+                $e = min($full, (float) $r->param('eps_wage_ceiling')) * $share;
+                $d = min($wages, (float) $r->param('edli_wage_ceiling')) * $share;
+                [$base, $epsBase, $edliBase] = [$base + $b, $epsBase + $e, $edliBase + $d];
+                $employeeRaw += $b * (float) $r->param('employee_rate');
+                $employerRaw += $b * (float) $r->param('employer_rate');
+                $epsRaw += $e * (float) $r->param('eps_rate');
+                $edliRaw += $d * (float) $r->param('edli_rate');
+                $adminRaw += $b * (float) $r->param('admin_rate');
+            }
+            $base = count($parts) > 1 ? round($base, 2) : $base; // the period-end version's rounding and admin scope
+            $employee = $this->round($employeeRaw, $rule);
+            $employer = $this->round($employerRaw, $rule);
+            $eps = $this->round($epsRaw, $rule);
             // AUD-04 (R3): the administration charge's minimum is per establishment (₹500 a month with a contributing
             // member, ₹75 without — EPFO; applied on the challan, PfChallan) when the rule says so; earlier versions kept a
             // per-employee floor, as their months were worked out.
             $perEstablishment = $rule->param('admin_minimum_scope') === 'establishment';
-            $admin = $this->round($edliBase * $rule->param('edli_rate'), $rule) + $this->round($base * $rule->param('admin_rate'), $rule);
+            $admin = $this->round($edliRaw, $rule) + $this->round($adminRaw, $rule);
             $admin = $perEstablishment ? $admin : max($admin, $base > 0 ? (float) $rule->param('admin_minimum', 0) : 0);
 
             if ($base > 0) {
                 // Owner, 2026-11-28: PF wages under the Labour Codes from 21 Nov 2025 (PayrollComputation::pfWages).
                 $basis = [...$this->ruleRef($rule), 'wages' => $wages, 'base' => $base, 'wage_definition' => CodeWages::inForce($on) ? 'code_wages' : 'pf_components', 'establishment_id' => $context->establishment?->getKey()];
+                // The ECR's EPS and EDLI wages as worked out here (EpfReturns, PfChallan), so a split month files as computed.
+                $basis += ['eps_wages' => round($epsBase, 2), 'edli_wages' => round($edliBase, 2)];
+                if (count($parts) > 1 || ! $parts[0]['rule']->is($rule)) {
+                    $basis['split'] = array_map(fn (array $p) => ['rule' => $p['rule']->label(), 'rule_id' => $p['rule']->getKey(), 'from' => $p['from'], 'to' => $p['to'], 'days' => $p['days'], 'of_days' => $p['of_days']], $parts);
+                }
                 $c->addLine('PF_EE', 'Provident fund (employee)', 'deduction', $employee, ['classification' => 'pf_employee', 'basis' => $basis + ['rate' => $rule->param('employee_rate')], 'sort_order' => 500]);
                 $c->addLine('PF_ER', 'Provident fund (employer)', 'employer_contribution', $employer, ['classification' => 'pf_employer', 'basis' => $basis + ['eps' => $eps, 'epf' => round($employer - $eps, 2)], 'sort_order' => 700]);
                 $c->addLine('PF_ADMIN', 'PF admin & EDLI charges', 'employer_contribution', $admin, ['classification' => 'pf_employer', 'basis' => $basis, 'sort_order' => 701]);
@@ -162,7 +185,7 @@ final class StatutoryEngine
             $c->inputs['statutory_not_levied']['PT'] = $ptState;
         } elseif ($ptOn && $ptState && ($rule = $this->rule($c, 'PT', $on, $ptState))) {
             $gross = $c->ptWages(); // HROne setup parity (PS-1): PT wages (part of gross unless flagged otherwise)
-            $pt = self::professionalTax($rule->parameters ?? [], $gross, (int) $c->period->month, $c->employee->person?->gender, $detail?->tax_regime);
+            $pt = self::professionalTax($rule->parameters ?? [], $gross, (int) $c->period->month, $c->employee->person?->gender, $detail?->tax_regime, $c->employee->person?->date_of_birth, $on);
 
             if ($pt['amount'] > 0) {
                 $c->addLine('PT', 'Professional tax', 'deduction', $pt['amount'], ['classification' => 'pt', 'basis' => [...$this->ruleRef($rule), 'state' => $ptState, 'state_source' => $context->ptStateSource, 'gross' => $gross, 'establishment_id' => $context->establishment?->getKey()] + $pt['basis'], 'sort_order' => 520]);
@@ -329,6 +352,47 @@ final class StatutoryEngine
             'employee_exempt' => $exempt, 'employer_relief' => $relief];
     }
 
+    /**
+     * D64 (statutory closure 2026-12-16): the parts of the period PF is worked out in. One part — the version in force on
+     * the period's last day, for the whole period — unless that version takes effect after the period's first day and its
+     * `change_within_month` is `split_by_days`: then the days before it go on the version in force the day before, the
+     * rest on it, each its share of the days the employee was eligible for pay in the period (EPFO wage-ceiling FAQs Q7:
+     * 1–16 Sep 2026 at ₹15,000 × 16/30, 17–30 Sep at ₹25,000 × 14/30). A joiner from the change, or a leaver before it,
+     * has one part on the version of the days worked. The earlier version passes the same gate as any rule the month uses.
+     *
+     * @return list<array{rule: ComplianceRule, share: float, from: string, to: string, days: int, of_days: int}>
+     */
+    private function pfParts(PayrollComputation $c, ComplianceRule $rule): array
+    {
+        $periodStart = $c->period->start_date->copy()->startOfDay();
+        $periodEnd = $c->period->end_date->copy()->startOfDay();
+        $whole = fn (ComplianceRule $r, CarbonInterface $from, CarbonInterface $to) => [['rule' => $r, 'share' => 1.0, 'from' => $from->toDateString(), 'to' => $to->toDateString(), 'days' => (int) $from->diffInDays($to, true) + 1, 'of_days' => (int) $from->diffInDays($to, true) + 1]];
+        $change = $rule->effective_from?->copy()->startOfDay();
+
+        if ($rule->param('change_within_month') !== 'split_by_days' || $change === null || $change->lte($periodStart) || $change->gt($periodEnd)) {
+            return $whole($rule, $periodStart, $periodEnd);
+        }
+        $dayBefore = $change->copy()->subDay();
+        $earlier = $this->rules->resolve('EPF', $dayBefore);
+        // The days the employee was eligible for pay (PayrollCalculator: joining / exit), within the period.
+        $start = Carbon::parse($c->inputs['eligible_from'] ?? $periodStart)->startOfDay()->max($periodStart);
+        $end = Carbon::parse($c->inputs['eligible_to'] ?? $periodEnd)->startOfDay()->min($periodEnd);
+        if ($earlier === null || $earlier->is($rule) || $end->lt($start) || $change->lte($start)) {
+            return $whole($rule, $start->lte($end) ? $start : $periodStart, $start->lte($end) ? $end : $periodEnd);
+        }
+        $this->consult($c, $earlier, $dayBefore);
+        if ($change->gt($end)) {
+            return $whole($earlier, $start, $end);
+        }
+        $of = (int) $start->diffInDays($end, true) + 1;
+        $before = (int) $start->diffInDays($change, true);
+
+        return [
+            ['rule' => $earlier, 'share' => $before / $of, 'from' => $start->toDateString(), 'to' => $dayBefore->toDateString(), 'days' => $before, 'of_days' => $of],
+            ['rule' => $rule, 'share' => ($of - $before) / $of, 'from' => $change->toDateString(), 'to' => $end->toDateString(), 'days' => $of - $before, 'of_days' => $of],
+        ];
+    }
+
     /** Whether PF stops at the wage ceiling: the employee's own wage basis (HROne parity PY-15), else the establishment's. */
     private function restrictPf(PayrollComputation $c, StatutoryContext $context): bool
     {
@@ -420,7 +484,7 @@ final class StatutoryEngine
      * @param  array<string, mixed>  $p  the rule version's parameters
      * @return array{amount: float, due: bool, basis: array<string, mixed>}
      */
-    public static function professionalTax(array $p, float $monthlyWages, int $month, ?string $gender = null, ?string $regime = null): array
+    public static function professionalTax(array $p, float $monthlyWages, int $month, ?string $gender = null, ?string $regime = null, ?CarbonInterface $born = null, ?CarbonInterface $on = null): array
     {
         $basisName = array_key_exists((string) ($p['basis'] ?? 'monthly'), self::PT_BASIS_MONTHS) ? (string) ($p['basis'] ?? 'monthly') : 'monthly';
         $factor = self::PT_BASIS_MONTHS[$basisName];
@@ -436,6 +500,13 @@ final class StatutoryEngine
             if ($limit !== null && $monthlyWages * 12 <= (float) $limit) {
                 return ['amount' => 0.0, 'due' => true, 'basis' => $basis + ['below_min_annual_salary' => (float) $limit]];
             }
+        }
+        // Statutory closure 2026-12-16: an exemption by age (Assam FTX.76/2006/2: "any person above the age of 60 years …
+        // subject to the condition that his gross income does not exceed Rs.5.00 lakhs in a financial year"). Payroll knows
+        // salary only, so the income limit is read on a year's salary at this month's rate, as min_annual_salary is.
+        if (isset($p['exempt_above_age']) && $born !== null && $on !== null && $born->copy()->addYears((int) $p['exempt_above_age'])->lt($on->copy()->startOfDay())
+            && (! isset($p['exempt_max_annual_income']) || $monthlyWages * 12 <= (float) $p['exempt_max_annual_income'])) {
+            return ['amount' => 0.0, 'due' => true, 'basis' => $basis + ['age_exempt_above' => (int) $p['exempt_above_age']]];
         }
         if (isset($p['female_exempt_upto']) && $gender === 'female' && $monthlyWages <= (float) $p['female_exempt_upto']) {
             return ['amount' => 0.0, 'due' => true, 'basis' => $basis + ['female_exempt' => true]];

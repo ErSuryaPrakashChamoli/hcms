@@ -139,7 +139,7 @@ final class CalculatorRules
     private const NOT_EDITED = ['BONUS' => ['calculation_ceiling_rule']];
 
     /**
-     * Fallbacks before the rule packs are loaded: TDS v4 (tax year 2026-27, Income-tax Act 2025), EPF v3 (₹25,000 ceiling
+     * Fallbacks before the rule packs are loaded: TDS v5 (tax year 2026-27, Income-tax Act 2025), EPF v4 (₹25,000 ceiling
      * from 17 Sep 2026) and BONUS v2 (Code on Wages) of database/data/compliance/in.php.
      */
     private const FALLBACK = [
@@ -150,7 +150,7 @@ final class CalculatorRules
                 'slabs_super_senior' => [[500000, 0], [1000000, 0.2], [null, 0.3]], 'standard_deduction' => 50000, 'rebate_income_limit' => 500000, 'rebate_max' => 12500, 'marginal_relief' => false,
                 'allow_chapter_via' => ['80C', '80CCD1B', '80D', '80E', '80G', '80TTA', '80CCD2'],
                 'limits' => ['80C' => 150000, '80CCD1B' => 50000, '80D' => ['self_family' => 25000, 'self_family_senior' => 50000, 'parents' => 25000, 'parents_senior' => 50000, 'checkup' => 5000], '80TTA' => 10000, '80CCD2_rate' => 0.10],
-                'hra_exempt' => true],
+                'hra_exempt' => true, 'house_property_interest_limit' => 200000],
             'cess_rate' => 0.04, 'surcharge' => [[5000000, 0], [10000000, 0.1], [20000000, 0.15], [50000000, 0.25], [null, 0.37]], 'surcharge_new_regime_cap' => 0.25, 'surcharge_marginal_relief' => true,
         ],
         'EPF' => ['employee_rate' => 0.12, 'employer_rate' => 0.12, 'eps_rate' => 0.0833, 'wage_ceiling' => 25000, 'eps_wage_ceiling' => 25000, 'edli_rate' => 0.005, 'edli_wage_ceiling' => 25000, 'admin_rate' => 0.005, 'round' => 'nearest'],
@@ -160,7 +160,8 @@ final class CalculatorRules
     /**
      * Interest on a self-occupied house's loan set off in the old regime, at most ₹2,00,000 a year (Income-tax Act, 2025
      * s.22(2), formerly s.24(b) of the 1961 Act), nothing in the new regime. Payroll reads it from the TDS rule only when a
-     * version sets `house_property_interest_limit` (TaxComputer); until one does, the calculator uses this figure.
+     * version sets `house_property_interest_limit` (TaxComputer; TDS v5 does, from tax year 2026-27); for a version that
+     * does not, the calculator uses this figure.
      */
     public const HOME_LOAN_INTEREST_LIMIT = 200000;
 

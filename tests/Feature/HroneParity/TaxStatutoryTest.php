@@ -156,7 +156,7 @@ it('closes declarations outside their window, locks the regime once submitted an
     expect(TdsEmployeeInvestment::query()->where('item_key', 'HRA_RENT.rent')->firstOrFail()->details['landlords'])->toHaveCount(1);
 });
 
-it('counts other income and the previous employer\'s PF and PT, and holds home-loan interest until the rule carries its limit', function () {
+it('counts other income and the previous employer\'s PF and PT, and home-loan interest within the rule\'s limit', function () {
     $employee = taxedEmployee(1800000);
     ($this->declare)($employee, []);
     $base = ($this->tax)($employee)->inputs['tax'];
@@ -168,16 +168,18 @@ it('counts other income and the previous employer\'s PF and PT, and holds home-l
     ]);
     $tax = ($this->tax)($employee)->inputs['tax'];
 
-    // + previous salary + other income − previous PT (old regime) − previous PF (80C, under the limit).
-    expect($tax['taxable_income'])->toBe($base['taxable_income'] + 100000 + 50000 - 1200 - 7200)
+    // + previous salary + other income − previous PT (old regime) − previous PF (80C, under the limit) − home-loan
+    // interest: TDS v5 (2026-12-16 closure) carries the old regime's ₹2,00,000 limit (Income-tax Act, 2025 s.22(2), (5)),
+    // which v4 lacked, so the ₹1,50,000 now counts.
+    expect($tax['taxable_income'])->toBe($base['taxable_income'] + 100000 + 50000 - 1200 - 7200 - 150000)
         ->and($tax['other_income'])->toBe(50000.0)
-        ->and($tax['house_property_not_counted'])->toBe(150000.0)
-        ->and(array_key_exists('house_property_loss', $tax))->toBeFalse()
+        ->and($tax['house_property_loss'])->toBe(150000.0)
+        ->and(array_key_exists('house_property_not_counted', $tax))->toBeFalse()
         ->and($tax['already_deducted'])->toBe(5000.0)
         ->and(EmployeeTaxDeclaration::query()->firstOrFail()->previousEmployer('tan'))->toBe('ABCD12345E');
 
     $counting = app(InvestmentDeclarations::class)->counting('2026-27', 'old');
-    expect($counting['24B']['allowed'])->toBeFalse()->and($counting['OTHER_INCOME']['allowed'])->toBeTrue()->and($counting['80C']['allowed'])->toBeTrue();
+    expect($counting['24B']['allowed'])->toBeTrue()->and($counting['OTHER_INCOME']['allowed'])->toBeTrue()->and($counting['80C']['allowed'])->toBeTrue();
 });
 
 it('replaces a calculated statutory line with an audited override, and refuses it on one\'s own pay, without the permission or once finalised', function () {
@@ -216,7 +218,8 @@ it('deducts voluntary PF on top of the statutory share, counts it under 80C and 
     $employee = taxedEmployee(1200000);
     ($this->declare)($employee, []);
     $before = ($this->tax)($employee);
-    expect($before->amount('PF_EE'))->toBe(3000.0)->and($before->has('VPF'))->toBeFalse();
+    // September 2026 is split by days (D64, EPF v4): ₹15,000 × 16/30 + ₹25,000 × 14/30 = ₹19,666.67, 12% = ₹2,360.
+    expect($before->amount('PF_EE'))->toBe(2360.0)->and($before->has('VPF'))->toBeFalse();
 
     app(PfOptions::class)->set($employee, '2026-09-01', 'percent', 10, 'actual', 'Employee request', $this->hr);
     $after = ($this->tax)($employee);
@@ -251,7 +254,8 @@ it('prints Form 12BB and serves proof files only through signed links to the own
     ]]);
     $declaration = EmployeeTaxDeclaration::query()->firstOrFail();
 
-    $this->get(Form12bbController::url($declaration))->assertOk()->assertSee('FORM NO. 12BB')->assertSee('S Gupta')->assertSee('ABCDE1234G')->assertSee('Public Provident Fund');
+    // Tax year 2026-27: Form No. 124 (Income-tax Rules, 2026 r.205) replaces Form 12BB (TDS v5, 2026-12-16 closure).
+    $this->get(Form12bbController::url($declaration))->assertOk()->assertSee('FORM NO. 124')->assertSee('S Gupta')->assertSee('ABCDE1234G')->assertSee('Public Provident Fund');
     $this->get(route('tax.form-12bb', ['declaration' => $declaration->id]))->assertForbidden(); // unsigned
 
     $ppf = TdsEmployeeInvestment::query()->where('item_key', '80C.ppf')->firstOrFail();

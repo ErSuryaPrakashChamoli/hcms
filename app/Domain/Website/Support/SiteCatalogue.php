@@ -2,6 +2,8 @@
 
 namespace App\Domain\Website\Support;
 
+use App\Domain\Compliance\Support\TaxSections;
+
 /**
  * The starting content for the website's product, platform and solution pages: what HumIQ actually does, module
  * by module, written for buyers. Operators change all of it in Platform → Public website; this only seeds the first
@@ -590,7 +592,7 @@ final class SiteCatalogue
             .'Old regime: '.self::slabWords((array) ($old['slabs'] ?? [])).($ages !== '' ? " ({$ages})" : '').'; a standard deduction of '.$money($old['standard_deduction'] ?? null)
             .'; a rebate of up to '.$money($old['rebate_max'] ?? null).' up to '.$money($old['rebate_income_limit'] ?? null).'; and the deductions it alone allows: '
             .'HRA (the least of the HRA received, rent less 10% of basic + DA, and 50% of basic + DA in Delhi, Mumbai, Kolkata, Chennai, Bengaluru, Hyderabad, Pune and Ahmedabad or 40% elsewhere — Income-tax Rules, 2026 r.279), '
-            .'professional tax, section 80C up to '.$money($limits['80C'] ?? null).', own NPS up to '.$money($limits['80CCD1B'] ?? null).', health insurance (80D) and home-loan interest on a self-occupied house up to '.$money($old['house_property_interest_limit'] ?? null).'. '
+            .TaxSections::translate('professional tax, section 80C up to ').$money($limits['80C'] ?? null).', own NPS up to '.$money($limits['80CCD1B'] ?? null).TaxSections::translate(', health insurance (80D) and home-loan interest on a self-occupied house up to ').$money($old['house_property_interest_limit'] ?? null).'. '
             .'Employer NPS is salary and is deducted in both regimes up to '.(isset($new['limits']['80CCD2_rate']) ? CalculatorRules::percent((float) $new['limits']['80CCD2_rate']) : 'a share').' (new) and '
             .(isset($limits['80CCD2_rate']) ? CalculatorRules::percent((float) $limits['80CCD2_rate']) : 'a share').' (old; 14% for government employers) of basic + DA. '
             .($surcharge ? 'Surcharge from '.self::lakh((float) $from).(isset($p['surcharge_new_regime_cap']) ? ', at most '.CalculatorRules::percent((float) $p['surcharge_new_regime_cap']).' in the new regime' : '').', with marginal relief; ' : '')

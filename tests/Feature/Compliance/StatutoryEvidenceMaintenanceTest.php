@@ -35,7 +35,8 @@ it('keeps the statutory status: 62 versions in force, none verified, 7 open noti
     // and the owner put gratuity v2–v3 and bonus v1–v2 in force (still not verified). Statutory audit 2026-11-29 (owner-
     // approved R1, R3–R5, R7): the PT (WB, TN, KL, MP v2) and LWF (KA v2, HR v2–v5) versions confirmed against official
     // sources are in force too, and EPF v3, ESI v2, GRATUITY v4 and TDS v4 correct their predecessors: none is proposed.
-    expect(ComplianceRule::query()->where('status', ComplianceRule::ACTIVE)->count())->toBe(62)
+    // Statutory closure 2026-12-16: EPF v4 (D64), TDS v5 (2025-Act section numbers) and Assam PT v2 (age exemption).
+    expect(ComplianceRule::query()->where('status', ComplianceRule::ACTIVE)->count())->toBe(65)
         ->and(ComplianceRule::query()->where('status', ComplianceRule::PROPOSED)->count())->toBe(0)
         ->and(ComplianceRule::query()->where('status', ComplianceRule::PROPOSED)->where('verification_status', ComplianceRule::VERIFIED)->count())->toBe(0)
         ->and(ComplianceRule::query()->where('verification_status', ComplianceRule::VERIFIED)->count())->toBe(0)
@@ -95,8 +96,8 @@ it('attaches the Income-tax Rules, 2026 to TDS v3 and leaves the three open ques
         ->and($this->tds->evidenceDocuments()->pluck('sha256')->all())->toContain('f565e0f5ff3bf8f717daeb507f5e8569e720abc3309e6719f6f085889c9b802f')
         // Statutory audit 2026-11-29 (R5): v4 corrects v3 (age slabs, 80D / 80CCD(2) limits, surcharge relief); v3 keeps
         // its evidence and gaps.
-        ->and(ComplianceRule::query()->where('code', 'TDS')->count())->toBe(4)
-        ->and(app(ComplianceRules::class)->resolve('TDS', '2026-04-01')->version)->toBe(4);
+        ->and(ComplianceRule::query()->where('code', 'TDS')->count())->toBe(5)
+        ->and(app(ComplianceRules::class)->resolve('TDS', '2026-04-01')->version)->toBe(5); // the 2026-12-16 closure's v5 corrects v4
 });
 
 it('ships evidence files whose bytes match their recorded SHA-256', function () {

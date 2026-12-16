@@ -18,7 +18,7 @@
             </x-filament::input.wrapper>
         </label>
         @if ($url = $this->certificatesUrl())
-            <x-filament::link :href="$url" size="sm">Tax certificates (Form 16)</x-filament::link>
+            <x-filament::link :href="$url" size="sm">Tax certificates ({{ \App\Domain\Compliance\Support\TaxSections::translate('Form 16') }})</x-filament::link>
         @endif
     </div>
 

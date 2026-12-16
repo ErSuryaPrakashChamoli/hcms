@@ -47,3 +47,10 @@ statutory). Not found on official sites: a notification fixing EPF administrativ
 year 2026-27.
 
 Press releases and FAQs are corroborating or explanatory evidence, not a substitute for the notified text.
+
+Statutory closure (retrieved 16 December 2026, official domains only; both are scanned Gazette pages, read as images):
+
+| File | Source | SHA-256 |
+|---|---|---|
+| pt/assam-ftx-76-2006-2-senior-exemption-gazette-257-2006-11-10.pdf | Assam Gazette Extraordinary No. 257, 10 Nov 2006 — Finance (Taxation) Department notification FTX.76/2006/2 of 4 Nov 2006 (PT exemption above 60, gross income up to ₹5 lakh) — https://tax.assam.gov.in/circular/circular/apt/notification/aptce/FTX.76_2006_2_20001_aptce.pdf | 9174e59d0a4b284504c2d0bf878ac0dddc2eee2c11015511c304dd767e19a4ae |
+| pt/assam-ecf-169350-124-pt-rates-gazette-139-2025-04-02.pdf | Assam Gazette Extraordinary No. 139, 2 Apr 2025 — notification eCF No.169350/124 of 1 Apr 2025 (PT Schedule entry 1) — https://tax.assam.gov.in/AssamTimsInfo/GST/FORMATS/No.%20139%20169350-124%20Dated%2001-04-25.pdf | 4f416870192cd4b5bd15e99e6c4fa709e2bc8db30ca0ab2ddcdca9f23e579c03 |

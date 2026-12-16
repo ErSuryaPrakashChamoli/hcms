@@ -124,7 +124,7 @@ class ManageTaxDeclarations extends PeopleManageRecords
     private static function proofOutcome(?Employee $employee, ?TdsEmployeeInvestment $row, mixed $amount): Outcome
     {
         $what = $row !== null
-            ? 'the proof of '.implode(' · ', array_filter([InvestmentCatalogue::SECTIONS[$row->section]['code'] ?? $row->section, $row->description])).' (FY '.$row->financial_year.')'
+            ? 'the proof of '.implode(' · ', array_filter([InvestmentCatalogue::code($row->section, $row->financial_year), $row->description])).' (FY '.$row->financial_year.')'
             : 'the proof';
 
         return Outcome::make('What happens when you send')
@@ -143,7 +143,7 @@ class ManageTaxDeclarations extends PeopleManageRecords
             default => 'proof due',
         };
 
-        return implode(' · ', array_filter(['FY '.$row->financial_year, InvestmentCatalogue::SECTIONS[$row->section]['code'] ?? $row->section, $row->description,
+        return implode(' · ', array_filter(['FY '.$row->financial_year, InvestmentCatalogue::code($row->section, $row->financial_year), $row->description,
             'declared '.DeclareInvestments::inr((float) $row->declared_amount), $status]));
     }
 }

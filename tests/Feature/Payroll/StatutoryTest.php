@@ -31,11 +31,11 @@ it('loads versioned statutory rules from the platform pack and resolves by date 
         ->and($rules->resolve('PT', '2026-09-30', 'KA')->param('slabs'))->toBe([[24999, 0], [null, 200]])
         ->and($rules->resolve('PT', '2026-09-30', 'XX'))->toBeNull()
         ->and($rules->resolve('TDS', '2026-03-31')->version)->toBe(1)
-        ->and($rules->resolve('TDS', '2026-04-01')->version)->toBe(4); // Phase 7: v3 corrects v2 (Income-tax Act, 2025); the 2026-11-29 audit's v4 corrects v3
+        ->and($rules->resolve('TDS', '2026-04-01')->version)->toBe(5); // Phase 7: v3 corrects v2 (Income-tax Act, 2025); the 2026-11-29 audit's v4 corrects v3; the 2026-12-16 closure's v5 corrects v4 (2025-Act section numbers)
 
     // Re-syncing is idempotent.
     syncComplianceRules();
-    expect(ComplianceRule::query()->where('code', 'EPF')->count())->toBe(3); // v1 (2014), v2 (17 Sep 2026) and its correction v3 (2026-11-29 audit)
+    expect(ComplianceRule::query()->where('code', 'EPF')->count())->toBe(4); // v1 (2014), v2 (17 Sep 2026), its correction v3 (2026-11-29 audit) and v4 (2026-12-16 closure, D64)
 });
 
 it('splits CTC into components and applies EPF at the wage ceiling, PT by state slab and TDS by projection', function () {

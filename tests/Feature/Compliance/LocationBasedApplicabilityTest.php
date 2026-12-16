@@ -179,13 +179,14 @@ it('reports an employee in each state for the months worked there, and figures u
     expect((float) $row($pf(8))[$col])->toBe(15000.0)
         ->and((float) $row($pf(10))[$col])->toBe(25000.0)
         ->and(sheetHas($pf(8), 'Calculated with: Employees Provident Fund v1 (draft)'))->toBeTrue()
-        // Statutory audit 2026-11-29 (R3): v3 corrects v2 from 17 Sep 2026 (EDLI ceiling, administration minimum).
-        ->and(sheetHas($pf(10), 'Calculated with: Employees Provident Fund — wage ceiling ₹25,000 (EDLI ceiling and administration minimum corrected) v3 (draft)'))->toBeTrue();
+        // Statutory audit 2026-11-29 (R3): v3 corrects v2 from 17 Sep 2026 (EDLI ceiling, administration minimum); the
+        // statutory closure's v4 (D64, 2026-12-16) corrects v3 and carries evidence, so it is in review.
+        ->and(sheetHas($pf(10), 'Calculated with: Employees Provident Fund — wage ceiling ₹25,000 (September 2026 split by days) v4 (review)'))->toBeTrue();
 
     // A year pack records both versions.
     $pack = $this->reports->request($this->company, ReportPeriod::fromKey('FY:2026:Q3'), $this->hr);
     $versions = collect($pack->metadata['rules'])->where('code', 'EPF')->pluck('version')->sort()->values()->all();
-    expect($pack->status)->toBe('completed')->and($versions)->toBe([3]);
+    expect($pack->status)->toBe('completed')->and($versions)->toBe([4]);
     $q2 = $this->reports->request($this->company, ReportPeriod::fromKey('FY:2026:Q2'), $this->hr);
     expect(collect($q2->metadata['rules'])->where('code', 'EPF')->pluck('version')->sort()->values()->all())->toBe([1]);
 });

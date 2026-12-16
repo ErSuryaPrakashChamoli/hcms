@@ -44,7 +44,7 @@ class TdsInvestmentResource extends Resource
                 TextColumn::make('employee.employee_code')->label('Code')->searchable(),
                 TextColumn::make('employee.person.display_name')->label('Employee'),
                 TextColumn::make('financial_year')->label('FY'),
-                TextColumn::make('section')->formatStateUsing(fn (string $state) => InvestmentCatalogue::SECTIONS[$state]['code'] ?? $state),
+                TextColumn::make('section')->formatStateUsing(fn (string $state, $record) => InvestmentCatalogue::code($state, $record?->financial_year)),
                 TextColumn::make('description')->label('Item')->wrap()->placeholder('—'),
                 TextColumn::make('declared_amount')->numeric(2),
                 TextColumn::make('proof_claimed_amount')->label('Proof shows')->numeric(2)->placeholder('—'),

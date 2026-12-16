@@ -9,6 +9,7 @@ use App\Domain\Compliance\Services\RuleVerifications;
 use App\Domain\Payroll\Models\PayrollPeriod;
 use App\Domain\Payroll\Services\PayrollCalculator;
 use App\Support\Tenancy\TenantContext;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 require_once __DIR__.'/../Workflow/WorkflowTestHelpers.php';
@@ -65,12 +66,21 @@ it('flags payroll on or after a notice date, blocking under enforcement', functi
     $employee = salariedEmployee(600000);
     $calc = fn (int $month) => app(PayrollCalculator::class)->calculate($employee, PayrollPeriod::for($company, 2026, $month));
 
+    // Statutory closure 2026-12-16: EPF v4 (D64) and TDS v5 settle what the pack's notices raise and none names them, so
+    // the pack's notices (still open until linked on screen) no longer flag a month.
+    expect(collect($calc(8)->exceptions)->where('type', 'statutory_change_pending')->all())->toBe([])
+        ->and(collect($calc(9)->exceptions)->where('type', 'statutory_change_pending')->all())->toBe([])
+        ->and($calc(9)->inputs['tax']['legal_basis']['section'])->toBe('392(1)');   // TDS resolves a 2025-Act version, not the affected v2
+
+    // A notice on the version in force flags payroll from its date, not before.
+    $v4 = app(ComplianceRules::class)->resolve('EPF', '2026-09-30');
+    DB::table('compliance_rule_notices')->insert(['jurisdiction' => 'IN', 'code' => 'EPF', 'affects_versions' => json_encode([$v4->version]), 'effective_date' => '2026-09-17', 'title' => 'Test notice on the version in force', 'summary' => 'x', 'references' => '[]', 'retrieved_at' => '2026-10-01', 'checksum' => str_repeat('b', 64), 'status' => 'open', 'created_at' => now(), 'updated_at' => now()]);
+    app(ComplianceRules::class)->forget();
     $august = collect($calc(8)->exceptions)->where('type', 'statutory_change_pending');
     $september = collect($calc(9)->exceptions)->where('type', 'statutory_change_pending');
     expect($august->pluck('message')->implode(' '))->not->toContain('EPF')          // before 17 Sep 2026 EPF v1 is fine
         ->and($september->pluck('message')->implode(' '))->toContain('Employees Provident Fund')
-        ->and($september->pluck('message')->implode(' '))->toContain('September 2026 intra-month treatment')
-        ->and($calc(9)->inputs['tax']['legal_basis']['section'])->toBe('392(1)')   // TDS resolves v3 (Income-tax Act, 2025), not the affected v2
+        ->and($september->pluck('message')->implode(' '))->toContain('Test notice on the version in force')
         ->and($september->pluck('blocking')->filter()->all())->toBe([]);
 
     config(['humiq.payroll.enforce_verified_rules' => true]);
@@ -89,7 +99,7 @@ it('resolves a notice only with a new, effective version published as a correcti
     expect(fn () => $this->workflow->publishCorrection($this->epf, $this->epf->payload(), '2026-09-17', null, 'x', tenantUser(provisionTenant(), ['*'])))->toThrow(RuntimeException::class, 'platform administrators');
 
     $v2 = $this->workflow->publishCorrection($this->epf, ['wage_ceiling' => 25000] + $this->epf->payload(), '2026-09-17', null, 'Wage ceiling raised by S.O. 5109(E)', $this->submitter);
-    expect($v2->version)->toBe(4) // the pack already holds EPF v2 (17 Sep 2026) and its correction v3 (2026-11-29 audit)
+    expect($v2->version)->toBe(5) // the pack already holds EPF v2 (17 Sep 2026) and its corrections v3 (2026-11-29 audit) and v4 (2026-12-16 closure)
         ->and($v2->verification_status)->toBe('draft')
         ->and($v2->corrects_rule_id)->toBe($this->epf->id)
         ->and($v2->correction_reason)->toContain('5109(E)')

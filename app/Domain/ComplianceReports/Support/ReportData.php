@@ -191,17 +191,19 @@ final class ReportData
         $refs = [];
         foreach ($entries as $entry) {
             foreach ($entry->lines as $line) {
-                $id = (int) ($line->basis['rule_id'] ?? 0);
-                if ($id === 0 || ! in_array($line->code, $codes, true) || isset($refs[$id])) {
-                    continue;
+                // D64: a month split between two versions (EPF, September 2026) names both.
+                foreach ([(int) ($line->basis['rule_id'] ?? 0), ...array_map(fn ($part) => (int) ($part['rule_id'] ?? 0), (array) ($line->basis['split'] ?? []))] as $id) {
+                    if ($id === 0 || ! in_array($line->code, $codes, true) || isset($refs[$id])) {
+                        continue;
+                    }
+                    $rule = $this->rules[$id] ??= ComplianceRule::query()->find($id);
+                    $refs[$id] = [
+                        'id' => $id, 'code' => $rule?->code ?? ($line->basis['rule_code'] ?? $line->code), 'state' => $rule?->state, 'version' => (int) ($rule?->version ?? $line->basis['rule_version'] ?? 0),
+                        'verification_status' => $rule?->verification_status ?? ($line->basis['verification_status'] ?? 'unknown'),
+                        'status_at_calculation' => $id === (int) ($line->basis['rule_id'] ?? 0) ? ($line->basis['verification_status'] ?? null) : null,
+                        'label' => ($rule?->label() ?? ($line->basis['rule'] ?? $line->code)).' ('.($rule?->verification_status ?? 'unknown').')',
+                    ];
                 }
-                $rule = $this->rules[$id] ??= ComplianceRule::query()->find($id);
-                $refs[$id] = [
-                    'id' => $id, 'code' => $rule?->code ?? ($line->basis['rule_code'] ?? $line->code), 'state' => $rule?->state, 'version' => (int) ($rule?->version ?? $line->basis['rule_version'] ?? 0),
-                    'verification_status' => $rule?->verification_status ?? ($line->basis['verification_status'] ?? 'unknown'),
-                    'status_at_calculation' => $line->basis['verification_status'] ?? null,
-                    'label' => ($rule?->label() ?? ($line->basis['rule'] ?? $line->code)).' ('.($rule?->verification_status ?? 'unknown').')',
-                ];
             }
         }
         ksort($refs);

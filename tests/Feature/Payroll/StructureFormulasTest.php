@@ -136,10 +136,11 @@ it('pays with structure parameters, employee values and overrides on fixed compo
 
 it('previews the breakup the payroll calculator pays, with guardrail warnings', function () {
     $employee = salariedEmployee(600000, ['task.view'], '2026-01-01');
-    $c = app(PayrollCalculator::class)->calculate($employee, PayrollPeriod::for($this->company, 2026, 9));
-    $version = $this->structures->versionOn($this->standard, '2026-09-30');
+    // A whole month on one EPF version: October 2026. (September 2026 is split by days, D64 — see below.)
+    $c = app(PayrollCalculator::class)->calculate($employee, PayrollPeriod::for($this->company, 2026, 10));
+    $version = $this->structures->versionOn($this->standard, '2026-10-31');
 
-    $preview = $this->formulas->preview($version->formulaLines(), [], ['ctc_annual' => 600000, 'values' => ['conv' => 1600], 'days' => 30, 'on' => '2026-09-30']);
+    $preview = $this->formulas->preview($version->formulaLines(), [], ['ctc_annual' => 600000, 'values' => ['conv' => 1600], 'days' => 31, 'on' => '2026-10-31']);
     $rows = collect($preview['rows'])->keyBy('code');
 
     foreach (['BASIC', 'HRA', 'CONV', 'SPECIAL'] as $code) {
@@ -151,6 +152,12 @@ it('previews the breakup the payroll calculator pays, with guardrail warnings', 
         ->and($preview['totals']['wage_share'])->toBe(round(20000 / $preview['totals']['gross'] * 100, 1))
         ->and($preview['warnings'])->toHaveCount(1)
         ->and($preview['warnings'][0])->toContain('Code on Wages');
+
+    // Statutory closure 2026-12-16 (D64): payroll splits September 2026 between the ₹15,000 and ₹25,000 ceilings by days,
+    // while a breakup is a whole month on the version in force on its date, so September's employer PF is below it.
+    $september = app(PayrollCalculator::class)->calculate($employee->refresh(), PayrollPeriod::for($this->company, 2026, 9));
+    expect(collect($september->lines)->firstWhere('code', 'PF_ER')['basis'])->toHaveKey('split')
+        ->and($september->amount('PF_ER'))->toBeLessThan($preview['totals']['pf_employer']);
 
     // Errors and an unbalanced breakup show inline instead of failing the preview.
     $broken = $this->formulas->preview([($this->line)('BASIC', 10, 'ctc_monthly * 0.5'), ($this->line)('HRA', 20, 'lookup(grade, "G1", 100)')], [], ['ctc_annual' => 600000]);

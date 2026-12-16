@@ -48,6 +48,7 @@ final class RuleParameters
         'admin_minimum_without_members' => ['Minimum administration charge with no contributing member (₹ a month)', 'money', null],
         'admin_minimum_scope' => ['The minimum administration charge applies', 'choice', 'Per establishment on the PF challan (EPFO), or per employee as earlier versions did.'],
         'round' => ['Rounding of contributions', 'choice', null],
+        'change_within_month' => ['When this version starts inside a wage month', 'choice', 'Split by days: the days before it on the earlier version’s ceilings, the rest on this one, each on day-proportionate wages (EPFO, September 2026).'],
         // ESI
         'contribution_periods' => ['Contribution periods', 'periods', 'Each period runs from the first month to the last; coverage is fixed for a period.'],
         'disability_wage_ceiling' => ['Wage ceiling for a person with a disability (₹ a month)', 'money', null],
@@ -64,6 +65,8 @@ final class RuleParameters
         'deduction_months' => ['Deducted from the salary of', 'months', null],
         'month_slabs' => ['Different slabs in particular months', 'month_groups', null],
         'min_annual_salary' => ['Charged only above a yearly salary of (₹)', 'group', null],
+        'exempt_above_age' => ['Exempt above the age of (years)', 'number', 'Leave blank when there is no such exemption.'],
+        'exempt_max_annual_income' => ['Age exemption only up to a yearly salary of (₹)', 'money', 'Leave blank when the exemption has no income limit.'],
         // LWF
         'months' => ['Collected with the salary of', 'months', null],
         'employee_amount' => ['Employee (₹ each time)', 'money', null],
@@ -97,6 +100,9 @@ final class RuleParameters
         'slabs_super_senior' => ['Slabs, age 80 or more', 'slabs', null],
         'legal_basis' => ['Legal basis', 'group', null],
         'deduction_trigger' => ['Tax deducted on', 'text', null],
+        'house_property_interest_limit' => ['Home-loan interest on the home lived in, at most (₹ a year)', 'money', 'Income-tax Act, 2025 s.22(2) (s.24(b) of the 1961 Act). Leave out in a regime that allows none.'],
+        'house_property_loss_setoff_limit' => ['House-property loss set off against salary, at most (₹ a year)', 'money', 'Income-tax Act, 2025 s.109(1)(b).'],
+        'section_labels' => ['Names of sections and forms shown to people', 'group', 'From the Income-tax Act, 2025; years without them show the 1961 Act’s names. Names only: no amount.'],
         // Bonus
         'eligibility_ceiling' => ['Eligible up to wages of (₹ a month)', 'money', null],
         'calculation_ceiling' => ['Calculated on wages of at most (₹ a month)', 'money', null],
@@ -110,19 +116,19 @@ final class RuleParameters
 
     /** The order parameters are shown in, per rule (MySQL keeps JSON keys in its own order); others follow. */
     private const ORDER = [
-        'EPF' => ['employee_rate', 'employer_rate', 'eps_rate', 'wage_ceiling', 'eps_wage_ceiling', 'edli_rate', 'edli_wage_ceiling', 'admin_rate', 'admin_minimum', 'admin_minimum_without_members', 'admin_minimum_scope', 'round'],
+        'EPF' => ['employee_rate', 'employer_rate', 'eps_rate', 'wage_ceiling', 'eps_wage_ceiling', 'edli_rate', 'edli_wage_ceiling', 'admin_rate', 'admin_minimum', 'admin_minimum_without_members', 'admin_minimum_scope', 'round', 'change_within_month'],
         'ESI' => ['employee_rate', 'employer_rate', 'wage_ceiling', 'disability_wage_ceiling', 'employee_exempt_daily_average_wage', 'daily_wage_divisor', 'continue_to_period_end', 'disability_employer_relief_years', 'round', 'contribution_periods'],
-        'PT' => ['basis', 'slabs', 'deduction_months', 'february_amount', 'march_amount', 'month_slabs', 'female_exempt_upto', 'min_annual_salary', 'new', 'old'],
+        'PT' => ['basis', 'slabs', 'deduction_months', 'february_amount', 'march_amount', 'month_slabs', 'female_exempt_upto', 'min_annual_salary', 'new', 'old', 'exempt_above_age', 'exempt_max_annual_income'],
         'LWF' => ['months', 'employee_amount', 'employer_amount', 'employee_rate', 'employee_cap', 'employer_multiplier', 'slabs', 'wage_floor', 'wage_ceiling'],
         'GRATUITY' => ['rate', 'minimum_years', 'fixed_term_minimum_years', 'ceiling'],
         'CODE_WAGES' => ['core', 'share'],
-        'TDS' => ['legal_basis', 'deduction_trigger', 'new', 'old', 'slabs', 'slabs_senior', 'slabs_super_senior', 'standard_deduction', 'rebate_income_limit', 'rebate_max', 'marginal_relief', 'allow_chapter_via', 'limits', 'hra_exempt', 'cess_rate', 'surcharge', 'surcharge_new_regime_cap', 'surcharge_marginal_relief'],
+        'TDS' => ['legal_basis', 'deduction_trigger', 'new', 'old', 'slabs', 'slabs_senior', 'slabs_super_senior', 'standard_deduction', 'rebate_income_limit', 'rebate_max', 'marginal_relief', 'allow_chapter_via', 'limits', 'hra_exempt', 'house_property_interest_limit', 'house_property_loss_setoff_limit', 'cess_rate', 'surcharge', 'surcharge_new_regime_cap', 'surcharge_marginal_relief', 'section_labels'],
     ];
 
     /** What a blank (null) amount means, by parameter. */
     private const EMPTY = [
         'wage_ceiling' => 'No limit', 'february_amount' => 'Same as other months', 'march_amount' => 'Same as other months',
-        'female_exempt_upto' => 'No exemption', 'wage_floor' => 'No lower limit', 'employee_cap' => 'No limit',
+        'female_exempt_upto' => 'No exemption', 'wage_floor' => 'No lower limit', 'employee_cap' => 'No limit', 'exempt_above_age' => 'No exemption', 'exempt_max_annual_income' => 'No limit',
         'fixed_term_minimum_years' => 'The general minimum', 'disability_wage_ceiling' => 'Same as everyone', 'employee_exempt_daily_average_wage' => 'No exemption',
     ];
 
@@ -130,6 +136,7 @@ final class RuleParameters
     private const CHOICES = [
         'round' => ['nearest' => 'To the nearest rupee', 'ceil' => 'Up to the next rupee', 'floor' => 'Down to the rupee', 'none' => 'Not rounded'],
         'admin_minimum_scope' => ['establishment' => 'Per establishment (PF challan)', 'employee' => 'Per employee'],
+        'change_within_month' => ['whole_month' => 'The whole month on the version in force on its last day', 'split_by_days' => 'Split the month by days between the two versions'],
         'basis' => ['monthly' => 'The monthly salary', 'half_yearly' => 'The half-year’s salary (deducted twice a year)', 'annual' => 'The yearly salary'],
     ];
 
@@ -221,6 +228,12 @@ final class RuleParameters
                 is_array($value) => ['label' => 'Section '.$key, 'kind' => 'group', 'help' => null, 'options' => []],
                 default => ['label' => 'Section '.$key, 'kind' => 'money', 'help' => null, 'options' => []],
             };
+        }
+        if ($parent === 'section_labels') {
+            $names = ['act' => 'The Act', 'chapter' => 'Chapter of deductions', 'HRA' => 'House rent allowance', '24B' => 'Home-loan interest (24(b))', 'other_income' => 'Other income reported to the employer',
+                'declaration_form' => 'Employee’s statement of claims', 'declaration_rule' => 'Rule for that statement', 'previous_employer_form' => 'Salary from another employer', 'certificate_form' => 'Salary TDS certificate'];
+
+            return ['label' => $names[$key] ?? 'Section '.$key.' (1961 Act)', 'kind' => 'text', 'help' => null, 'options' => []];
         }
         if ($parent === '80D') {
             $labels = ['self_family' => 'Self, spouse and children (₹)', 'self_family_senior' => 'Self, spouse and children, aged 60 or more (₹)', 'parents' => 'Parents (₹)',

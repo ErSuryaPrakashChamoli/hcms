@@ -117,7 +117,7 @@ it('puts EDLI on wages up to ₹25,000 from 17 Sep 2026 and the PF administratio
     $c = ($this->calc)($low, 2026, 10);
     $wages = (float) collect($c->lines)->firstWhere('code', 'PF_EE')['basis']['base'];
     // No ₹75 floor per employee any more: 0.5% EDLI + 0.5% administration of the PF wages.
-    expect(app(ComplianceRules::class)->resolve('EPF', '2026-10-31')->version)->toBe(3)
+    expect(app(ComplianceRules::class)->resolve('EPF', '2026-10-31')->version)->toBe(4) // the 2026-12-16 closure's v4 corrects v3 (D64)
         ->and($c->amount('PF_ADMIN'))->toBe(round($wages * 0.005) * 2.0)->and($c->amount('PF_ADMIN'))->toBeLessThan(75.0);
 
     ($this->payroll)(2026, 10);
@@ -159,7 +159,7 @@ it('pays gratuity at exit on wages under the Code, and after one year on a fixed
 it('works out income tax with surcharge relief, age slabs and the 80D and employer-NPS limits (AUD-07)', function () {
     $rule = app(ComplianceRules::class)->resolve('TDS', '2026-04-01');
     $tax = app(TaxComputer::class);
-    expect($rule->version)->toBe(4);
+    expect($rule->version)->toBe(5); // v4's figures, carried by the 2026-12-16 closure's v5
 
     // ₹50.1 lakh, new regime: tax + surcharge may not exceed the tax at ₹50 lakh plus the ₹10,000 above it.
     expect($tax->annualTax($rule, 'new', 5010000))->toMatchArray(['tax' => 1083000.0, 'surcharge' => 7000.0, 'annual_tax' => 1133600.0]);

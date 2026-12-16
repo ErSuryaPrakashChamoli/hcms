@@ -160,8 +160,10 @@ final class EpfReturns implements StatutoryReturnGenerator
 
             $wages = (float) ($basis['wages'] ?? 0);
             $epfWages = (float) ($basis['base'] ?? 0);
-            $epsWages = $rule ? min($epfWages, (float) $rule->param('eps_wage_ceiling', $epfWages)) : 0.0;
-            $edliWages = $rule ? min($wages, (float) $rule->param('edli_wage_ceiling', $wages)) : 0.0;
+            // D64: payroll records the EPS and EDLI wages it worked out (a month split by days files as computed);
+            // older entries carry none and are derived from the rule as before.
+            $epsWages = isset($basis['eps_wages']) ? (float) $basis['eps_wages'] : ($rule ? min($epfWages, (float) $rule->param('eps_wage_ceiling', $epfWages)) : 0.0);
+            $edliWages = isset($basis['edli_wages']) ? (float) $basis['edli_wages'] : ($rule ? min($wages, (float) $rule->param('edli_wage_ceiling', $wages)) : 0.0);
             $eeShare = (float) $ee->amount;
             $epsShare = (float) ($erBasis['eps'] ?? 0);
             $erShare = (float) ($erBasis['epf'] ?? 0);

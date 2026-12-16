@@ -10,6 +10,7 @@ use App\Domain\Compliance\Services\PriorExemptions;
 use App\Domain\Compliance\Services\TaxEstimator;
 use App\Domain\Compliance\Services\TaxSettings;
 use App\Domain\Compliance\Support\InvestmentCatalogue;
+use App\Domain\Compliance\Support\TaxSections;
 use App\Domain\Employment\Models\Employee;
 use App\Filament\Resources\MyInvestmentProofs\MyInvestmentProofResource;
 use App\Filament\Resources\TaxDeclarations\TaxDeclarationResource;
@@ -156,7 +157,7 @@ class DeclareInvestments extends Page implements HasSchemas
             Callout::make('How this works')->info()
                 ->description('Payroll uses it for your income tax and asks for proofs later.'),
             Radio::make('regime')->label('Which tax regime do you choose?')->required()->live()
-                ->options(config('humiq.compliance.tax_regimes'))->descriptions(self::REGIMES),
+                ->options(config('humiq.compliance.tax_regimes'))->descriptions(array_map(fn (string $text) => TaxSections::translate($text), self::REGIMES)),
             Text::make('You can change it until payroll verifies your declaration.'),
         ]);
     }
@@ -164,7 +165,8 @@ class DeclareInvestments extends Page implements HasSchemas
     /** @return list<Step> */
     private function sectionSteps(): array
     {
-        return collect(InvestmentCatalogue::SECTIONS)->map(fn (array $meta, string $section) => $section === 'HRA_RENT' ? $this->rentStep($meta) : $this->sectionStep($section, $meta))->values()->all();
+        // Statutory closure 2026-12-16: steps name the law of the year declared for (Income-tax Act, 2025 from 2026-27).
+        return collect(array_keys(InvestmentCatalogue::SECTIONS))->map(fn (string $section) => $section === 'HRA_RENT' ? $this->rentStep(InvestmentCatalogue::meta($section)) : $this->sectionStep($section, InvestmentCatalogue::meta($section)))->values()->all();
     }
 
     /** @param  array<string, mixed>  $meta */
@@ -252,7 +254,7 @@ class DeclareInvestments extends Page implements HasSchemas
             Section::make()->compact()->columns(2)->visible($worked)->schema([
                 TextInput::make('previous.income')->label('Taxable salary from the previous employer')->prefix('₹')->numeric()->minValue(0)->maxValue(self::MAX_AMOUNT)->required(),
                 TextInput::make('previous.tds')->label('Income tax (TDS) they deducted')->prefix('₹')->numeric()->minValue(0)->maxValue(self::MAX_AMOUNT)->required(),
-                Text::make('Proof needed later: Form 16, Form 12B or the payslips.')->columnSpanFull(),
+                Text::make(TaxSections::translate('Proof needed later: Form 16, Form 12B or the payslips.'))->columnSpanFull(),
                 // HROne parity PY-13: Form 12B details; PF and PT deducted there count like this employer's.
                 TextInput::make('previous.name')->label('Previous employer’s name')->maxLength(150),
                 TextInput::make('previous.tan')->label('Their TAN')->maxLength(10)
@@ -301,7 +303,7 @@ class DeclareInvestments extends Page implements HasSchemas
         // HP-3: home-loan interest the old regime's rule carries no limit for is held for payroll, not counted.
         return $section === '24B'
             ? Callout::make('Payroll does not count this yet')->warning()
-                ->description('It does not reduce your tax now and is kept for Form 12BB.')
+                ->description(TaxSections::translate('It does not reduce your tax now and is kept for Form 12BB.'))
                 ->visible($notCounted)
             : Callout::make('You chose the new regime')->warning()
                 ->description('This section does not reduce your tax.')
@@ -334,10 +336,12 @@ class DeclareInvestments extends Page implements HasSchemas
     private function review(Get $get): array
     {
         $regime = (string) ($get('regime') ?: 'new');
-        $counting = $this->declarations()->counting((string) $get('financial_year'), $regime);
+        $year = (string) $get('financial_year');
+        $counting = $this->declarations()->counting($year, $regime);
         $rows = [];
         $proofs = [];
-        foreach (InvestmentCatalogue::SECTIONS as $section => $meta) {
+        foreach (array_keys(InvestmentCatalogue::SECTIONS) as $section) {
+            $meta = InvestmentCatalogue::meta($section, $year);
             $declared = $this->sectionTotal($section, $get);
             if ($declared <= 0) {
                 continue;
@@ -355,19 +359,20 @@ class DeclareInvestments extends Page implements HasSchemas
                 'over' => $rule['allowed'] && $rule['limit'] !== null && $declared > $rule['limit'],
             ];
             foreach ($this->chosenItems($section, $get) as $itemKey) {
-                $proofs[] = InvestmentCatalogue::item($itemKey)['label'].': '.InvestmentCatalogue::item($itemKey)['proof'];
+                $proofs[] = InvestmentCatalogue::item($itemKey, $year)['label'].': '.InvestmentCatalogue::item($itemKey, $year)['proof'];
             }
         }
         if ($get('previous.worked')) {
-            $proofs[] = 'Previous employer: Form 16, Form 12B or the payslips';
+            $proofs[] = TaxSections::translate('Previous employer: Form 16, Form 12B or the payslips', $year);
         }
         $warnings = [];
-        foreach (InvestmentCatalogue::SECTIONS as $section => $meta) {
+        foreach (array_keys(InvestmentCatalogue::SECTIONS) as $section) {
+            $meta = InvestmentCatalogue::meta($section, $year);
             $amounts = (array) ($get(InvestmentCatalogue::formKey($section).'.amounts') ?? []);
             foreach ($this->chosenItems($section, $get) as $itemKey) {
                 $amount = $section === 'HRA_RENT' ? $this->rentAnnual($get) : (float) ($amounts[explode('.', $itemKey, 2)[1]] ?? 0);
                 if ($amount <= 0) {
-                    $warnings[] = 'You ticked “'.InvestmentCatalogue::item($itemKey)['label'].'” but did not enter an amount (step '.$meta['step'].').';
+                    $warnings[] = 'You ticked “'.InvestmentCatalogue::item($itemKey, $year)['label'].'” but did not enter an amount (step '.$meta['step'].').';
                 }
             }
         }

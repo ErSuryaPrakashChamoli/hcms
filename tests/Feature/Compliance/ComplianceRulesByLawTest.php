@@ -44,15 +44,19 @@ it('says where every version stands today, choosing the version in force exactly
         expect($marked->pluck('id')->all())->toBe($resolved ? [$resolved->id] : [], "{$first->code} {$first->state}");
     }
 
-    // Statutory audit 2026-11-29 (R3): EPF v3 corrects v2 from 17 Sep 2026 (EDLI ceiling, administration minimum).
-    expect($standings[($this->rule)('EPF', 1)->id])->toMatchArray(['key' => 'replaced', 'label' => 'Replaced by v3'])
-        ->and($standings[($this->rule)('EPF', 2)->id])->toMatchArray(['key' => 'replaced', 'label' => 'Replaced by v3'])
-        ->and($standings[($this->rule)('EPF', 3)->id])->toMatchArray(['key' => 'in_force', 'label' => 'In force'])
+    // Statutory audit 2026-11-29 (R3): EPF v3 corrects v2 from 17 Sep 2026 (EDLI ceiling, administration minimum);
+    // statutory closure 2026-12-16 (D64): EPF v4 corrects v3 (September 2026 split by days).
+    expect($standings[($this->rule)('EPF', 1)->id])->toMatchArray(['key' => 'replaced', 'label' => 'Replaced by v4'])
+        ->and($standings[($this->rule)('EPF', 2)->id])->toMatchArray(['key' => 'replaced', 'label' => 'Replaced by v4'])
+        ->and($standings[($this->rule)('EPF', 3)->id])->toMatchArray(['key' => 'replaced', 'label' => 'Replaced by v4'])
+        ->and($standings[($this->rule)('EPF', 4)->id])->toMatchArray(['key' => 'in_force', 'label' => 'In force'])
         ->and($standings[($this->rule)('TDS', 1)->id])->toMatchArray(['key' => 'ended', 'label' => 'Ended 31 Mar 2026'])
         ->and($standings[($this->rule)('TDS', 2)->id]['key'])->toBe('replaced')
         // Statutory audit 2026-11-29 (R5): v4 corrects v3 from 1 Apr 2026.
         ->and($standings[($this->rule)('TDS', 3)->id]['key'])->toBe('replaced')
-        ->and($standings[($this->rule)('TDS', 4)->id]['key'])->toBe('in_force')
+        // Statutory closure 2026-12-16: v5 corrects v4 (Income-tax Act, 2025 section numbers; home-loan interest).
+        ->and($standings[($this->rule)('TDS', 4)->id]['key'])->toBe('replaced')
+        ->and($standings[($this->rule)('TDS', 5)->id]['key'])->toBe('in_force')
         ->and($standings[($this->rule)('BONUS', 2)->id]['key'])->toBe('in_force')
         ->and($standings[($this->rule)('BONUS', 1)->id])->toMatchArray(['key' => 'ended', 'label' => 'Ended 20 Nov 2025'])
         // Statutory audit 2026-11-29 (R7): the confirmed Karnataka and Haryana LWF versions are in force.
@@ -86,7 +90,7 @@ it('groups the laws as central, state-wise and other countries, each with a defi
     }
 
     expect(array_key_first($laws))->toBe('EPF')
-        ->and($laws['EPF']['scope'])->toBe('central')->and($laws['EPF']['current']->version)->toBe(3)
+        ->and($laws['EPF']['scope'])->toBe('central')->and($laws['EPF']['current']->version)->toBe(4)
         ->and($laws['PT']['scope'])->toBe('state')->and($laws['PT']['current'])->toBeNull()
         ->and($laws['PT']['states'])->toHaveKey('KA', 'Karnataka')->toHaveKey('MH', 'Maharashtra')
         ->and($laws['LWF']['proposed'])->toBe($rules->where('code', 'LWF')->where('status', ComplianceRule::PROPOSED)->count())
@@ -139,7 +143,7 @@ it('opens one sheet per version with its law, standing, figures, source and trai
     $epf = ($this->rule)('EPF', 1);
     $html = view('filament.compliance.rule-sheet', ComplianceRuleResource::sheet($epf))->render();
 
-    expect($html)->toContain('Provident fund (EPF)')->toContain('Replaced by v3')->toContain('Figures in this version')
+    expect($html)->toContain('Provident fund (EPF)')->toContain('Replaced by v4')->toContain('Figures in this version')
         ->toContain('Employee contribution')->toContain('12%')->toContain('Where it comes from')->toContain('Verification trail')
         ->toContain('Evidence');
 

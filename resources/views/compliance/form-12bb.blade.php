@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>Form 12BB {{ $declaration->financial_year }}</title>
+    <title>{{ $law['declaration_form'] }} {{ $declaration->financial_year }}</title>
     <style>
         body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 32px; color: #111827; font-size: 13px; }
         h1 { font-size: 18px; text-align: center; margin: 0 0 4px; }
@@ -20,8 +20,12 @@
 </head>
 <body>
 <p class="noprint" style="text-align:right"><button onclick="window.print()">Print</button></p>
-<h1>FORM NO. 12BB</h1>
-<div class="sub">Statement showing particulars of claims by an employee for deduction of tax (rule 26C) · Financial year {{ $declaration->financial_year }}</div>
+<h1>{{ mb_strtoupper($law['declaration_form']) }}</h1>
+@if ($newAct)
+    <div class="sub">Statement showing particulars of claims by an employee for deduction of tax under section 392(5)(b) ({{ $law['declaration_rule'] }}) · Tax year {{ $declaration->financial_year }}</div>
+@else
+    <div class="sub">Statement showing particulars of claims by an employee for deduction of tax ({{ $law['declaration_rule'] }}) · Financial year {{ $declaration->financial_year }}</div>
+@endif
 
 <table>
     <tr><th style="width:35%">Name of the employee</th><td>{{ $employee?->person?->full_name }}</td></tr>
@@ -30,7 +34,7 @@
     <tr><th>Tax regime chosen</th><td>{{ config("humiq.compliance.tax_regimes.{$declaration->regime}", $declaration->regime) }}</td></tr>
 </table>
 
-<h2>1. House rent allowance</h2>
+<h2>1. House rent allowance{{ $newAct ? ' ('.$law['HRA'].')' : '' }}</h2>
 <table>
     <tr><th style="width:35%">Rent paid to the landlord</th><td class="num">{{ $rent ? $inr($rent->declared_amount) : '—' }}</td></tr>
     @if ($rent)
@@ -44,7 +48,7 @@
 <h2>2. Leave travel concession or assistance</h2>
 <table><tr><th style="width:35%">Amount</th><td class="muted">Not claimed through this declaration</td></tr></table>
 
-<h2>3. Deduction of interest on borrowing (section 24(b))</h2>
+<h2>3. Deduction of interest on borrowing ({{ lcfirst($law['24B']) }})</h2>
 <table>
     <tr><th>Item</th><th class="num" style="width:20%">Declared</th><th class="num" style="width:20%">Verified</th></tr>
     @forelse ($housing as $item)
@@ -54,7 +58,7 @@
     @endforelse
 </table>
 
-<h2>4. Deductions under Chapter VI-A</h2>
+<h2>4. Deductions under {{ $law['chapter'] }}</h2>
 <table>
     <tr><th style="width:18%">Section</th><th>Item</th><th class="num" style="width:18%">Declared</th><th class="num" style="width:18%">Verified</th></tr>
     @forelse ($chapterVia as $section => $rows)
@@ -67,7 +71,7 @@
 </table>
 
 @if ($otherIncome->isNotEmpty())
-    <h2>Other income reported for tax deduction (section 192(2B))</h2>
+    <h2>Other income reported for tax deduction ({{ lcfirst($law['other_income']) }})</h2>
     <table>
         @foreach ($otherIncome as $item)
             <tr><td>{{ $item->description }}</td><td class="num" style="width:20%">{{ $inr($item->declared_amount) }}</td></tr>
@@ -76,7 +80,7 @@
 @endif
 
 @if ((float) $declaration->previous_employer_income > 0 || (float) $declaration->previous_employer_tds > 0)
-    <h2>Income from a previous employer in the year (Form 12B)</h2>
+    <h2>Income from a previous employer in the year ({{ $law['previous_employer_form'] }})</h2>
     <table>
         <tr><th style="width:35%">Employer</th><td>{{ $declaration->previousEmployer('name') ?? '—' }} @if ($declaration->previousEmployer('tan')) (TAN {{ $declaration->previousEmployer('tan') }}) @endif</td></tr>
         <tr><th>Period</th><td>{{ $declaration->previousEmployer('from') ?? '—' }} to {{ $declaration->previousEmployer('to') ?? '—' }}</td></tr>

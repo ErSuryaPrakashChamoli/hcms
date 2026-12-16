@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\TaxDeclarations;
 
 use App\Domain\Compliance\Models\EmployeeTaxDeclaration;
+use App\Domain\Compliance\Support\TaxSections;
 use App\Filament\Pages\DeclareInvestments;
 use App\Filament\Resources\TaxDeclarations\Pages\ManageTaxDeclarations;
 use App\Filament\Support\PayrollRegisters;
@@ -74,7 +75,7 @@ class TaxDeclarationResource extends Resource
                     ->modalHeading('Employer NPS contribution')
                     ->fillForm(fn (EmployeeTaxDeclaration $record) => ['employer_nps' => $record->amount('80CCD2') ?: null])
                     ->schema([
-                        TextInput::make('employer_nps')->label('Employer’s NPS contribution for the year (80CCD(2))')->prefix('₹')->numeric()->minValue(0)->maxValue(1_000_000_000)
+                        TextInput::make('employer_nps')->label(fn (EmployeeTaxDeclaration $record) => TaxSections::translate('Employer’s NPS contribution for the year (80CCD(2))', $record->financial_year))->prefix('₹')->numeric()->minValue(0)->maxValue(1_000_000_000)
                             ->helperText('Counts in both tax regimes.'),
                     ])
                     ->action(function (EmployeeTaxDeclaration $record, array $data) {
@@ -84,7 +85,7 @@ class TaxDeclarationResource extends Resource
                         Notification::make()->success()->title('Employer NPS saved')->send();
                     }),
                 // HROne parity PY-13: the declaration as Form 12BB, to print and sign.
-                Action::make('form12bb')->label('Form 12BB')->icon('heroicon-m-printer')->color('gray')
+                Action::make('form12bb')->label(fn (EmployeeTaxDeclaration $record) => TaxSections::translate('Form 12BB', $record->financial_year))->icon('heroicon-m-printer')->color('gray')
                     ->visible(fn (EmployeeTaxDeclaration $record) => Form12bbController::visibleFor($record, auth()->user()))
                     ->url(fn (EmployeeTaxDeclaration $record) => Form12bbController::url($record), shouldOpenInNewTab: true),
                 Action::make('verify')->label('Verify')->icon('heroicon-m-check-badge')->color('success')

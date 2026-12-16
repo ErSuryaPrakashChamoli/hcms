@@ -129,7 +129,8 @@ it('scopes required rules to the tenant\'s active establishments, profiles and s
     // Owner, 2026-11-28: LWF applies by default (the state decides whether it has one); Karnataka has.
     expect($required->pluck('statute')->sort()->values()->all())->toBe(['EPF', 'ESI', 'LWF', 'PT', 'TDS'])
         ->and($required->firstWhere('statute', 'PT')['state'])->toBe('KA')
-        ->and($required->firstWhere('statute', 'EPF')['status'])->toBe('notice_open')
+        // Statutory closure 2026-12-16: EPF v4 (D64) is in force on 30 Sep 2026 and named by no notice; it is in review.
+        ->and($required->firstWhere('statute', 'EPF')['status'])->toBe('review')
         // Statutory audit 2026-11-29 (R1): ESI v2 (a draft correction of v1, which is in review) is the version in force.
         ->and($required->firstWhere('statute', 'ESI')['status'])->toBe('draft')
         ->and($required->firstWhere('statute', 'PT')['status'])->toBe('draft');

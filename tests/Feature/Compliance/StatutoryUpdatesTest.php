@@ -46,28 +46,33 @@ it('keeps EPF v1 (₹15,000) before 17 Sep 2026 and resolves EPF v2 (₹25,000) 
         ->and($v2->verification_status)->toBe('review')
         ->and($v2->evidenceDocuments()->pluck('sha256')->all())->toContain('a31038ee4fbc5541515336ebb245ab94194d224c9807a4dc7bdd3968e46e0677');
 
-    // Statutory audit 2026-11-29 (R3): v3 corrects v2 from 17 Sep 2026 (EDLI ceiling, administration minimum).
-    foreach (['2026-09-16' => 1, '2026-09-17' => 3, '2026-09-30' => 3, '2026-10-01' => 3] as $day => $version) {
+    // Statutory audit 2026-11-29 (R3): v3 corrects v2 from 17 Sep 2026 (EDLI ceiling, administration minimum); the
+    // 2026-12-16 closure's v4 corrects v3 (D64: September 2026 split by days).
+    foreach (['2026-09-16' => 1, '2026-09-17' => 4, '2026-09-30' => 4, '2026-10-01' => 4] as $day => $version) {
         expect($this->rules->resolve('EPF', $day)->version)->toBe($version);
     }
 });
 
-it('binds historical payroll to the old rule and new payroll to the new rule, flagging September', function () {
+it('binds historical payroll to the old rule and new payroll to the new rule, splitting September by days (D64)', function () {
     $august = ($this->calc)(2026, 8);
     $september = ($this->calc)(2026, 9);
     $october = ($this->calc)(2026, 10);
 
     expect(($this->line)($august, 'PF_EE')['basis']['rule_version'])->toBe(1)
         ->and(($this->line)($august, 'PF_EE')['amount'])->toBe(1800.0)              // 12% of the ₹15,000 ceiling
-        // August is not touched by the EPF change; it is flagged only by the TDS notice (from 1 Apr 2026) — since the
-        // 2026-11-29 audit the one carried to TDS v4.
-        ->and(collect($august->exceptions)->where('type', 'statutory_change_pending')->pluck('message')->implode(' '))->not->toContain('EPF')->toContain('TDS v4')
-        ->and(($this->line)($september, 'PF_EE')['basis']['rule_version'])->toBe(3)
-        // Owner, 2026-11-28: PF wages under the Labour Codes — half of gross (47,170) = 23,585, within ₹25,000.
-        ->and(($this->line)($september, 'PF_EE')['amount'])->toBe(2830.0)
-        ->and(collect($september->exceptions)->where('type', 'statutory_change_pending')->pluck('message')->implode(' '))->toContain('September 2026 intra-month treatment')
-        ->and(($this->line)($october, 'PF_EE')['basis']['rule_version'])->toBe(3)
-        ->and(collect($october->exceptions)->pluck('type'))->toContain('statutory_change_pending', 'unverified_statutory_rule');
+        // August is not touched by the EPF change. The TDS notices name v2–v4; the 2026-12-16 closure's TDS v5 (2025-Act
+        // section numbers) is in force from 1 Apr 2026 and none names it, so nothing is pending for August.
+        ->and(collect($august->exceptions)->where('type', 'statutory_change_pending')->all())->toBe([])
+        // Statutory closure 2026-12-16 (D64, EPF v4): September is split by days. PF wages under the Labour Codes are
+        // half of gross (47,170) = 23,585: 1–16 Sep on the ₹15,000 ceiling, 17–30 Sep on ₹25,000 → 15,000 × 16/30 +
+        // 23,585 × 14/30 = 19,006.33; 12% = 2,281. v4 is named by no notice, so September is no longer flagged.
+        ->and(($this->line)($september, 'PF_EE')['basis']['rule_version'])->toBe(4)
+        ->and(($this->line)($september, 'PF_EE')['basis']['base'])->toBe(19006.33)
+        ->and(($this->line)($september, 'PF_EE')['amount'])->toBe(2281.0)
+        ->and(collect($september->exceptions)->where('type', 'statutory_change_pending')->all())->toBe([])
+        ->and(($this->line)($october, 'PF_EE')['basis']['rule_version'])->toBe(4)
+        ->and(($this->line)($october, 'PF_EE')['amount'])->toBe(2830.0)
+        ->and(collect($october->exceptions)->pluck('type'))->toContain('unverified_statutory_rule')->not->toContain('statutory_change_pending');
 
     // A finalized August run keeps v1 after v2 exists; it cannot be recalculated.
     $runs = app(PayrollRuns::class);
@@ -98,7 +103,8 @@ it('corrects a rule by a new version, never by editing it', function () {
     expect(fn () => $v2->update(['parameters' => ['wage_ceiling' => 30000] + $v2->payload()]))->toThrow(RuntimeException::class, 'immutable');
 
     $v3 = app(TenantContext::class)->bypass(fn () => app(RuleVerifications::class)->publishCorrection($v2, ['edli_wage_ceiling' => 25000] + $v2->payload(), '2026-09-17', null, 'EDLI ceiling per the gazette text', platformAdmin()));
-    expect($v3->version)->toBe(4)->and($v3->corrects_rule_id)->toBe($v2->id) // the pack's v3 (2026-11-29 audit) took number 3->and($v2->refresh()->checksumIntact())->toBeTrue()
+    // The pack's v3 (2026-11-29 audit) and v4 (2026-12-16 closure) took numbers 3 and 4.
+    expect($v3->version)->toBe(5)->and($v3->corrects_rule_id)->toBe($v2->id)->and($v2->refresh()->checksumIntact())->toBeTrue()
         ->and($v2->param('edli_wage_ceiling'))->toBe(15000);
 });
 
@@ -111,13 +117,13 @@ it('applies the Income-tax Act by salary payment date (cases A–D)', function (
 
     // B: March 2026 salary paid 01-Apr-2026 → Income-tax Act, 2025, s.392(1), tax year 2026-27.
     $paidLate = ($this->calc)(2026, 3, '2026-04-01');
-    expect($tds($paidLate)['rule_version'])->toBe(4)->and($tds($paidLate)['financial_year'])->toBe('2026-27') // v4 corrects v3 (2026-11-29 audit)
+    expect($tds($paidLate)['rule_version'])->toBe(5)->and($tds($paidLate)['financial_year'])->toBe('2026-27') // v4 corrects v3 (2026-11-29 audit); v5 corrects v4 (2026-12-16 closure)
         ->and($tds($paidLate)['legal_basis']['act'])->toBe('Income-tax Act, 2025')->and($tds($paidLate)['legal_basis']['section'])->toBe('392(1)')
         ->and($tds($paidLate)['months_remaining'])->toBe(12);   // computation reset for the new tax year
 
     // D: April 2026 salary paid 30-Apr-2026 → new Act.
     $april = ($this->calc)(2026, 4, '2026-04-30');
-    expect($tds($april)['rule_version'])->toBe(4)->and($tds($april)['payment_date'])->toBe('2026-04-30');
+    expect($tds($april)['rule_version'])->toBe(5)->and($tds($april)['payment_date'])->toBe('2026-04-30');
 });
 
 it('keeps historical TDS reproducible and corrects the tax rule only by a new version (cases E–F)', function () {

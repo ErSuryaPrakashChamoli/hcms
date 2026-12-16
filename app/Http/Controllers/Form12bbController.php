@@ -8,6 +8,7 @@ use App\Domain\Compliance\Models\EmployeeTaxDeclaration;
 use App\Domain\Compliance\Models\TdsEmployeeInvestment;
 use App\Domain\Compliance\Services\TaxSettings;
 use App\Domain\Compliance\Support\InvestmentCatalogue;
+use App\Domain\Compliance\Support\TaxSections;
 use App\Domain\Identity\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -47,7 +48,9 @@ class Form12bbController extends Controller
 
         $items = TdsEmployeeInvestment::query()->where('employee_id', $declaration->employee_id)->where('financial_year', $declaration->financial_year)->orderBy('section')->orderBy('id')->get();
         $rent = $items->firstWhere('item_key', 'HRA_RENT.rent');
-        $audit->record(AuditAction::Export, 'compliance', $declaration, metadata: ['document' => 'form_12bb', 'financial_year' => $declaration->financial_year], reason: 'Form 12BB printed');
+        // Statutory closure 2026-12-16: from tax year 2026-27 the statement is Form No. 124 (Income-tax Rules, 2026 r.205).
+        $law = TaxSections::forYear($declaration->financial_year);
+        $audit->record(AuditAction::Export, 'compliance', $declaration, metadata: ['document' => 'form_12bb', 'form' => $law['declaration_form'], 'financial_year' => $declaration->financial_year], reason: $law['declaration_form'].' printed');
 
         return view('compliance.form-12bb', [
             'declaration' => $declaration,
@@ -58,7 +61,9 @@ class Form12bbController extends Controller
             'housing' => $items->where('section', '24B'),
             'chapterVia' => $items->reject(fn ($i) => in_array($i->section, ['HRA_RENT', '24B', 'OTHER_INCOME'], true))->groupBy('section'),
             'otherIncome' => $items->where('section', 'OTHER_INCOME'),
-            'sections' => InvestmentCatalogue::SECTIONS,
+            'sections' => collect(array_keys(InvestmentCatalogue::SECTIONS))->mapWithKeys(fn (string $key) => [$key => InvestmentCatalogue::meta($key, $declaration->financial_year)])->all(),
+            'law' => $law,
+            'newAct' => TaxSections::newAct($declaration->financial_year),
         ]);
     }
 }
