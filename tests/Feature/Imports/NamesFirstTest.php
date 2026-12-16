@@ -91,7 +91,10 @@ it('heads reference columns with names, not codes, in every upload format', func
             continue;
         }
         foreach ($class::fields() as $field => [$label]) {
-            if (preg_match('/\bcodes?\b/i', $label) === 1) {
+            // A column that asks for a name may explain in brackets how the name is checked ("Employee name (checked
+            // against the code)", 2026-12-16): only its heading counts. "Department (code)" still asks for a code.
+            $heading = preg_match('/^(.*\bname\b.*?)\s*\([^)]*\)$/i', $label, $named) === 1 ? $named[1] : $label;
+            if (preg_match('/\bcodes?\b/i', $heading) === 1) {
                 expect(in_array($label, $codes, true))->toBeTrue("{$type}: the column '{$label}' ({$field}) still asks for a code");
             }
         }
