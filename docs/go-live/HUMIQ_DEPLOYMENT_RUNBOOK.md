@@ -136,7 +136,9 @@ these migrations.
 4. **Set the new secrets** in `.env` (2.4): `HUMIQ_AUDIT_CHAIN_KEY`, `HUMIQ_AUDIT_ANCHOR_DISK=audit_anchors` and its
    root or S3 keys. Re-run step 2: "Audit chain key of its own" and "Audit anchors on a disk of their own" must pass.
 5. **Deploy**: `./deploy.sh --yes` (maintenance mode, code, `composer install`, assets, `migrate --force --isolated`,
-   `db:seed --force`, caches, `queue:restart`, `up`).
+   `db:seed --force`, caches, `queue:restart`, reload of PHP-FPM / Apache, `up`, then a live check that the website
+   serves this release). The PHP reload needs root or passwordless `sudo systemctl reload`; without it the script says
+   so, and the operator reloads PHP by hand (its opcode cache otherwise keeps serving the previous release).
 6. **Verify**: `php artisan humiq:release:check --stage=after`, then section 4. If a check fails, see section 5.
 
 RecruitmentEdge is released separately from its own repository (see
@@ -144,10 +146,11 @@ RecruitmentEdge is released separately from its own repository (see
 
 ## 4. Checks after release
 
-`humiq:release:check --stage=after` covers rows 1 to 6 in one run (exit code 1 on any failure); the rest are by hand.
+`humiq:release:check --stage=after` covers the rows from Migrations to Webhooks in one run (exit code 1 on any failure); the rest are by hand.
 
 | Check | Command / place | Expected |
 |---|---|---|
+| Website serves this release | `deploy.sh`'s last step "Live check", or the `X-HumIQ-Release` header of `GET /up` | "OK: … serves release …"; the header equals the fingerprint `deploy.sh` printed |
 | Migrations | release check "Every migration ran" (or `php artisan migrate:status \| grep -c Pending`) | 0 pending |
 | Workers and scheduler | release check "Queue worker heartbeat", "Scheduler heartbeat" | Both within the last few minutes |
 | Audit chain | `php artisan humiq:audit:verify`, then `php artisan humiq:audit:anchor`; release check "Audit anchors written in the last day" | Every chain valid; a new anchor line on the anchor disk |
@@ -180,23 +183,43 @@ RecruitmentEdge is released separately from its own repository (see
 - Connecting a live payment provider, SMS / WhatsApp / push providers, an external e-sign provider (paid services, owner
   decision).
 
-## 7. Staging rehearsal (done, 2026-12-16)
+## 7. Staging rehearsal (done, 2026-12-16, release `108b6e12`)
 
 A private MariaDB 10.11.20 server (production's engine and line), on the build machine, with fictional data only.
 Scripts and logs are kept outside the repository (`~/.cache/humiq-hcm-2026-12-14/mariadb/staging.sh`,
-`ops/ops-rehearsal.sh`, `focused/mariadb-pass2.txt`, `focused/ops-ops1.txt`).
+`ops/ops-rehearsal.sh`, `focused/mariadb-pass3.txt`, `focused/ops-ops2.txt`, `focused/ops-ops2mail.txt`).
 
 | Step | Result |
 |---|---|
-| Production state: the production code (`origin/production` as of 503258ff) installs and seeds a fresh schema, plus the fictional demo organisation | 515 tables, 40,711 rows |
-| Release `9d84b08d`, as `deploy.sh` runs it: `humiq:backup`, `migrate --force --isolated` (21 pending), `db:seed`, `humiq:sync-permissions`, the data step, demo top-up | All exit 0; all 21 migrations ran; no table lost rows |
+| Production state: the production code (the database folder of `origin/production` before this release) installs and seeds a fresh schema, plus the fictional demo organisation | 515 tables, 40,711 rows |
+| Release `108b6e12`, as `deploy.sh` runs it: `humiq:backup`, `migrate --force --isolated` (21 pending), `db:seed`, `humiq:sync-permissions`, the data step, demo top-up | All exit 0; all 21 migrations ran; no table lost rows |
 | `humiq:audit:verify` after the release | 2,507 tenant events and 107 platform events verified |
-| `humiq:config:validate` | Only the staging copy's own settings flagged (http URL, root database user, array mailer, debug log level, no health token, open `.env`, demo seed password); MariaDB accepted |
-| Roll back the 21 migrations (`--step=21`) | Schema identical to production's |
-| Re-apply | Schema identical to a fresh install of the release (fresh install: 72 s) |
-| Restore the pre-release backup into an empty database | Checksum verified; restored in 25 s; row counts identical to the production state |
-| Migrate the restored copy | Schema identical to the upgraded one; audit chains verify |
+| `humiq:config:validate` | Only the staging copy's own settings flagged (http URL, root database user, array mailer, debug log level, no health token, open `.env`, seed password); MariaDB accepted |
+| Roll back the 21 migrations on the upgraded database | Refused once the release had written audit events (D60): the rollback stopped at `add_organisation_to_audit_events` ("67 audit events have their organisation sealed into the hash"); `migrate` restored the one newer migration; the chain still verifies |
+| Roll back the 21 migrations on a fresh install (no events), re-apply | Schema identical to production's, then to the fresh install |
+| Fresh install of the release | Schema identical to the upgraded one (40 s) |
+| Restore the pre-release backup into an empty database | Checksum verified; restored in 24 s; row counts identical to the production state |
+| Migrate the restored copy | Schema identical to the upgraded one; audit chains verify (2,440 + 107) |
 | Concurrency suite (`tests/MySql`) on the same server | See HUMIQ_TEST_REPORT.md §3 |
-| Operations rehearsal (release checks, keyed audit, anchors, SMTP, worker, mail failure, scheduler) | See below |
 
-<!-- ops rehearsal results -->
+Operations rehearsal on the staging copy, after the release (mail went to a local SMTP sink; nothing left the machine):
+
+| # | Check | Result |
+|---|---|---|
+| 1 | `humiq:release:check --stage=before` with no backup | Exit 1: "Backup taken for this release" FAIL (no backup), as it must |
+| 2 | `humiq:backup`, then `humiq:backup --verify` | Backup written; checksum verified (exit 0) |
+| 3 | Release check again | Exit 0 |
+| 4 | Audit: an event with `HUMIQ_AUDIT_CHAIN_KEY` set, `humiq:audit:anchor`, `humiq:audit:verify` | New event signed with the key of its own (`hmac1:872eb78c1589`); both chains anchored to a separate folder (`2026-12.jsonl`); verify exit 0 (2,508 + 107 events: older events keep their `APP_KEY`-derived key) |
+| 5 | Release check `--mail-to=ops@staging.humiq.one` | Exit 0; the message arrived in the sink |
+| 5b | Release check `--mail-to` a reserved address | Exit 1: "reserved address that is never mailed" (D61) |
+| 6 | A notification e-mail through a real queue worker (`queue:work --memory=512 …`) | Recorded "sent"; the message arrived in the sink |
+| 6b | A notification e-mail to a demo account (reserved domain) | Recorded "Not sent" with the reason, not retried (D62) |
+| 7 | The mail server goes down | First attempt: the error is recorded and the delivery waits for a retry; after the retries: "failed" ("Connection refused") |
+| 8 | `schedule:run` | Exit 0 |
+| 9 | `humiq:release:check --stage=after` with worker and scheduler running | Exit 0: worker and scheduler heartbeats PASS, anchors written 8 minutes before, no migration pending; the failed delivery of step 7 counted ("Notification deliveries failed in the last day" WARN 1) |
+| 9b | The same check with the scheduler stopped (mail-only rerun on `a26e4d0d`, `focused/ops-ops2mail.txt`) | Exit 1: "Scheduler heartbeat" FAIL (last beat 586 s before) |
+| 10 | `humiq:readiness` | Exit 1 on the staging copy's own settings (http URL, debug log, insecure cookie, no health token) and on the 15 fictional demo accounts on reserved domains, as expected for staging; production must pass it |
+
+Found by the first operations rehearsal and fixed before this one: the release check's false mail pass (D61), the
+schema rollback that left the audit chain unverifiable (D60), demo e-mail logged as sent (D62), and a worker started
+without `--memory=512` (section 1).

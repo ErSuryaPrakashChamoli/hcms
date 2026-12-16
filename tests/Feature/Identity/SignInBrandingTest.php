@@ -49,6 +49,20 @@ it('remembers the organisation on a sign-in of its people, and never for platfor
     expect(Cookie::hasQueued(RememberedWorkspace::COOKIE))->toBeFalse();
 });
 
+it('keeps the organisation\'s page while the workspace loads after signing in', function () {
+    $person = tenantUser($this->tenant, ['employee.self']);
+
+    $page = Livewire::withCookie(RememberedWorkspace::COOKIE, $this->cookie)->test(Login::class)
+        ->assertSee('Sign in to Northwind Advisory')
+        ->set('data.email', $person->email)->set('data.password', 'password')
+        ->call('authenticate')->assertHasNoErrors()->assertRedirect();
+
+    // The browser can still send the form an update after the sign-in (it did, ~1.5 s later). Drawn again by then, the page
+    // must keep the look it was opened with, not switch to the HumIQ page while the workspace loads.
+    $page->set('data.remember', true)
+        ->assertSee('Sign in to Northwind Advisory')->assertDontSee('Sign in to HumIQ')->assertDontSee('One operating system.');
+});
+
 it('shows the HumIQ sign-in page to a browser that remembers no organisation, or a cookie it did not issue', function () {
     $this->get('/admin/login')->assertOk()->assertSee('Sign in to HumIQ')->assertSee('One operating system.')->assertDontSee('Northwind')
         ->assertSee('<span class="pos-signin-watermark" aria-hidden="true">Hum<b>IQ</b></span>', false);

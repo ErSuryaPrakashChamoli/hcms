@@ -11,6 +11,7 @@ use Filament\Auth\Pages\Login as BaseLogin;
 use Filament\Facades\Filament;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\Support\Htmlable;
+use Livewire\Attributes\Locked;
 
 /**
  * SaaS.2: Filament's password sign-in, which challenges an authenticator before signing in. The proof is
@@ -25,6 +26,22 @@ class Login extends BaseLogin
 {
     protected string $view = 'filament.auth.login';
 
+    /**
+     * The look the page was opened with (SignInBranding), kept until the browser leaves. Worked out again on a later
+     * update, it would be the HumIQ page as soon as the person is signed in (branding is for signed-out visitors), and
+     * that is what showed while the workspace loaded. Locked: the browser cannot change it.
+     *
+     * @var array{name: string, logo: ?string, picture: ?string, colour: ?string, theme: string}|null
+     */
+    #[Locked]
+    public ?array $brand = null;
+
+    public function mount(): void
+    {
+        parent::mount();
+        $this->brand = SignInBranding::current();
+    }
+
     public function authenticate(): ?LoginResponse
     {
         $response = parent::authenticate();
@@ -38,10 +55,10 @@ class Login extends BaseLogin
         return $response;
     }
 
-    /** @return array{name: string, logo: ?string, picture: ?string, colour: ?string}|null */
+    /** @return array{name: string, logo: ?string, picture: ?string, colour: ?string, theme: string}|null */
     public function branding(): ?array
     {
-        return SignInBranding::current();
+        return $this->brand;
     }
 
     /** "Not your organisation?": this browser forgets the organisation and shows the HumIQ sign-in page. */

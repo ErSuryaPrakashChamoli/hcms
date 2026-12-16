@@ -381,6 +381,18 @@ it('offers free letter generators and calculators that work in the browser', fun
     $this->get('/')->assertOk()->assertSee('href="/admin/login"', false)->assertSee('Log in');
 });
 
+it('opens Log in in a new tab from the header, the mobile menu and the footer', function () {
+    publishWebsite();
+
+    $html = $this->get('/')->assertOk()->getContent();
+    $login = preg_quote(url('/admin/login'), '~');
+
+    expect(preg_match_all('~href="'.$login.'" target="_blank" rel="noopener"~', $html))->toBe(2)
+        ->and($html)->toMatch('~<a href="/admin/login"\s+target="_blank" rel="noopener"\s*>Log in</a>~')
+        ->and(SiteLink::isSignIn('/admin/login'))->toBeTrue()
+        ->and(SiteLink::isSignIn('/pricing'))->toBeFalse();
+});
+
 it('works out the CTC calculator on the ₹25,000 PF ceiling, with ESI and a PF opt-out', function () {
     // The calculator reads each state's PT and LWF rule version from the platform's pack.
     app(TenantContext::class)->bypass(fn () => app(ComplianceRules::class)->sync());

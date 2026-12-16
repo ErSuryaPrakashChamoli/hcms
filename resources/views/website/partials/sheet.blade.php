@@ -44,7 +44,7 @@
             <a class="ps-btn ps-btn-primary" href="{{ SiteLink::href($header['cta_url'] ?? '') }}">{{ $header['cta_label'] }}</a>
         @endif
         @if (filled($header['sign_in_label'] ?? null))
-            <a class="ps-btn ps-btn-ghost" href="{{ url('/admin/login') }}">{{ $header['sign_in_label'] }}</a>
+            <a class="ps-btn ps-btn-ghost" href="{{ url('/admin/login') }}" target="_blank" rel="noopener">{{ $header['sign_in_label'] }}</a>
         @endif
     </div>
 </div>

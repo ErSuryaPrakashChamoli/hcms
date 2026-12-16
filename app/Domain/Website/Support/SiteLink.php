@@ -42,6 +42,14 @@ final class SiteLink
         return is_string($host) && strcasecmp($host, (string) parse_url((string) config('app.url'), PHP_URL_HOST)) !== 0;
     }
 
+    /** True for a link to the product sign-in page (/admin/login), which opens in a new tab so the website stays open. */
+    public static function isSignIn(?string $url): bool
+    {
+        $path = parse_url(trim((string) $url), PHP_URL_PATH);
+
+        return is_string($path) && rtrim($path, '/') === '/admin/login';
+    }
+
     /** A validation rule closure for Filament fields. */
     public static function rule(): \Closure
     {

@@ -14,8 +14,9 @@ For the owner and the release reviewer. It replaces `docs/hcm-programme/03-capab
 - **Blocked by an external dependency**: needs a paid or external provider, or the separate RMS repository.
 - **Requires authorised production action**: built and tested; only an owner or production step is missing.
 
-Method: a review of the code and the tests on `feature/dec_14_feature`, updated after the go-live fixes. Every evidence
-file then ran in the full suite and passed (4,088 tests; HUMIQ_TEST_REPORT.md §2). A page-render test (`tests/Feature/Admin/*PagesRenderTest.php`) never counts as evidence.
+Method: a review of the code and the tests on `feature/dec_14_feature`, updated after the go-live fixes and the
+acceptance closure. Every evidence file then ran in the full suite on the final code (commit `108b6e12`: ⟨MATRIX-FULL⟩;
+HUMIQ_TEST_REPORT.md §2). A page-render test (`tests/Feature/Admin/*PagesRenderTest.php`) never counts as evidence.
 Rows marked *(requirement)* are the sentences under a scope list, not its bullets. Code names are classes under
 `app/`; tests are paths from the repository root.
 

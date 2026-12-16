@@ -90,7 +90,7 @@
 
         <div class="ps-header-actions">
             @if (filled($header['sign_in_label'] ?? null))
-                <a class="ps-btn ps-btn-ghost ps-btn-sm ps-hide-sm" href="{{ url('/admin/login') }}">{{ $header['sign_in_label'] }}</a>
+                <a class="ps-btn ps-btn-ghost ps-btn-sm ps-hide-sm" href="{{ url('/admin/login') }}" target="_blank" rel="noopener">{{ $header['sign_in_label'] }}</a>
             @endif
             @if (filled($header['cta_label'] ?? null))
                 <a class="ps-btn ps-btn-primary ps-btn-sm ps-hide-sm" href="{{ SiteLink::href($header['cta_url'] ?? '') }}">{{ $header['cta_label'] }}</a>

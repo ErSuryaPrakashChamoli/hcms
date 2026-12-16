@@ -71,7 +71,7 @@
                         <ul>
                             @foreach ((array) ($column['links'] ?? []) as $link)
                                 @continue(! is_array($link) || blank($link['label'] ?? null))
-                                <li><a href="{{ SiteLink::href($link['url'] ?? '') }}">{{ $link['label'] }}</a></li>
+                                <li><a href="{{ SiteLink::href($link['url'] ?? '') }}" @if (SiteLink::isSignIn($link['url'] ?? '')) target="_blank" rel="noopener" @endif>{{ $link['label'] }}</a></li>
                             @endforeach
                         </ul>
                     </nav>
