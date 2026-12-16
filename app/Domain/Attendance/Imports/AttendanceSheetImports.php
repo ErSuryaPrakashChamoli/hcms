@@ -80,6 +80,9 @@ final class AttendanceSheetImports
         'present' => ['Present on working days', 'A blank working day counts as present; weekly offs, holidays and approved leave stay as they are. Choose this when you only mark absences.'],
     ];
 
+    /** What a stored mark holds besides its employee and date. */
+    private const MARK_FIELDS = ['status', 'first_half', 'second_half', 'source', 'employee_import_id', 'marked_by'];
+
     public function __construct(private readonly AuditRecorder $audit, private readonly LeaveDayResolver $leave) {}
 
     /** HROne parity TX-2: day statuses need attendance.override, which attendance.manage also grants. */
@@ -420,8 +423,9 @@ final class AttendanceSheetImports
 
                             continue;
                         }
-                        $this->write($employee, $plan['write'], $import, $user);
-                        $row->update(['status' => 'imported', 'result' => ucfirst($plan['summary'])]);
+                        $replaced = $this->write($employee, $plan['write'], $import, $user);
+                        $row->update(['status' => 'imported', 'result' => ucfirst($plan['summary'])]
+                            + ($replaced === [] ? [] : ['match' => ($row->match ?? []) + ['replaced_marks' => $replaced]]));
                         $result[$plan['replaced'] > 0 ? 'updated' : 'created']++;
                     } catch (Throwable $e) {
                         if (! $e instanceof RuntimeException) {
@@ -671,16 +675,110 @@ final class AttendanceSheetImports
         return ['write' => $write, 'added' => $tally['added'], 'replaced' => $tally['replaced'], 'errors' => $errors, 'summary' => $parts === [] ? 'no day to mark' : implode('; ', $parts)];
     }
 
-    /** @param  array<string, array{status: string, first_half: ?string, second_half: ?string}>  $write  date => mark */
-    private function write(Employee $employee, array $write, EmployeeImport $import, User $user): void
+    /**
+     * @param  array<string, array{status: string, first_half: ?string, second_half: ?string}>  $write  date => mark
+     * @return array<string, array<string, mixed>> date => the earlier upload's mark this one replaced (given back on undo)
+     */
+    private function write(Employee $employee, array $write, EmployeeImport $import, User $user): array
     {
         $tenantId = app(TenantContext::class)->id();
         $dateFormat = (new AttendanceMark)->getDateFormat();
         $rows = collect($write)->map(fn (array $mark, string $date) => ['tenant_id' => $tenantId, 'employee_id' => $employee->id, 'date' => Carbon::parse($date)->format($dateFormat),
             ...$mark, 'source' => 'upload', 'employee_import_id' => $import->getKey(), 'marked_by' => $user->getKey()])->values()->all();
+        $dates = array_keys($write);
+        sort($dates);
 
-        DB::transaction(fn () => AttendanceMark::query()->upsert($rows, ['tenant_id', 'employee_id', 'date'], ['status', 'first_half', 'second_half', 'source', 'employee_import_id', 'marked_by']));
-        ProcessAttendanceRange::dispatch($employee->id, (string) array_key_first($write), (string) array_key_last($write));
+        $replaced = [];
+        DB::transaction(function () use ($rows, $employee, $write, $dates, &$replaced) {
+            $replaced = AttendanceMark::query()->withoutGlobalScope(AccessScope::class)->where('employee_id', $employee->id)
+                ->whereDate('date', '>=', $dates[0])->whereDate('date', '<=', end($dates))->get()
+                ->filter(fn (AttendanceMark $m) => isset($write[$m->date->toDateString()]))
+                ->mapWithKeys(fn (AttendanceMark $m) => [$m->date->toDateString() => $m->only(self::MARK_FIELDS)])->all();
+            AttendanceMark::query()->upsert($rows, ['tenant_id', 'employee_id', 'date'], self::MARK_FIELDS);
+        });
+        ProcessAttendanceRange::dispatch($employee->id, $dates[0], end($dates));
+
+        return $replaced;
+    }
+
+    /**
+     * Owner, 2026-12-16: take back a monthly attendance upload that has run. The marks it still holds are removed (a day
+     * a later upload replaced stays that upload's); a day it replaced from an earlier upload gets that mark back, unless
+     * that upload was undone too. Days locked by a finalised payroll run or a closed attendance month stay as they are.
+     * The days are recalculated, the whole is one audited operation, and the upload becomes "undone".
+     *
+     * @return array{removed: int, restored: int, kept: int}
+     */
+    public function undo(EmployeeImport $import, User $user, string $reason): array
+    {
+        $this->assert($import, ['imported']);
+        if (! self::allowed($user)) {
+            throw new RuntimeException('You may not undo monthly attendance uploads.');
+        }
+        if (trim($reason) === '') {
+            throw new RuntimeException('Give a reason.');
+        }
+        [$start, $end] = self::windowOf($import) ?? self::period($import->options['month'] ?? null);
+        $label = 'Undo monthly attendance upload #'.$import->getKey().' for '.self::monthName($import->options['month'], $start, $end)." ({$import->original_name})";
+        $tally = ['removed' => 0, 'restored' => 0, 'kept' => 0];
+
+        $operationId = $this->audit->operation('attendance', $label, function () use ($import, $start, $end, &$tally) {
+            $replaced = $import->rows()->where('status', 'imported')->get(['employee_id', 'match'])
+                ->mapWithKeys(fn (EmployeeImportRow $row) => [(int) $row->employee_id => (array) ($row->match['replaced_marks'] ?? [])])->all();
+            $live = array_flip(EmployeeImport::query()->where('type', self::TYPE)->where('status', 'imported')
+                ->whereKey(collect($replaced)->flatten(1)->pluck('employee_import_id')->filter()->unique()->all())->pluck('id')->all());
+
+            AttendanceMark::query()->withoutGlobalScope(AccessScope::class)->where('employee_import_id', $import->getKey())->get()->groupBy('employee_id')
+                ->each(function ($marks, $employeeId) use ($start, $end, $replaced, $live, &$tally) {
+                    $locked = AttendanceRecord::query()->withoutGlobalScope(AccessScope::class)->where('employee_id', $employeeId)->where('is_locked', true)
+                        ->whereDate('date', '>=', $start->toDateString())->whereDate('date', '<=', $end->toDateString())->get()
+                        ->mapWithKeys(fn (AttendanceRecord $r) => [$r->date->toDateString() => true])->all()
+                        + array_fill_keys(app(AttendanceMonthCloses::class)->closedDates((int) $employeeId, $start, $end), true);
+                    $dates = [];
+                    $remove = [];
+                    foreach ($marks as $mark) {
+                        $key = $mark->date->toDateString();
+                        if (isset($locked[$key])) {
+                            $tally['kept']++;
+
+                            continue;
+                        }
+                        $earlier = $replaced[(int) $employeeId][$key] ?? null;
+                        if ($earlier !== null && isset($live[(int) ($earlier['employee_import_id'] ?? 0)])) {
+                            $mark->forceFill(array_intersect_key($earlier, array_flip(self::MARK_FIELDS)))->save();
+                            $tally['restored']++;
+                        } else {
+                            $remove[] = $mark->getKey();
+                            $tally['removed']++;
+                        }
+                        $dates[] = $key;
+                    }
+                    foreach (array_chunk($remove, 500) as $ids) {
+                        AttendanceMark::query()->withoutGlobalScope(AccessScope::class)->whereKey($ids)->delete();
+                    }
+                    if ($dates !== []) {
+                        sort($dates);
+                        ProcessAttendanceRange::dispatch((int) $employeeId, $dates[0], end($dates));
+                    }
+                });
+
+            return ['succeeded' => $tally['removed'] + $tally['restored'], 'failed' => 0];
+        }, reason: $reason, entityType: AttendanceMark::class);
+
+        $import->withAuditReason($reason)->update(['status' => 'undone', 'options' => ($import->options ?? [])
+            + ['undo' => $tally + ['by' => (int) $user->getKey(), 'at' => now()->toIso8601String(), 'reason' => $reason, 'operation_id' => $operationId]]]);
+
+        return $tally;
+    }
+
+    /** @param  array{removed?: int, restored?: int, kept?: int}  $undo  what undo() did, in words */
+    public static function undoLine(array $undo): string
+    {
+        return implode(' · ', array_filter([
+            ($undo['removed'] ?? 0).' day(s) cleared',
+            ($undo['restored'] ?? 0) > 0 ? $undo['restored'].' back to the earlier upload' : null,
+            ($undo['kept'] ?? 0) > 0 ? $undo['kept'].' locked by payroll, kept' : null,
+        ]));
     }
 
     /**

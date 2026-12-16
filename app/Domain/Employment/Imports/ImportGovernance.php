@@ -171,15 +171,13 @@ final class ImportGovernance
         if ($import->status !== 'validated' || self::modeFor($import) === 'self') {
             return null;
         }
-        if (($run = self::openWorkflow($import)) !== null) {
-            return "Waiting for its workflow (run #{$run->id}, {$run->status->getLabel()}).";
-        }
-
-        if ((int) $import->uploaded_by !== (int) $user?->getKey()) {
+        // The checker who may approve by hand is not told to wait for "another person".
+        if (self::openWorkflow($import) === null && (int) $import->uploaded_by !== (int) $user?->getKey()) {
             return null;
         }
 
-        return self::modeFor($import) === 'workflow' && self::workflowListening() ? 'Not sent for approval yet.' : 'Waiting for another person to approve it (maker-checker).';
+        // Owner, 2026-12-16: whom it waits for, by name (UploadStanding).
+        return UploadStanding::line($import, $user);
     }
 
     public static function approvalLabel(EmployeeImport $import): string

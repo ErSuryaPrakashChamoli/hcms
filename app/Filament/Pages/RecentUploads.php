@@ -5,7 +5,6 @@ namespace App\Filament\Pages;
 use App\Domain\Attendance\Imports\AttendanceSheetImports;
 use App\Domain\Attendance\Imports\PunchImports;
 use App\Domain\Compensation\Imports\SalaryImports;
-use App\Domain\Compensation\Support\CycleProgress;
 use App\Domain\Employment\Enums\ImportMode;
 use App\Domain\Employment\Imports\BankAccountImports;
 use App\Domain\Employment\Imports\EmployeeImport;
@@ -13,6 +12,7 @@ use App\Domain\Employment\Imports\ImportCatalogue;
 use App\Domain\Employment\Imports\ImportGovernance;
 use App\Domain\Employment\Imports\ImportTypes;
 use App\Domain\Employment\Imports\RowImportTypes;
+use App\Domain\Employment\Imports\UploadStanding;
 use App\Domain\Employment\Imports\Workbooks\CheckProgress;
 use App\Domain\Employment\Imports\Workbooks\WorkbookCatalogue;
 use App\Domain\Employment\Imports\Workbooks\WorkbookImports;
@@ -149,7 +149,7 @@ class RecentUploads extends Page implements HasTable
     /** What each upload status is called on screen. */
     public const STATUS_LABELS = [
         'uploaded' => 'Uploaded', 'inspected' => 'Read', 'mapped' => 'Columns matched', 'validated' => 'Checked', 'approved' => 'Approved',
-        'importing' => 'Importing', 'imported' => 'Imported', 'failed' => 'Failed', 'discarded' => 'Discarded',
+        'importing' => 'Importing', 'imported' => 'Imported', 'failed' => 'Failed', 'discarded' => 'Discarded', 'undone' => 'Undone',
     ];
 
     /** An upload's status in words: a master upload being checked says so, not "uploaded". */
@@ -178,8 +178,8 @@ class RecentUploads extends Page implements HasTable
             return $sheet ? "Running worksheet: {$sheet}" : 'Running';
         }
 
-        // Owner, 2026-12-10: an imported upload of pay changes is not done until its cycle is: where it stands, with whom.
-        return $import->error ? str($import->error)->limit(80)->toString() : CycleProgress::importLine($import);
+        // Owner, 2026-12-16: where it stands, with whom (pay changes: their cycle; Owner, 2026-12-10), or what became of it.
+        return UploadStanding::line($import, auth()->user());
     }
 
     /** Whether an upload shown here is being checked or run, so the list refreshes itself. */
@@ -193,7 +193,7 @@ class RecentUploads extends Page implements HasTable
 
     public function table(Table $table): Table
     {
-        $run = fn (EmployeeImport $r) => in_array($r->status, ['imported', 'failed'], true);
+        $run = fn (EmployeeImport $r) => in_array($r->status, ['imported', 'failed', 'undone'], true);
 
         return $table
             ->query(fn (): Builder => self::visibleUploads())
@@ -253,6 +253,7 @@ class RecentUploads extends Page implements HasTable
                 Action::make('open')->label('Open')->icon('heroicon-m-arrow-top-right-on-square')->color('gray')
                     ->url(fn (EmployeeImport $record) => self::urlFor($record))->visible(fn (EmployeeImport $record) => self::urlFor($record) !== null),
                 ImportActions::sendForApproval(),
+                ImportActions::undoUpload(),
                 ImportActions::downloadOriginal(),
                 ImportActions::downloadResults(),
             ])

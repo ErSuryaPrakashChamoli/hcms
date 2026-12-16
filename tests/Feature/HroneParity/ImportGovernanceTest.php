@@ -14,6 +14,7 @@ use App\Domain\Employment\Imports\ImportDownloads;
 use App\Domain\Employment\Imports\ImportGovernance;
 use App\Domain\Employment\Imports\ImportTypes;
 use App\Domain\Employment\Imports\RowImportTypes;
+use App\Domain\Employment\Imports\UploadStanding;
 use App\Domain\Identity\Models\Role;
 use App\Domain\Notifications\Models\NotificationDelivery;
 use App\Domain\Organisation\Models\Company;
@@ -162,7 +163,7 @@ it('routes an upload through a workflow on "Data upload validated", and falls ba
     $import = igovGeo();
     $run = ImportGovernance::openWorkflow($import);
     expect($run)->not->toBeNull()->and($run->started_by)->toBe($this->maker->id)
-        ->and(ImportGovernance::waitingFor($import, $this->maker))->toContain('workflow')
+        ->and(ImportGovernance::waitingFor($import, $this->maker))->toBe('Waiting for '.$this->checker->name.' · Upload approval · since 20 Oct, 14:30')
         ->and(fn () => $this->geo->approve($import, $this->checker, 'By hand'))->toThrow(RuntimeException::class, 'approved through its workflow');
 
     app(WorkflowEngine::class)->completeTask($run->tasks()->first(), 'approved', 'Looks right', $this->checker);
@@ -192,13 +193,13 @@ it('sends an upload checked before its workflow was published to that workflow, 
     $later = igovGeo();
     // No workflow listens yet: nothing to send it to, another person approves.
     expect(ImportGovernance::maySendForApproval($early, $this->maker))->toBeFalse()
-        ->and(ImportGovernance::waitingFor($early, $this->maker))->toContain('maker-checker');
+        ->and(ImportGovernance::waitingFor($early, $this->maker))->toBe('No published approval workflow · waiting for another person to approve');
 
     [$nodes, $edges] = linear([['id' => 'approve', 'type' => 'approval', 'name' => 'Upload approval', 'config' => ['mode' => 'single', 'approver' => ['type' => 'user', 'user_id' => $this->checker->id]]]]);
     publishWorkflow($nodes, $edges, ['name' => 'Upload approval', 'trigger_event' => 'import.validated', 'subject_type' => EmployeeImport::class]);
 
     expect(ImportGovernance::openWorkflow($early))->toBeNull()
-        ->and(ImportGovernance::waitingFor($early, $this->maker))->toBe('Not sent for approval yet.')
+        ->and(ImportGovernance::waitingFor($early, $this->maker))->toBe('Not sent for approval')
         ->and(ImportGovernance::maySendForApproval($early, $this->maker))->toBeTrue()
         ->and(ImportGovernance::maySendForApproval($early, tenantUser($this->tenant, ['employee.view'])))->toBeFalse();
 
@@ -219,6 +220,43 @@ it('sends an upload checked before its workflow was published to that workflow, 
     app(WorkflowEngine::class)->cancel(ImportGovernance::openWorkflow($later->refresh()), 'Approver away');
     expect(ImportGovernance::maySendForApproval($later->refresh(), $this->maker))->toBeTrue()
         ->and(ImportGovernance::sendForApproval($later, $this->maker)->status)->toBeIn(InstanceStatus::inFlight());
+});
+
+it('says where each upload stands and with whom: you, the checker by name, who approved, rejected or discarded it', function () {
+    $line = fn (EmployeeImport $import, $viewer = null) => UploadStanding::line($import->fresh(), $viewer ?? $this->maker);
+    $staged = $this->geo->inspect($this->geo->register(tap(EmployeeImports::directory().'/'.uniqid().'.csv', fn ($p) => Storage::disk('local')->put($p, "Place,Lat\nHQ,1\n")), 'geo.csv', $this->maker));
+    $own = igovGeo();
+    expect($line($staged))->toBe('With you: columns to match')
+        ->and($line($own))->toBe('With you: to approve')
+        ->and($line($own, $this->checker))->toBe('With '.$this->maker->name.': to approve');
+
+    // Maker-checker with an approver role: the role's holders by name, never the uploader.
+    $role = Role::factory()->create(['name' => 'Data checker', 'slug' => 'data-checker']);
+    $this->checker->roles()->attach($role);
+    $this->maker->roles()->attach($role);
+    igovSet(['imports.approval_mode' => 'other_person', 'imports.approver_role' => 'data-checker']);
+    $checked = igovGeo();
+    expect($line($checked))->toBe('Waiting for '.$this->checker->name.' to approve')
+        ->and(RecentUploads::statusDetail($checked->fresh()))->toBe('Waiting for '.$this->checker->name.' to approve');
+
+    $approved = $this->geo->approve($checked->fresh(), $this->checker->fresh(), 'Checked');
+    expect($line($approved))->toStartWith('Approved by '.$this->checker->name.' on ')->toEndWith(' · to run')
+        ->and($line($this->geo->run($approved, $this->maker)))->toStartWith('Imported on ')->toEndWith(': 1 added');
+
+    // Discarded: by whom and why, from the audit trail.
+    $dropped = $this->geo->discard(igovGeo(), 'Wrong file');
+    expect($line($dropped))->toBe('Discarded by you: Wrong file')
+        ->and($line($dropped, $this->checker))->toBe('Discarded by '.$this->maker->name.': Wrong file');
+
+    // Workflow approval: the step's approver by name; a rejection says who and why.
+    igovSet(['imports.approval_mode' => 'workflow', 'imports.approver_role' => null]);
+    [$nodes, $edges] = linear([['id' => 'approve', 'type' => 'approval', 'name' => 'Upload approval', 'config' => ['mode' => 'single', 'approver' => ['type' => 'role', 'role_id' => $role->id]]]]);
+    publishWorkflow($nodes, $edges, ['name' => 'Upload approval', 'trigger_event' => 'import.validated', 'subject_type' => EmployeeImport::class]);
+    $flow = igovGeo();
+    expect($line($flow))->toStartWith('Waiting for ')->toContain(' · Upload approval · since ');
+    app(WorkflowEngine::class)->completeTask(ImportGovernance::openWorkflow($flow)->tasks()->first(), 'rejected', 'Wrong radius', $this->checker);
+    expect($line($flow))->toBe('Rejected by '.$this->checker->name.': Wrong radius')
+        ->and($line($flow, $this->checker))->toBe('Rejected by you: Wrong radius');
 });
 
 it('downloads the file as uploaded and its result file, audited, only for people who may open the upload', function () {

@@ -16,7 +16,7 @@ class EmployeeImport extends Model
 {
     use Auditable, BelongsToTenant;
 
-    public const STATUSES = ['uploaded', 'inspected', 'mapped', 'validated', 'approved', 'importing', 'imported', 'failed', 'discarded'];
+    public const STATUSES = ['uploaded', 'inspected', 'mapped', 'validated', 'approved', 'importing', 'imported', 'failed', 'discarded', 'undone'];
 
     /** HROne setup parity P2: where an upload came from (employee_imports.source). */
     public const SOURCES = ['ui' => 'Admin screens', 'api' => 'API'];
@@ -96,6 +96,6 @@ class EmployeeImport extends Model
 
     public function isFinal(): bool
     {
-        return in_array($this->status, ['imported', 'failed', 'discarded'], true);
+        return in_array($this->status, ['imported', 'failed', 'discarded', 'undone'], true);
     }
 }

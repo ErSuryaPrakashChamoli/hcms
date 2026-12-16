@@ -17,6 +17,7 @@ use App\Domain\Employment\Imports\ImportGovernance;
 use App\Domain\Employment\Imports\ImportTypes;
 use App\Domain\Employment\Imports\RowImports;
 use App\Domain\Employment\Imports\RowImportTypes;
+use App\Domain\Employment\Imports\UploadStanding;
 use App\Domain\Organisation\Models\Company;
 use App\Filament\Pages\DataImport;
 use App\Filament\Resources\CompensationCycles\CompensationCycleResource;
@@ -121,7 +122,7 @@ final class ImportActions
             // HROne setup parity P2: what approval waits for (another person, or the upload's workflow).
             Action::make('awaitingApproval')->label(fn (EmployeeImport $record) => ImportGovernance::waitingFor($record, auth()->user()) ?? 'Waiting for approval')
                 ->icon('heroicon-m-clock')->color('gray')->disabled()
-                ->visible(fn (EmployeeImport $record) => ImportGovernance::waitingFor($record, auth()->user()) !== null),
+                ->visible(fn (EmployeeImport $record) => ImportGovernance::waitingFor($record, auth()->user()) !== null && ! ImportGovernance::maySendForApproval($record, auth()->user())),
 
             self::sendForApproval(),
 
@@ -172,8 +173,10 @@ final class ImportActions
             self::downloadOriginal(),
             self::downloadResults(),
 
+            self::undoUpload(),
+
             Action::make('discard')->label('Discard')->icon('heroicon-m-trash')->color('danger')
-                ->visible(fn (EmployeeImport $record) => ! in_array($record->status, ['importing', 'imported', 'discarded'], true))
+                ->visible(fn (EmployeeImport $record) => ! in_array($record->status, ['importing', 'imported', 'discarded', 'undone'], true))
                 ->requiresConfirmation()
                 ->action(fn (EmployeeImport $record) => self::run(fn () => $svc($record)->discard($record), 'Import discarded')),
         ];
@@ -186,6 +189,18 @@ final class ImportActions
             ->visible(fn (EmployeeImport $record) => ImportGovernance::maySendForApproval($record, auth()->user()))
             ->requiresConfirmation()
             ->action(fn (EmployeeImport $record) => self::run(fn () => ImportGovernance::sendForApproval($record, auth()->user()), 'Sent for approval'));
+    }
+
+    /** Owner, 2026-12-16: take a run monthly attendance upload back; its days are worked out again. */
+    public static function undoUpload(): Action
+    {
+        return Action::make('undoUpload')->label('Undo upload')->icon('heroicon-m-arrow-uturn-left')->color('danger')
+            ->visible(fn (EmployeeImport $record) => $record->type === AttendanceSheetImports::TYPE && $record->status === 'imported' && AttendanceSheetImports::allowed(auth()->user()))
+            ->requiresConfirmation()
+            ->modalDescription('The days this upload marked are worked out again. Days locked by payroll stay.')
+            ->schema([Textarea::make(AuditReasonField::NAME)->label('Reason')->required()->maxLength(500)])
+            ->action(fn (EmployeeImport $record, array $data) => self::run(fn () => app(AttendanceSheetImports::class)->undo($record, auth()->user(), (string) $data[AuditReasonField::NAME]),
+                fn (array $undo) => 'Upload undone: '.AttendanceSheetImports::undoLine($undo)));
     }
 
     /** HROne setup parity P2: download the file as uploaded (audited; only for people who may open the upload). */
@@ -314,7 +329,7 @@ final class ImportActions
         [$module, $icon] = ImportCatalogue::HEADS[$head] ?? ['Data import', 'heroicon-o-arrow-up-tray'];
         $hue = DataImport::TONES[$head] ?? 'iris';
         $status = (string) $import->status;
-        $run = in_array($status, ['imported', 'failed'], true);
+        $run = in_array($status, ['imported', 'failed', 'undone'], true);
         $modes = ImportTypes::modes((string) $import->type);
 
         return [
@@ -324,20 +339,18 @@ final class ImportActions
             'intent' => $modes[ImportMode::of($import)->value][0] ?? null, 'status' => ucfirst($status),
             'steps' => ['Uploaded', 'Columns matched', 'Rows checked', 'Approved', 'Run'],
             'current' => match ($status) {
-                'uploaded', 'inspected' => 1, 'mapped' => 2, 'validated' => 3, 'approved', 'importing' => 4, 'imported', 'failed' => 5, default => 0
+                'uploaded', 'inspected' => 1, 'mapped' => 2, 'validated' => 3, 'approved', 'importing' => 4, 'imported', 'failed', 'undone' => 5, default => 0
             },
             'next' => match ($status) {
                 'uploaded' => 'Next: Inspect file reads the rows and matches the columns by name.',
                 'inspected' => 'Next: Map columns to confirm the HumIQ field of each column.',
                 'mapped' => 'Next: Validate rows checks every row.',
-                'validated' => $import->error_count > 0
+                'validated' => ImportGovernance::modeFor($import) !== 'self' ? UploadStanding::line($import, auth()->user()) : ($import->error_count > 0
                     ? "Next: correct the {$import->error_count} row(s) with errors, or approve to run the rest."
-                    : 'Next: approve the import, then run it.',
-                'approved' => 'Next: Run import writes the rows.',
+                    : 'Next: approve the import, then run it.'),
                 'importing' => 'The import is running.',
-                // Owner, 2026-12-10: an upload of pay changes is done only once its cycle is; say where it stands.
-                'imported' => CycleProgress::importLine($import),
-                default => null,
+                // Owner, 2026-12-16: who approved it, what it did, who rejected, discarded or undid it (pay changes: their cycle).
+                default => UploadStanding::line($import, auth()->user()),
             },
             // Until the rows are checked only their number is known.
             'stats' => match (true) {

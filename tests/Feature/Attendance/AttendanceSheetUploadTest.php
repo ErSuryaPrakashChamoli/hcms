@@ -16,6 +16,7 @@ use App\Domain\Leave\Models\LeaveRequest;
 use App\Domain\Leave\Models\LeaveType;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Payroll\Services\PayCycle;
+use App\Filament\Pages\RecentUploads;
 use App\Filament\Resources\AttendanceSheetImports\AttendanceSheetImportResource;
 use App\Filament\Resources\AttendanceSheetImports\Pages\ListAttendanceSheetImports;
 use App\Filament\Resources\AttendanceSheetImports\Pages\ViewAttendanceSheetImport;
@@ -234,4 +235,40 @@ it('follows the pay cycle, keeps the dates an upload was made for, and heads rep
     $this->imports->run($this->imports->approve($import, auth()->user(), 'October attendance'), auth()->user());
     $marks = AttendanceMark::query()->where('employee_id', $this->asha->id)->get()->mapWithKeys(fn ($m) => [$m->date->toDateString() => $m->status]);
     expect($marks->only(['2026-09-29', '2026-10-05'])->all())->toBe(['2026-09-29' => 'absent', '2026-10-05' => 'wfh']);
+});
+
+it('undoes a run upload: its days are worked out again, an earlier upload\'s day comes back, locked days stay', function () {
+    $mark = fn (Employee $employee, string $date) => AttendanceMark::query()->where('employee_id', $employee->id)->whereDate('date', $date)->first();
+    $first = runSheet("Employee code,1,2,5\nEMP1,P,A,P\nEMP3,A,A,P\n");
+    $second = runSheet("Employee code,2,6\nEMP1,P,A\n");
+    expect($second->rows()->first()->match['replaced_marks']['2026-10-02'])->toMatchArray(['status' => 'absent', 'employee_import_id' => $first->id])
+        ->and(dayStatus($this->asha, '2026-10-02'))->toBe('present');
+
+    // The later upload goes: its new day is worked out again, the day it replaced is the first upload's again.
+    expect($this->imports->undo($second, $this->hr, 'Wrong file'))->toBe(['removed' => 1, 'restored' => 1, 'kept' => 0]);
+    expect($mark($this->asha, '2026-10-06'))->toBeNull()
+        ->and(AttendanceRecord::query()->where('employee_id', $this->asha->id)->whereDate('date', '2026-10-06')->value('calculation_basis')['attendance_mark'] ?? null)->toBeNull()
+        ->and($mark($this->asha, '2026-10-02')->employee_import_id)->toBe($first->id)->and(dayStatus($this->asha, '2026-10-02'))->toBe('absent')
+        ->and($second->refresh()->status)->toBe('undone')->and($second->options['undo'])->toMatchArray(['removed' => 1, 'restored' => 1, 'by' => $this->hr->id, 'reason' => 'Wrong file'])
+        ->and(RecentUploads::statusDetail($second))->toBe('Undone by you: 1 day(s) cleared · 1 back to the earlier upload')
+        ->and(AuditEvent::query()->where('operation_id', $second->options['undo']['operation_id'])->where('action', 'BULK_OPERATION')->exists())->toBeTrue()
+        ->and(fn () => $this->imports->undo($second, $this->hr, 'Again'))->toThrow(RuntimeException::class, 'This import is undone');
+
+    // A day locked by a finalised payroll run stays; someone who may not mark attendance cannot undo.
+    AttendanceRecord::query()->where('employee_id', $this->neel->id)->whereDate('date', '2026-10-01')->update(['is_locked' => true]);
+    expect(fn () => $this->imports->undo($first, tenantUser($this->tenant, ['employee.import']), 'No'))->toThrow(RuntimeException::class, 'may not undo')
+        ->and($this->imports->undo($first, $this->hr, 'Start over'))->toBe(['removed' => 5, 'restored' => 0, 'kept' => 1])
+        ->and(AttendanceMark::query()->pluck('employee_id')->all())->toBe([$this->neel->id])
+        ->and(RecentUploads::statusDetail($first->refresh()))->toBe('Undone by you: 5 day(s) cleared · 1 locked by payroll, kept');
+
+    // A day a later upload replaced stays that upload's; undoing the later one gives nothing back from an undone upload.
+    $third = runSheet("Employee code,2\nEMP1,A\n");
+    $fourth = runSheet("Employee code,2\nEMP1,P\n");
+    expect($this->imports->undo($third, $this->hr, 'Superseded'))->toBe(['removed' => 0, 'restored' => 0, 'kept' => 0])
+        ->and($mark($this->asha, '2026-10-02')->employee_import_id)->toBe($fourth->id);
+
+    Livewire::test(ViewAttendanceSheetImport::class, ['record' => $fourth->id])->assertActionVisible('undoUpload')->assertActionHidden('discard')
+        ->callAction('undoUpload', ['audit_reason' => 'Start over'])->assertHasNoActionErrors()->assertNotified('Upload undone: 1 day(s) cleared');
+    expect($fourth->refresh()->status)->toBe('undone')->and($mark($this->asha, '2026-10-02'))->toBeNull();
+    Livewire::test(ViewAttendanceSheetImport::class, ['record' => $fourth->id])->assertActionHidden('undoUpload')->assertActionHidden('discard');
 });
