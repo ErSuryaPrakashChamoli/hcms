@@ -166,6 +166,8 @@ final class ImportActions
             self::downloadResults(),
 
             self::undoUpload(),
+            self::closeUpload(),
+            self::recalculateDays(),
 
             Action::make('discard')->label('Discard')->icon('heroicon-m-trash')->color('danger')
                 ->visible(fn (EmployeeImport $record) => ! in_array($record->status, ['importing', 'imported', 'discarded', 'undone'], true))
@@ -244,16 +246,42 @@ final class ImportActions
             ->action(fn (EmployeeImport $record, array $data) => self::run(fn () => ImportGovernance::reject($record, auth()->user(), (string) $data['note']), 'Upload rejected'));
     }
 
-    /** Owner, 2026-12-16: take a run monthly attendance upload back; its days are worked out again. */
+    /**
+     * Owner, 2026-12-16: take a run monthly attendance upload back; its days are worked out again. Open for
+     * `imports.undo_hours` after the import, until its uploader or approver closes it (AttendanceSheetImports::undoRefusal).
+     */
     public static function undoUpload(): Action
     {
         return Action::make('undoUpload')->label('Undo upload')->icon('heroicon-m-arrow-uturn-left')->color('danger')
-            ->visible(fn (EmployeeImport $record) => $record->type === AttendanceSheetImports::TYPE && $record->status === 'imported' && AttendanceSheetImports::allowed(auth()->user()))
+            ->visible(fn (EmployeeImport $record) => $record->type === AttendanceSheetImports::TYPE && AttendanceSheetImports::undoRefusal($record, auth()->user()) === null)
             ->requiresConfirmation()
             ->modalDescription('The days this upload marked are worked out again. Days locked by payroll stay.')
             ->schema([Textarea::make(AuditReasonField::NAME)->label('Reason')->required()->maxLength(500)])
             ->action(fn (EmployeeImport $record, array $data) => self::run(fn () => app(AttendanceSheetImports::class)->undo($record, auth()->user(), (string) $data[AuditReasonField::NAME]),
                 fn (array $undo) => 'Upload undone: '.AttendanceSheetImports::undoLine($undo)));
+    }
+
+    /** Owner, 2026-12-16: close an imported attendance upload early: it can no longer be undone. */
+    public static function closeUpload(): Action
+    {
+        return Action::make('closeUpload')->label('Close (no undo)')->icon('heroicon-m-lock-closed')->color('gray')
+            ->visible(fn (EmployeeImport $record) => $record->type === AttendanceSheetImports::TYPE && $record->status === 'imported'
+                && AttendanceSheetImports::closedLine($record) === null
+                && (AttendanceSheetImports::allowed(auth()->user()) || in_array((int) auth()->id(), [(int) $record->uploaded_by, (int) $record->approved_by], true)))
+            ->requiresConfirmation()
+            ->modalDescription('After this the upload cannot be undone.')
+            ->action(fn (EmployeeImport $record) => self::run(fn () => app(AttendanceSheetImports::class)->close($record, auth()->user()), 'Upload closed'));
+    }
+
+    /** Owner, 2026-12-16: work an imported attendance upload's days out again (no worker ran them, or one stopped). */
+    public static function recalculateDays(): Action
+    {
+        return Action::make('recalculateDays')->label('Work out days again')->icon('heroicon-m-arrow-path')->color('gray')
+            ->visible(fn (EmployeeImport $record) => $record->type === AttendanceSheetImports::TYPE && $record->status === 'imported' && AttendanceSheetImports::allowed(auth()->user()))
+            ->requiresConfirmation()
+            ->modalDescription('The days this upload marked are worked out again, so the calendar shows them.')
+            ->action(fn (EmployeeImport $record) => self::run(fn () => app(AttendanceSheetImports::class)->recalculateDays($record, auth()->user()),
+                fn (int $employees) => "Working out the days of {$employees} employee(s)"));
     }
 
     /** HROne setup parity P2: download the file as uploaded (audited; only for people who may open the upload). */

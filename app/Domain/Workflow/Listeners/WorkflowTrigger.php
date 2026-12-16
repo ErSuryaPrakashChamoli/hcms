@@ -216,11 +216,7 @@ final class WorkflowTrigger
             ->orderBy('id')
             ->get())
             ->each(function (Workflow $workflow) use ($subject, $context, $trigger, $firstOnly) {
-                if (! empty($workflow->start_conditions) && ! $this->rules->matches($workflow->start_conditions, $this->contextFor($subject, $context), 'all')) {
-                    return true;
-                }
-                // Configuration applicability: a workflow limited to some companies starts only for their employees.
-                if (app(EntityApplicability::class)->isExplicit($workflow) && ! app(EntityApplicability::class)->allowsContext($workflow, $this->contextFor($subject, $context))) {
+                if ($this->leavesOut($workflow, $subject, $context) !== null) {
                     return true;
                 }
 
@@ -228,6 +224,25 @@ final class WorkflowTrigger
 
                 return ! $firstOnly;
             });
+    }
+
+    /**
+     * Why the workflow does not start for the subject, or null when it does: its start conditions ("Start only when")
+     * or its companies ("Applies to") leave it out. Owner, 2026-12-16: also told to the person sending an upload.
+     *
+     * @return 'start_conditions'|'applies_to'|null
+     */
+    public function leavesOut(Workflow $workflow, Model $subject, array $context): ?string
+    {
+        if (! empty($workflow->start_conditions) && ! $this->rules->matches($workflow->start_conditions, $this->contextFor($subject, $context), 'all')) {
+            return 'start_conditions';
+        }
+        // Configuration applicability: a workflow limited to some companies starts only for their employees.
+        if (app(EntityApplicability::class)->isExplicit($workflow) && ! app(EntityApplicability::class)->allowsContext($workflow, $this->contextFor($subject, $context))) {
+            return 'applies_to';
+        }
+
+        return null;
     }
 
     private function contextFor(Model $subject, array $context): array

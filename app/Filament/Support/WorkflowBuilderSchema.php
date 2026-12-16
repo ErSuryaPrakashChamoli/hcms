@@ -54,8 +54,9 @@ final class WorkflowBuilderSchema
             Repeater::make('definition.edges')
                 ->label('Edges (who goes where)')
                 ->schema([
-                    Select::make('from')->options(fn (Get $get) => self::nodeOptions($get('../../definition.nodes') ?? $get('../../nodes')))->required(),
-                    Select::make('to')->options(fn (Get $get) => self::nodeOptions($get('../../definition.nodes') ?? $get('../../nodes')))->required(),
+                    // Owner, 2026-12-16: nothing leads out of an End, and nothing leads back into Start.
+                    Select::make('from')->options(fn (Get $get) => self::nodeOptions($get('../../definition.nodes') ?? $get('../../nodes'), without: 'end'))->required(),
+                    Select::make('to')->options(fn (Get $get) => self::nodeOptions($get('../../definition.nodes') ?? $get('../../nodes'), without: 'start'))->required(),
                     TextInput::make('label')->placeholder('yes / no / approved / rejected')->maxLength(32)
                         ->helperText('Conditions use yes and no, approvals approved and rejected.'),
                 ])
@@ -214,9 +215,9 @@ final class WorkflowBuilderSchema
     }
 
     /** @return array<string, string> */
-    private static function nodeOptions(?array $nodes): array
+    private static function nodeOptions(?array $nodes, ?string $without = null): array
     {
-        return collect($nodes ?? [])->filter(fn ($n) => filled($n['id'] ?? null))->mapWithKeys(fn ($n) => [$n['id'] => ($n['name'] ?? $n['id']).' ('.$n['id'].')'])->all();
+        return collect($nodes ?? [])->filter(fn ($n) => filled($n['id'] ?? null) && ($without === null || ($n['type'] ?? null) !== $without))->mapWithKeys(fn ($n) => [$n['id'] => ($n['name'] ?? $n['id']).' ('.$n['id'].')'])->all();
     }
 
     /** Human-readable rendering of a definition for previews. */

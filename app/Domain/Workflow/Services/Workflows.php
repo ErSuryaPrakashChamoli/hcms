@@ -8,6 +8,7 @@ use App\Domain\Configuration\Enums\VersionStatus;
 use App\Domain\Workflow\Exceptions\WorkflowException;
 use App\Domain\Workflow\Models\Workflow;
 use App\Domain\Workflow\Models\WorkflowVersion;
+use App\Domain\Workflow\Support\StartConditions;
 use Illuminate\Support\Facades\DB;
 
 /** Draft / publish lifecycle for workflow definitions. */
@@ -42,7 +43,7 @@ final class Workflows
     public function publish(Workflow $workflow, ?string $reason = null): WorkflowVersion
     {
         $draft = $workflow->draft()->first() ?? throw new WorkflowException('Nothing to publish: create a draft first.');
-        $errors = $this->definitions->validate($draft->definition ?? []);
+        $errors = [...StartConditions::problems((array) ($workflow->start_conditions ?? []), $workflow->trigger_event), ...$this->definitions->validate($draft->definition ?? [], $workflow->trigger_event)];
 
         if ($errors !== []) {
             throw new WorkflowException('The workflow is not valid: '.implode(' ', $errors));

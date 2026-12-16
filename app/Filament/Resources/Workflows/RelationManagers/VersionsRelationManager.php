@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Workflows\RelationManagers;
 use App\Domain\Configuration\Enums\VersionStatus;
 use App\Domain\Workflow\Models\WorkflowVersion;
 use App\Domain\Workflow\Services\WorkflowDefinition;
+use App\Domain\Workflow\Support\StartConditions;
 use App\Filament\Support\WorkflowBuilderSchema;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -51,7 +52,8 @@ class VersionsRelationManager extends RelationManager
                     ->visible(fn (WorkflowVersion $record) => $record->status === VersionStatus::Draft),
                 Action::make('validate')->label('Check')->icon('heroicon-m-check-badge')
                     ->action(function (WorkflowVersion $record) {
-                        $errors = app(WorkflowDefinition::class)->validate($record->definition ?? []);
+                        $workflow = $this->getOwnerRecord();
+                        $errors = [...StartConditions::problems((array) ($workflow->start_conditions ?? []), $workflow->trigger_event), ...app(WorkflowDefinition::class)->validate($record->definition ?? [], $workflow->trigger_event)];
                         $errors === []
                             ? Notification::make()->success()->title('Definition is valid')->send()
                             : Notification::make()->danger()->title('Problems found')->body(implode("\n", $errors))->persistent()->send();

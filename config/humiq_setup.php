@@ -785,6 +785,7 @@ return [
                 ['key' => 'imports.approval_mode', 'label' => 'Who approves an upload (do you want workflows on import?)', 'type' => 'select', 'options' => ['self' => 'The person working on it (as before)', 'other_person' => 'Another person (maker-checker)', 'workflow' => 'A workflow'], 'group' => 'Data import', 'help' => 'While no workflow runs, another person approves.'],
                 ['key' => 'imports.approval_types', 'label' => 'Upload types this applies to (blank = every type)', 'type' => 'multiselect', 'options_from' => 'import_types', 'group' => 'Data import'],
                 ['key' => 'imports.approver_role', 'label' => 'Only holders of this role approve uploads (blank = anyone allowed for that upload type)', 'type' => 'roles', 'nullable' => true, 'group' => 'Data import'],
+                ['key' => 'imports.undo_hours', 'label' => 'Undo allowed for (hours after import; 0 = no undo)', 'type' => 'number', 'min' => 0, 'max' => 720, 'group' => 'Data import'],
             ],
             'policy_types' => [],
             'links' => [

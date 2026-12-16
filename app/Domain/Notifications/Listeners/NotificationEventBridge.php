@@ -114,6 +114,7 @@ final class NotificationEventBridge
             'import.approved' => $what.' was approved'.(isset($c['by']) ? ' by '.$c['by'] : ''),
             'import.rejected' => $what.' was rejected'.(isset($c['by']) ? ' by '.$c['by'] : '').(filled($c['note'] ?? null) ? ': '.Str::limit((string) $c['note'], 120) : '').'; upload a corrected file',
             'import.completed' => $what.' is in the system'.(isset($c['failed']) && (int) $c['failed'] > 0 ? ' ('.(int) $c['failed'].' row(s) failed)' : ''),
+            'import.undone' => $what.' was undone'.(isset($c['by']) ? ' by '.$c['by'] : '').(filled($c['note'] ?? null) ? ': '.Str::limit((string) $c['note'], 120) : ''),
             default => str_replace('.', ' ', $event->name),
         };
 

@@ -1530,6 +1530,9 @@ return [
         'imports.approval_mode' => 'self',
         'imports.approval_types' => [],
         'imports.approver_role' => null,
+        // Owner, 2026-12-16: hours after it was imported that a monthly attendance upload can still be undone (0 = never);
+        // its uploader or approver may close it sooner.
+        'imports.undo_hours' => 48,
         'security.mfa_required' => false,
         'retention.ai_interactions_days' => 365,
         'retention.notification_deliveries_days' => 180,
@@ -2154,6 +2157,14 @@ return [
             'gender' => ['label' => 'Gender', 'type' => 'options', 'options_key' => 'people.genders'],
             'tenure_months' => ['label' => 'Tenure (months)', 'type' => 'number'],
             'employee_id' => ['label' => 'Employee', 'type' => 'employee'],
+        ],
+        // Owner, 2026-12-16: what a workflow on a data upload ("Data upload validated") may test. An upload has no
+        // employee, so the fields above never hold for it; these are the upload's own (ImportGovernance::eventContext).
+        'upload_fields' => [
+            'type' => ['label' => 'Upload type', 'type' => 'import_type'],
+            'rows' => ['label' => 'Rows in the file', 'type' => 'number'],
+            'create' => ['label' => 'Rows to add', 'type' => 'number'],
+            'update' => ['label' => 'Rows to change', 'type' => 'number'],
         ],
         'operators' => [
             'equals' => 'is', 'not_equals' => 'is not', 'in' => 'is any of', 'not_in' => 'is none of',
@@ -3543,7 +3554,7 @@ return [
             'profile.change_requested', 'profile.change_approved', 'profile.change_rejected',
             // HROne parity AC-3: Markedge changed the status of (or answered) a product idea; told to the person who sent it.
             'product.idea_status_changed',
-            'import.validated', 'import.approved', 'import.rejected', 'import.completed',
+            'import.validated', 'import.approved', 'import.rejected', 'import.completed', 'import.undone',
             'employee.pre_employee', 'employee.preboarding', 'employee.joining_due', 'employee.probation_ending', 'employee.probation_overdue', 'employee.birthday', 'employee.work_anniversary', 'employee.wedding_anniversary',
             // HROne parity MS-4: a passport or driving licence expiring (kind and dates only, never the number).
             'employee.identity_document_expiring',

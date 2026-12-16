@@ -9,14 +9,18 @@ use App\Domain\Attendance\Models\AttendanceRecord;
 use App\Domain\Attendance\Services\AttendanceMonthCloses;
 use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Employment\Enums\ImportMode;
+use App\Domain\Employment\Events\ImportEvent;
 use App\Domain\Employment\Imports\EmployeeImport;
 use App\Domain\Employment\Imports\EmployeeImportRow;
 use App\Domain\Employment\Imports\EmployeeImports;
+use App\Domain\Employment\Imports\Workbooks\CheckProgress;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Payroll\Contracts\PayCycleReader;
+use App\Domain\Platform\Services\SettingsRepository;
+use App\Support\Observability\QueueHeartbeat;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -102,7 +106,8 @@ final class AttendanceSheetImports
     {
         $window = $for instanceof EmployeeImport ? self::windowOf($for) : $for;
         $dates = $window !== null ? self::dayDates(...$window) : [];
-        $fields = ['employee_code' => ['Employee code', true]];
+        // Owner, 2026-12-16: the template's name column is read too, and checked against the code (it was "not recognised").
+        $fields = ['employee_code' => ['Employee code', true], 'employee_name' => ['Employee name (checked against the code)', false]];
         for ($day = 1; $day <= 31; $day++) {
             $fields["day.{$day}"] = ["Day {$day}".(isset($dates[$day]) && $window[0]->day !== 1 ? ' ('.$dates[$day]->format('j M').')' : ''), false];
         }
@@ -284,6 +289,8 @@ final class AttendanceSheetImports
             $field = null;
             if (in_array(Str::slug($header, '_'), ['employee_code', 'code', 'emp_code', 'employee', 'emp_id', 'employee_id'], true)) {
                 $field = 'employee_code';
+            } elseif (in_array(Str::slug($header, '_'), ['employee_name', 'name', 'emp_name', 'full_name', 'employee_full_name'], true)) {
+                $field = 'employee_name';
             } elseif (preg_match('/^\d{4}-\d{2}-(\d{2})$/', $header, $m)) {
                 $date = Carbon::parse($header)->startOfDay();
                 $field = match (true) {
@@ -400,10 +407,11 @@ final class AttendanceSheetImports
         [$start, $end] = $this->window($import);
         $employees = $this->employees();
         $result = ['created' => 0, 'updated' => 0, 'skipped' => 0, 'failed' => 0];
+        $ranges = [];
         $label = 'Monthly attendance upload #'.$import->getKey().' for '.self::monthName($import->options['month'], $start, $end)." ({$import->original_name})";
 
         try {
-            $operationId = $this->audit->operation('attendance', $label, function () use ($import, $user, $start, $end, $employees, &$result) {
+            $operationId = $this->audit->operation('attendance', $label, function () use ($import, $user, $start, $end, $employees, &$result, &$ranges) {
                 foreach ($import->rows()->whereIn('action', ['create', 'update', 'skip'])->cursor() as $row) {
                     if ($row->action === 'skip') {
                         $row->update(['status' => 'skipped', 'result' => 'Skipped: '.($row->match['reason'] ?? 'nothing to mark')]);
@@ -424,6 +432,9 @@ final class AttendanceSheetImports
                             continue;
                         }
                         $replaced = $this->write($employee, $plan['write'], $import, $user);
+                        $dates = array_keys($plan['write']);
+                        sort($dates);
+                        $ranges[(int) $employee->id] = [$dates[0], end($dates)];
                         $row->update(['status' => 'imported', 'result' => ucfirst($plan['summary'])]
                             + ($replaced === [] ? [] : ['match' => ($row->match ?? []) + ['replaced_marks' => $replaced]]));
                         $result[$plan['replaced'] > 0 ? 'updated' : 'created']++;
@@ -445,7 +456,108 @@ final class AttendanceSheetImports
         }
 
         $import->update(['status' => 'imported', 'imported_at' => now(), 'operation_id' => $operationId,
-            'create_count' => $result['created'], 'update_count' => $result['updated'], 'skip_count' => $result['skipped'], 'failure_count' => $result['failed']]);
+            'create_count' => $result['created'], 'update_count' => $result['updated'], 'skip_count' => $result['skipped'], 'failure_count' => $result['failed'],
+            'options' => array_merge($import->options ?? [], ['recalc' => ['how' => self::recalculate($ranges), 'at' => now()->toIso8601String(), 'employees' => count($ranges)]])]);
+
+        return $import->refresh();
+    }
+
+    /**
+     * Owner, 2026-12-16: the days an upload marked are worked out again, so the calendar, registers and payroll show
+     * them: by the queue worker when one is running, else by this web server right after the page answered. Production
+     * ran no worker: the marks were saved and the calendar kept showing the days as absent.
+     *
+     * @param  array<int, array{0: string, 1: string}>  $ranges  employee id => [first date, last date]
+     * @return 'queue'|'web' who works them out
+     */
+    public static function recalculate(array $ranges): string
+    {
+        $web = ! QueueHeartbeat::inline() && ! QueueHeartbeat::alive();
+        if ($web && $ranges !== []) {
+            // A month for every employee takes a while: the work after the answer must not be cut off by the time limit.
+            @set_time_limit(0);
+        }
+        foreach ($ranges as $employeeId => [$from, $to]) {
+            $web ? ProcessAttendanceRange::dispatchAfterResponse((int) $employeeId, $from, $to) : ProcessAttendanceRange::dispatch((int) $employeeId, $from, $to);
+        }
+
+        return $web ? 'web' : 'queue';
+    }
+
+    /** Owner, 2026-12-16: work an imported upload's days out again (a worker stopped part-way, or none ran). */
+    public function recalculateDays(EmployeeImport $import, User $user): int
+    {
+        $this->assert($import, ['imported']);
+        if (! self::allowed($user)) {
+            throw new RuntimeException('You may not work out attendance days.');
+        }
+        [$start, $end] = self::windowOf($import) ?? self::period($import->options['month'] ?? null);
+        $ranges = $import->rows()->where('status', 'imported')->whereNotNull('employee_id')->pluck('employee_id')->unique()
+            ->mapWithKeys(fn ($id) => [(int) $id => [$start->toDateString(), $end->toDateString()]])->all();
+        $import->update(['options' => array_merge($import->options ?? [], ['recalc' => ['how' => self::recalculate($ranges), 'at' => now()->toIso8601String(), 'employees' => count($ranges), 'by' => (int) $user->getKey()]])]);
+
+        return count($ranges);
+    }
+
+    /**
+     * Owner, 2026-12-16: an imported upload is not open to undo for ever. It closes when its uploader or approver closes
+     * it, or when `imports.undo_hours` (default 48; 0 = no undo) have passed since it was imported; days locked by payroll
+     * or a closed attendance month stay as they are either way. Why it cannot be undone now, or null when it can.
+     */
+    public static function undoRefusal(EmployeeImport $import, ?User $user): ?string
+    {
+        if ($import->type !== self::TYPE || $import->status !== 'imported') {
+            return 'Only an imported monthly attendance upload can be undone.';
+        }
+        if (! self::allowed($user)) {
+            return 'You may not undo monthly attendance uploads.';
+        }
+        if (($closed = self::closedLine($import)) !== null) {
+            return $closed.': it can no longer be undone.';
+        }
+
+        return null;
+    }
+
+    /** Why the upload is closed to undo ("Closed by Asha on 17 Dec, 10:00", "Undo closed on 18 Dec, 17:13"), or null. */
+    public static function closedLine(EmployeeImport $import): ?string
+    {
+        if (($closed = $import->options['closed'] ?? null) !== null) {
+            $by = User::query()->whereKey($closed['by'] ?? 0)->value('name');
+
+            return 'Closed'.($by ? ' by '.$by : '').' on '.Carbon::parse($closed['at'])->setTimezone(CheckProgress::zone())->format('j M, H:i');
+        }
+        $hours = (int) app(SettingsRepository::class)->get('imports.undo_hours', 48);
+        if ($hours <= 0) {
+            return 'Undo is turned off';
+        }
+        $until = self::undoUntil($import);
+        if ($until !== null && now()->gte($until)) {
+            return 'Undo closed on '.$until->copy()->setTimezone(CheckProgress::zone())->format('j M, H:i');
+        }
+
+        return null;
+    }
+
+    /** When undo closes on its own: `imports.undo_hours` after the upload was imported. */
+    public static function undoUntil(EmployeeImport $import): ?Carbon
+    {
+        $hours = (int) app(SettingsRepository::class)->get('imports.undo_hours', 48);
+
+        return $import->imported_at === null || $hours <= 0 ? null : $import->imported_at->copy()->addHours($hours);
+    }
+
+    /** Owner, 2026-12-16: the uploader, its approver or anyone allowed closes an imported upload: no undo after this. */
+    public function close(EmployeeImport $import, User $user, ?string $reason = null): EmployeeImport
+    {
+        $this->assert($import, ['imported']);
+        if (! self::allowed($user) && ! in_array((int) $user->getKey(), [(int) $import->uploaded_by, (int) $import->approved_by], true)) {
+            throw new RuntimeException('You may not close this upload.');
+        }
+        if (($closed = self::closedLine($import)) !== null) {
+            throw new RuntimeException($closed.'.');
+        }
+        $import->withAuditReason($reason ?: 'Closed: no undo after this')->update(['options' => array_merge($import->options ?? [], ['closed' => ['by' => (int) $user->getKey(), 'at' => now()->toIso8601String()]])]);
 
         return $import->refresh();
     }
@@ -525,6 +637,8 @@ final class AttendanceSheetImports
             $employee = $id ? Employee::query()->withoutGlobalScope(AccessScope::class)->with('person')->find($id) : null;
             if ($employee === null) {
                 $errors[] = "Employee code '{$r['employee_code']}' does not exist.";
+            } elseif (filled($r['employee_name'] ?? null) && ! self::sameName((string) $r['employee_name'], $employee)) {
+                $errors[] = "Employee name '{$r['employee_name']}' is not {$employee->employee_code} (".$employee->person?->full_name.'): check the code.';
             }
         }
 
@@ -696,7 +810,6 @@ final class AttendanceSheetImports
                 ->mapWithKeys(fn (AttendanceMark $m) => [$m->date->toDateString() => $m->only(self::MARK_FIELDS)])->all();
             AttendanceMark::query()->upsert($rows, ['tenant_id', 'employee_id', 'date'], self::MARK_FIELDS);
         });
-        ProcessAttendanceRange::dispatch($employee->id, $dates[0], end($dates));
 
         return $replaced;
     }
@@ -712,8 +825,8 @@ final class AttendanceSheetImports
     public function undo(EmployeeImport $import, User $user, string $reason): array
     {
         $this->assert($import, ['imported']);
-        if (! self::allowed($user)) {
-            throw new RuntimeException('You may not undo monthly attendance uploads.');
+        if (($why = self::undoRefusal($import, $user)) !== null) {
+            throw new RuntimeException($why);
         }
         if (trim($reason) === '') {
             throw new RuntimeException('Give a reason.');
@@ -721,15 +834,16 @@ final class AttendanceSheetImports
         [$start, $end] = self::windowOf($import) ?? self::period($import->options['month'] ?? null);
         $label = 'Undo monthly attendance upload #'.$import->getKey().' for '.self::monthName($import->options['month'], $start, $end)." ({$import->original_name})";
         $tally = ['removed' => 0, 'restored' => 0, 'kept' => 0];
+        $ranges = [];
 
-        $operationId = $this->audit->operation('attendance', $label, function () use ($import, $start, $end, &$tally) {
+        $operationId = $this->audit->operation('attendance', $label, function () use ($import, $start, $end, &$tally, &$ranges) {
             $replaced = $import->rows()->where('status', 'imported')->get(['employee_id', 'match'])
                 ->mapWithKeys(fn (EmployeeImportRow $row) => [(int) $row->employee_id => (array) ($row->match['replaced_marks'] ?? [])])->all();
             $live = array_flip(EmployeeImport::query()->where('type', self::TYPE)->where('status', 'imported')
                 ->whereKey(collect($replaced)->flatten(1)->pluck('employee_import_id')->filter()->unique()->all())->pluck('id')->all());
 
             AttendanceMark::query()->withoutGlobalScope(AccessScope::class)->where('employee_import_id', $import->getKey())->get()->groupBy('employee_id')
-                ->each(function ($marks, $employeeId) use ($start, $end, $replaced, $live, &$tally) {
+                ->each(function ($marks, $employeeId) use ($start, $end, $replaced, $live, &$tally, &$ranges) {
                     $locked = AttendanceRecord::query()->withoutGlobalScope(AccessScope::class)->where('employee_id', $employeeId)->where('is_locked', true)
                         ->whereDate('date', '>=', $start->toDateString())->whereDate('date', '<=', $end->toDateString())->get()
                         ->mapWithKeys(fn (AttendanceRecord $r) => [$r->date->toDateString() => true])->all()
@@ -758,15 +872,20 @@ final class AttendanceSheetImports
                     }
                     if ($dates !== []) {
                         sort($dates);
-                        ProcessAttendanceRange::dispatch((int) $employeeId, $dates[0], end($dates));
+                        $ranges[(int) $employeeId] = [$dates[0], end($dates)];
                     }
                 });
 
             return ['succeeded' => $tally['removed'] + $tally['restored'], 'failed' => 0];
         }, reason: $reason, entityType: AttendanceMark::class);
 
+        self::recalculate($ranges);
         $import->withAuditReason($reason)->update(['status' => 'undone', 'options' => ($import->options ?? [])
             + ['undo' => $tally + ['by' => (int) $user->getKey(), 'at' => now()->toIso8601String(), 'reason' => $reason, 'operation_id' => $operationId]]]);
+        // The person who approved it hears that it was taken back, and why.
+        if ($import->approved_by !== null && (int) $import->approved_by !== (int) $user->getKey()) {
+            ImportEvent::dispatch('import.undone', $import, ['type_label' => 'Monthly attendance upload', 'file' => $import->original_name, 'by' => $user->name, 'note' => $reason], [(int) $import->approved_by]);
+        }
 
         return $tally;
     }
@@ -779,6 +898,28 @@ final class AttendanceSheetImports
             ($undo['restored'] ?? 0) > 0 ? $undo['restored'].' back to the earlier upload' : null,
             ($undo['kept'] ?? 0) > 0 ? $undo['kept'].' locked by payroll, kept' : null,
         ]));
+    }
+
+    /**
+     * Whether a name in the file is the employee's: every word of the shorter of the two is in the other, ignoring case,
+     * accents, dots and extra spaces ("Tajassus Asfia" matches "tajassus  asfia"; an initial does not match a name).
+     */
+    private static function sameName(string $given, Employee $employee): bool
+    {
+        $words = fn (?string $name) => array_values(array_filter(preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower(Str::ascii((string) $name))) ?: []));
+        $given = $words($given);
+        foreach ([$employee->person?->full_name, $employee->person?->display_name] as $name) {
+            $theirs = $words($name);
+            if ($given === [] || $theirs === []) {
+                continue;
+            }
+            [$shorter, $longer] = count($given) <= count($theirs) ? [$given, $theirs] : [$theirs, $given];
+            if (array_diff($shorter, $longer) === []) {
+                return true;
+            }
+        }
+
+        return $given === [];
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Workflows;
 
 use App\Domain\Organisation\Enums\ActiveStatus;
 use App\Domain\Workflow\Models\Workflow;
+use App\Domain\Workflow\Support\StartConditions;
 use App\Filament\RelationManagers\AuditHistoryRelationManager;
 use App\Filament\Resources\Workflows\Pages\CreateWorkflow;
 use App\Filament\Resources\Workflows\Pages\EditWorkflow;
@@ -13,12 +14,14 @@ use App\Filament\Resources\Workflows\RelationManagers\VersionsRelationManager;
 use App\Filament\Support\AuditReasonField;
 use App\Filament\Support\RuleConditionsSchema;
 use BackedEnum;
+use Closure;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -49,7 +52,7 @@ class WorkflowResource extends Resource
                     TextInput::make('name')->required()->maxLength(255)->live(onBlur: true)
                         ->afterStateUpdated(fn ($state, callable $set, string $operation) => $operation === 'create' ? $set('key', Str::slug($state, '_')) : null),
                     TextInput::make('key')->required()->maxLength(64)->regex('/^[a-z][a-z0-9_]*$/')->disabled(fn (string $operation) => $operation === 'edit')->dehydrated(),
-                    Select::make('trigger_event')->options(config('humiq.workflows.trigger_events'))->default('manual')->required()
+                    Select::make('trigger_event')->options(config('humiq.workflows.trigger_events'))->default('manual')->required()->live()
                         ->helperText('Starts automatically on this event, "manual" from a record.'),
                     Select::make('subject_type')->label('Runs on')->options(config('humiq.workflows.subject_types'))->placeholder('Any'),
                     Textarea::make('description')->rows(2)->columnSpanFull(),
@@ -60,7 +63,14 @@ class WorkflowResource extends Resource
                 ]),
             Section::make('Start only when')
                 ->collapsed()
-                ->schema([RuleConditionsSchema::repeater()->label('Start conditions')->minItems(0)->defaultItems(0)->statePath('start_conditions')]),
+                ->schema([RuleConditionsSchema::repeater(fn (Get $get) => StartConditions::fieldSet($get('../../trigger_event')))->label('Start conditions')->minItems(0)->defaultItems(0)->statePath('start_conditions')
+                    // Owner, 2026-12-16: conditions that never hold (Company on a data upload; Company is A and is B) are
+                    // refused here, not found later as an upload no workflow takes.
+                    ->rules([fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
+                        foreach (StartConditions::problems(array_values((array) $value), $get('trigger_event')) as $problem) {
+                            $fail($problem);
+                        }
+                    }])]),
             AuditReasonField::make()->visibleOn('edit'),
         ]);
     }

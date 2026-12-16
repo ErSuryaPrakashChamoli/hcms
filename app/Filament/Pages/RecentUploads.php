@@ -258,6 +258,8 @@ class RecentUploads extends Page implements HasTable
                 ImportActions::approveUpload(approverOnly: true),
                 ImportActions::rejectUpload(),
                 ImportActions::undoUpload(),
+                ImportActions::closeUpload(),
+                ImportActions::recalculateDays(),
                 ImportActions::downloadOriginal(),
                 ImportActions::downloadResults(),
             ])

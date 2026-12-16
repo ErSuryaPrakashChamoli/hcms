@@ -169,6 +169,19 @@ trap - ERR
 step "Back online"
 php artisan up
 
+step "Background worker: queued work runs"
+# Owner, 2026-12-16: production ran no queue worker, so queued work waited for ever (attendance days an upload marked
+# kept showing absent until the web-server fallback). Reported, never fails the deploy.
+if pgrep -f "artisan (queue:work|horizon)" > /dev/null 2>&1; then
+  echo "OK: a queue worker is running ($(pgrep -fc "artisan (queue:work|horizon)") process(es)); queue:restart above has it load this release."
+else
+  echo >&2
+  echo "WARNING: no queue worker is running. Mail, notifications, attendance recalculation and master uploads wait for one." >&2
+  echo "Run one under systemd or supervisor (docs/operations/production-configuration.md §3d), e.g.:" >&2
+  echo "  sudo systemctl enable --now humiq-queue" >&2
+  echo "Until then, run what is waiting: php artisan queue:work --stop-when-empty" >&2
+fi
+
 step "Live check: the website serves this release"
 # Reported, never fails the deploy: the website answers /up with the fingerprint of the release its PHP has loaded.
 APP_URL=$(grep -E '^APP_URL=' .env | tail -n 1 | cut -d= -f2- | tr -d "\"'" || true)

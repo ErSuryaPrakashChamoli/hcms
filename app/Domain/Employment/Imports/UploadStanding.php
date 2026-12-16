@@ -12,6 +12,7 @@ use App\Domain\Workflow\Enums\InstanceStatus;
 use App\Domain\Workflow\Enums\TaskStatus;
 use App\Domain\Workflow\Models\WorkflowInstance;
 use App\Domain\Workflow\Models\WorkflowTask;
+use App\Support\Observability\QueueHeartbeat;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -35,12 +36,30 @@ final class UploadStanding
             'validated' => self::checked($import, $viewer, $uploader),
             'approved' => 'Approved by '.self::person($import->approved_by, $viewer).self::at($import->approved_at).' · Next: run it',
             'importing' => 'Running',
-            'imported' => CycleProgress::importLine($import) ?? 'Imported'.self::at($import->imported_at).': '.self::counts($import),
+            'imported' => CycleProgress::importLine($import) ?? 'Imported'.self::at($import->imported_at).': '.self::counts($import).self::afterImport($import),
             'failed' => 'Failed'.($import->error ? ': '.Str::limit((string) $import->error, 80) : '').' · Next: upload a corrected file',
             'discarded' => self::discarded($import, $viewer),
             'undone' => self::undone($import, $viewer),
             default => null,
         };
+    }
+
+    /**
+     * Owner, 2026-12-16: after a monthly attendance upload is imported: whether its days still wait for a background
+     * worker that is not running, and until when it can be undone (or that it is closed).
+     */
+    private static function afterImport(EmployeeImport $import): string
+    {
+        if ($import->type !== AttendanceSheetImports::TYPE) {
+            return '';
+        }
+        $waiting = ($import->options['recalc']['how'] ?? null) !== 'web' && ! QueueHeartbeat::inline() && ! QueueHeartbeat::alive()
+            && $import->imported_at?->gt(now()->subDays(7));
+        $until = AttendanceSheetImports::undoUntil($import);
+        $undo = AttendanceSheetImports::closedLine($import)
+            ?? ($until !== null ? 'undo open until '.$until->copy()->setTimezone(CheckProgress::zone())->format('j M, H:i') : null);
+
+        return ($waiting ? ' · days not worked out yet (no background worker) · Next: Work out days again' : '').($undo !== null ? ' · '.$undo : '');
     }
 
     /** A checked upload: whom its approval waits for under the approval rule, or why it waits for nobody. */
@@ -64,6 +83,11 @@ final class UploadStanding
                 return 'Waiting for '.self::checkers($import, $viewer).' to approve (Inbox) · no published workflow';
             }
             $send = ' · Next: '.$uploader.' '.($uploader === 'you' ? 'send' : 'sends').' it for approval';
+            if (($problems = ImportGovernance::workflowProblems($import)) !== []) {
+                $name = (string) array_key_first($problems);
+
+                return 'Workflow "'.$name.'" cannot take it: '.rtrim($problems[$name][0], '.').' · Next: an admin fixes the workflow, then '.$uploader.' '.($uploader === 'you' ? 'send' : 'sends').' it for approval';
+            }
             $last = ImportGovernance::latestWorkflow($import);
             if ($last !== null && in_array($last->status, [InstanceStatus::Cancelled, InstanceStatus::Failed], true)) {
                 return 'Workflow run '.mb_strtolower($last->status->getLabel()).$send;

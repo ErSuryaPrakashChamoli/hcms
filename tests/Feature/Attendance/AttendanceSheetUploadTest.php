@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Attendance\Imports\AttendanceSheetImports;
+use App\Domain\Attendance\Jobs\ProcessAttendanceRange;
 use App\Domain\Attendance\Models\AttendanceMark;
 use App\Domain\Attendance\Models\AttendanceRecord;
 use App\Domain\Attendance\Services\AttendanceOutput;
@@ -24,7 +25,10 @@ use App\Filament\Pages\RecentUploads;
 use App\Filament\Resources\AttendanceSheetImports\AttendanceSheetImportResource;
 use App\Filament\Resources\AttendanceSheetImports\Pages\ListAttendanceSheetImports;
 use App\Filament\Resources\AttendanceSheetImports\Pages\ViewAttendanceSheetImport;
+use App\Support\Observability\QueueHeartbeat;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
@@ -85,8 +89,8 @@ it('marks the month from the sheet, recalculates the marked days and feeds absen
         ."EMP3,Neel Test,X,CL,,Sick leave,,,P\n" // not a code; leave is applied for on the portal; day 25 is still to come
         ."EMP1,Asha again,P,,,,,,\n";
     $import = $this->imports->inspect(stageSheetCsv($csv));
-    expect($import->mapping)->toMatchArray(['Employee code' => 'employee_code', '1 Thu' => 'day.1', '2 Fri' => 'day.2', '25 Sun' => 'day.25'])
-        ->and($import->mapping)->not->toHaveKey('Employee name');
+    // Owner, 2026-12-16: the template's name column is read (checked against the code), no longer "not recognised".
+    expect($import->mapping)->toMatchArray(['Employee code' => 'employee_code', 'Employee name' => 'employee_name', '1 Thu' => 'day.1', '2 Fri' => 'day.2', '25 Sun' => 'day.25']);
 
     $import = $this->imports->validate($this->imports->map($import, $import->mapping));
     $rows = $import->rows()->get()->keyBy('row_number');
@@ -276,6 +280,47 @@ it('undoes a run upload: its days are worked out again, an earlier upload\'s day
         ->callAction('undoUpload', ['audit_reason' => 'Start over'])->assertHasNoActionErrors()->assertNotified('Upload undone: 1 day(s) cleared');
     expect($fourth->refresh()->status)->toBe('undone')->and($mark($this->asha, '2026-10-02'))->toBeNull();
     Livewire::test(ViewAttendanceSheetImport::class, ['record' => $fourth->id])->assertActionHidden('undoUpload')->assertActionHidden('discard');
+});
+
+it('works the days out with no worker running, reads the name column, and closes undo after its hours or when closed', function () {
+    // Production, 2026-12-16: the template's name column was "not recognised"; it is read and checked against the code.
+    expect($this->imports->suggestMapping(['Employee code', 'Employee name', '1 Thu']))->toBe(['Employee code' => 'employee_code', 'Employee name' => 'employee_name', '1 Thu' => 'day.1']);
+    $named = $this->imports->inspect(stageSheetCsv("Employee code,Employee name,1\nEMP1,Neel Test,P\nEMP3,neel  TEST,P\n"));
+    $named = $this->imports->validate($this->imports->map($named, $named->mapping));
+    expect($named->error_count)->toBe(1)->and($named->rows()->orderBy('row_number')->first()->errors)->toBe(["Employee name 'Neel Test' is not EMP1 (Asha Test): check the code."]);
+    $this->imports->discard($named);
+
+    // Production ran no queue worker: the marks were saved and the calendar kept the days absent. With no worker the
+    // web server works them out after answering; with one, the worker does.
+    config(['queue.default' => 'database']);
+    Bus::fake([ProcessAttendanceRange::class]);
+    $import = runSheet("Employee code,Employee name,1,2\nEMP1,Asha Test,P,A\n");
+    expect($import->options['recalc'])->toMatchArray(['how' => 'web', 'employees' => 1]);
+    Bus::assertDispatchedAfterResponse(ProcessAttendanceRange::class, fn (ProcessAttendanceRange $job) => $job->employeeId === $this->asha->id && $job->from === '2026-10-01' && $job->to === '2026-10-02');
+    Cache::put(QueueHeartbeat::KEY, now()->getTimestamp(), 3600);
+    expect($this->imports->recalculateDays($import, $this->hr))->toBe(1)->and($import->refresh()->options['recalc']['how'])->toBe('queue');
+    Bus::assertDispatched(ProcessAttendanceRange::class, fn (ProcessAttendanceRange $job) => $job->from === '2026-10-01' && $job->to === '2026-10-31');
+    Cache::forget(QueueHeartbeat::KEY);
+    expect(UploadStanding::line($import, $this->hr))->toContain('days not worked out yet (no background worker) · Next: Work out days again · undo open until 22 Oct, ');
+    Livewire::test(ViewAttendanceSheetImport::class, ['record' => $import->id])->assertActionVisible('recalculateDays')
+        ->callAction('recalculateDays')->assertNotified('Working out the days of 1 employee(s)');
+    expect(UploadStanding::line($import->refresh(), $this->hr))->not->toContain('not worked out');
+
+    // Undo stays open for imports.undo_hours (48) after the import, then closes on its own.
+    $this->travel(49)->hours();
+    expect(AttendanceSheetImports::undoRefusal($import, $this->hr))->toStartWith('Undo closed on 22 Oct, ')
+        ->and(fn () => $this->imports->undo($import, $this->hr, 'Late'))->toThrow(RuntimeException::class, 'it can no longer be undone');
+    Livewire::test(ViewAttendanceSheetImport::class, ['record' => $import->id])->assertActionHidden('undoUpload')->assertActionHidden('closeUpload');
+    app(SettingsRepository::class)->set('imports.undo_hours', 0, 'No undo');
+    expect(AttendanceSheetImports::undoRefusal($import, $this->hr))->toBe('Undo is turned off: it can no longer be undone.');
+    app(SettingsRepository::class)->set('imports.undo_hours', 72, 'Three days');
+
+    // Closed sooner by its uploader: no undo after that, and the line says who closed it.
+    Livewire::test(ViewAttendanceSheetImport::class, ['record' => $import->id])->assertActionVisible('closeUpload')
+        ->callAction('closeUpload')->assertNotified('Upload closed');
+    expect(AttendanceSheetImports::undoRefusal($import->refresh(), $this->hr))->toStartWith('Closed by '.$this->hr->name.' on ')
+        ->and(UploadStanding::line($import, $this->hr))->toContain(' · Closed by '.$this->hr->name.' on ')
+        ->and(fn () => $this->imports->close($import, $this->hr))->toThrow(RuntimeException::class, 'Closed by');
 });
 
 it('takes a month through approval: the approver cannot upload it, approving marks the days, a repeat says what to do', function () {

@@ -4,6 +4,7 @@ use App\Domain\Attendance\Imports\GeoLocationImports;
 use App\Domain\Attendance\Models\GeoFence;
 use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Models\AuditEvent;
+use App\Domain\Configuration\Enums\VersionStatus;
 use App\Domain\Configuration\Services\SetupCatalogue;
 use App\Domain\Employment\Actions\HireEmployeeAction;
 use App\Domain\Employment\Enums\ImportMode;
@@ -22,13 +23,21 @@ use App\Domain\Notifications\Models\NotificationDelivery;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Platform\Services\SettingsRepository;
 use App\Domain\Workflow\Enums\InstanceStatus;
+use App\Domain\Workflow\Exceptions\WorkflowException;
+use App\Domain\Workflow\Models\Workflow;
 use App\Domain\Workflow\Models\WorkflowInstance;
+use App\Domain\Workflow\Services\WorkflowDefinition;
 use App\Domain\Workflow\Services\WorkflowEngine;
+use App\Domain\Workflow\Services\Workflows;
+use App\Domain\Workflow\Support\StartConditions;
 use App\Filament\Pages\DataImport;
 use App\Filament\Pages\RecentUploads;
 use App\Filament\Resources\BankAccountImports\BankAccountImportResource;
 use App\Filament\Resources\BankAccountImports\Pages\ViewBankAccountImport;
 use App\Filament\Resources\TimeOfficeImports\Pages\ViewTimeOfficeImport;
+use App\Filament\Resources\Workflows\Pages\EditWorkflow;
+use App\Filament\Resources\Workflows\RelationManagers\VersionsRelationManager;
+use App\Filament\Support\RuleConditionsSchema;
 use App\Http\Middleware\ReleaseFingerprint;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -227,6 +236,88 @@ it('sends an upload checked before its workflow was published to that workflow, 
     app(WorkflowEngine::class)->cancel(ImportGovernance::openWorkflow($later->refresh()), 'Approver away');
     expect(ImportGovernance::maySendForApproval($later->refresh(), $this->maker))->toBeTrue()
         ->and(ImportGovernance::sendForApproval($later, $this->maker)->status)->toBeIn(InstanceStatus::inFlight());
+});
+
+it('explains an upload workflow drawn the wrong way (Start → End, End → HR Approval), starts no run, and publishes none', function () {
+    igovSet(['imports.approval_mode' => 'workflow', 'imports.approval_types' => [GeoLocationImports::TYPE]]);
+    // The production v2 of 2026-12-15: the approval step hangs after End, so a run ended at once and nobody approved.
+    $broken = ['nodes' => [
+        ['id' => 'start', 'type' => 'start', 'name' => 'Start', 'config' => []],
+        ['id' => 'end', 'type' => 'end', 'name' => 'End', 'config' => []],
+        ['id' => 'hr_approval', 'type' => 'approval', 'name' => 'HR Approval', 'config' => ['mode' => 'single', 'approver' => ['type' => 'user', 'user_id' => $this->checker->id]]],
+    ], 'edges' => [['from' => 'start', 'to' => 'end'], ['from' => 'end', 'to' => 'hr_approval'], ['from' => 'hr_approval', 'to' => 'end']]];
+    $errors = app(WorkflowDefinition::class)->validate($broken, 'import.validated');
+    expect($errors[0])->toBe('Start must lead to HR Approval (Start → HR Approval → End), or nobody approves.')
+        ->and($errors)->toContain('"End" is an End: nothing can come after it (remove End → HR Approval).')
+        ->and($errors)->toContain('"HR Approval" is never reached from Start: draw an edge into it from the step before.')
+        ->and(app(WorkflowDefinition::class)->validate(Workflows::skeleton()))->toBe([])
+        ->and(app(WorkflowDefinition::class)->validate(Workflows::skeleton(), 'import.validated'))->toBe(['Add an approval step between Start and End, or nobody approves.']);
+
+    // Publishing such a flow is refused; one published before this check (as on production) is explained, not run.
+    $workflow = Workflow::create(['name' => 'Data Upload Approval', 'key' => 'data_upload_approval', 'trigger_event' => 'import.validated', 'subject_type' => EmployeeImport::class]);
+    app(Workflows::class)->draft($workflow, $broken);
+    expect(fn () => app(Workflows::class)->publish($workflow))->toThrow(WorkflowException::class, 'Start must lead to HR Approval');
+    $workflow->draft()->first()->update(['status' => VersionStatus::Published, 'published_at' => now()]);
+    Livewire::actingAs(tenantUser($this->tenant, ['workflow.view', 'workflow.update', 'workflow.publish']))
+        ->test(VersionsRelationManager::class, ['ownerRecord' => $workflow, 'pageClass' => EditWorkflow::class])->assertOk()
+        ->callTableAction('validate', $workflow->published()->first())->assertNotified('Problems found');
+
+    $this->actingAs($this->maker);
+    $import = igovGeo();
+    expect(WorkflowInstance::query()->count())->toBe(0)
+        ->and(ImportGovernance::waitingFor($import, $this->maker))->toBe('Workflow "Data Upload Approval" cannot take it: Start must lead to HR Approval (Start → HR Approval → End), or nobody approves · Next: an admin fixes the workflow, then you send it for approval')
+        ->and(fn () => ImportGovernance::sendForApproval($import, $this->maker))->toThrow(RuntimeException::class, 'Workflow "Data Upload Approval" cannot approve it: Start must lead to HR Approval');
+    Livewire::actingAs($this->maker)->test(RecentUploads::class)
+        ->callAction(TestAction::make('sendForApproval')->table($import))->assertNotified('Not allowed');
+    expect(WorkflowInstance::query()->count())->toBe(0);
+
+    // Fixed in a new draft (Start → HR Approval → End) and published: the upload goes to HR Approval.
+    app(Workflows::class)->draft($workflow, ['nodes' => $broken['nodes'], 'edges' => [['from' => 'start', 'to' => 'hr_approval'], ['from' => 'hr_approval', 'to' => 'end']]]);
+    app(Workflows::class)->publish($workflow);
+    expect(ImportGovernance::waitingFor($import->refresh(), $this->maker))->toBe('Not sent for approval · Next: you send it for approval');
+    $run = ImportGovernance::sendForApproval($import, $this->maker);
+    expect($run->status)->toBeIn(InstanceStatus::inFlight())->and($run->tasks()->first()->assignee_id)->toBe($this->checker->id);
+});
+
+it('refuses "Start only when" conditions an upload never meets (Company is A, Company is B), says so, and tests uploads by Upload type', function () {
+    igovSet(['imports.approval_mode' => 'workflow', 'imports.approval_types' => [GeoLocationImports::TYPE]]);
+    [$a, $b] = [Company::factory()->create(['name' => 'MarkEdge Technologies']), Company::factory()->create(['name' => 'FynnEdge Advisory'])];
+    // Production, 2026-12-16: both conditions must hold, an upload has no company, so the workflow never started.
+    $conditions = [['field' => 'company_id', 'operator' => 'equals', 'value' => (string) $a->id], ['field' => 'company_id', 'operator' => 'equals', 'value' => (string) $b->id]];
+    expect(StartConditions::problems($conditions, 'import.validated'))->toBe([
+        'A data upload has no company, so "Company is …" never holds: remove it from Start only when (an upload is tested by Upload type).',
+        'Company cannot be two values at once: use one condition, "Company is any of".',
+    ])->and(StartConditions::problems($conditions, 'leave.requested'))->toBe(['Company cannot be two values at once: use one condition, "Company is any of".'])
+        ->and(StartConditions::problems([['field' => 'company_id', 'operator' => 'in', 'value' => [$a->id, $b->id]]], 'leave.requested'))->toBe([])
+        ->and(StartConditions::problems([['field' => 'type', 'operator' => 'equals', 'value' => GeoLocationImports::TYPE]], 'import.validated'))->toBe([]);
+
+    [$nodes, $edges] = linear([['id' => 'hr_approval', 'type' => 'approval', 'name' => 'HR Approval', 'config' => ['mode' => 'single', 'approver' => ['type' => 'user', 'user_id' => $this->checker->id]]]]);
+    $workflow = publishWorkflow($nodes, $edges, ['name' => 'Data Upload Approval', 'trigger_event' => 'import.validated', 'subject_type' => EmployeeImport::class]);
+    $admin = tenantUser($this->tenant, ['workflow.view', 'workflow.update', 'workflow.publish']);
+    Livewire::actingAs($admin)->test(EditWorkflow::class, ['record' => $workflow->getRouteKey()])
+        ->fillForm(['start_conditions' => $conditions])->call('save')->assertHasFormErrors(['start_conditions']);
+    expect($workflow->refresh()->start_conditions ?? [])->toBe([]);
+
+    // Saved before this check (as on production): the upload says why, starts no run, and Send names the reason.
+    $workflow->update(['start_conditions' => $conditions]);
+    $this->actingAs($this->maker);
+    $import = igovGeo();
+    expect(WorkflowInstance::query()->count())->toBe(0)
+        ->and(ImportGovernance::waitingFor($import, $this->maker))->toBe('Workflow "Data Upload Approval" cannot take it: A data upload has no company, so "Company is …" never holds: remove it from Start only when (an upload is tested by Upload type) · Next: an admin fixes the workflow, then you send it for approval')
+        ->and(fn () => ImportGovernance::sendForApproval($import, $this->maker))->toThrow(RuntimeException::class, 'Workflow "Data Upload Approval" cannot approve it: A data upload has no company');
+    app(Workflows::class)->draft($workflow);
+    expect(fn () => app(Workflows::class)->publish($workflow))->toThrow(WorkflowException::class, 'A data upload has no company');
+
+    // An upload is tested by its own details (Upload type, rows): another type leaves it out, its own type takes it.
+    expect(StartConditions::fieldSet('import.validated'))->toBe('upload')->and(StartConditions::fieldSet('leave.requested'))->toBe('employee')
+        ->and(RuleConditionsSchema::optionsFor('type'))->toHaveKey(GeoLocationImports::TYPE);
+    $workflow->update(['start_conditions' => [['field' => 'type', 'operator' => 'equals', 'value' => 'bank_accounts']]]);
+    expect(fn () => ImportGovernance::sendForApproval($import, $this->maker))->toThrow(RuntimeException::class, 'its Start only when conditions leave this upload out');
+    $workflow->update(['start_conditions' => [['field' => 'type', 'operator' => 'equals', 'value' => GeoLocationImports::TYPE]]]);
+    expect(StartConditions::problems($workflow->start_conditions, 'import.validated'))->toBe([])
+        ->and(RuleConditionsSchema::describe($workflow->start_conditions))->toBe('Upload type is '.ImportTypes::label(GeoLocationImports::TYPE));
+    expect(ImportGovernance::waitingFor($import, $this->maker))->toBe('Not sent for approval · Next: you send it for approval')
+        ->and(ImportGovernance::sendForApproval($import, $this->maker)->tasks()->first()->assignee_id)->toBe($this->checker->id);
 });
 
 it('says where each upload stands and with whom: you, the checker by name, who approved, rejected or discarded it', function () {

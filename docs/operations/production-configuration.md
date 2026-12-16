@@ -52,6 +52,38 @@ operator works through before a HumIQ environment serves real employees.
 | Workers | supervised `queue:work --timeout=3700` (or Horizon), restarted on deploy | heartbeat / failed jobs via `/health/ready` |
 | Scheduler | cron `* * * * * php artisan schedule:run` on one node | heartbeat age |
 
+### 3d. Queue worker (owner, 2026-12-16)
+
+Production must run a queue worker at all times. Without one, mail, notifications, master uploads and the recalculation
+of attendance days wait in the `jobs` table. On 2026-12-16 a monthly attendance upload was imported, but the calendar
+kept showing the days as absent. The web server now works out an upload's days itself when no worker has reported in
+the last three minutes (`QueueHeartbeat`). Everything else still needs the worker. `deploy.sh` warns when none is
+running.
+
+A systemd unit, `/etc/systemd/system/humiq-queue.service`. Set `User` to the account PHP-FPM runs as (www-data,
+apache or nginx) and the paths to this server's:
+
+```ini
+[Unit]
+Description=HumIQ queue worker
+After=network.target mariadb.service mysql.service
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/hcms
+ExecStart=/usr/bin/php artisan queue:work --sleep=3 --tries=3 --timeout=3700 --max-time=3600
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Then `sudo systemctl daemon-reload && sudo systemctl enable --now humiq-queue`. `--max-time` restarts the worker every
+hour, and `Restart=always` brings it back. `php artisan queue:restart` in deploy.sh makes it load each release.
+To run waiting jobs once by hand: `php artisan queue:work --stop-when-empty`.
+
 ### 3c. Employment data requirements (R2, remediation I.13)
 
 | Setting | Default | Notes |

@@ -9,9 +9,12 @@ use App\Domain\Identity\Models\Role;
 use App\Domain\Identity\Models\User;
 use App\Domain\Platform\Services\SettingsRepository;
 use App\Domain\Workflow\Enums\InstanceStatus;
+use App\Domain\Workflow\Listeners\WorkflowTrigger;
 use App\Domain\Workflow\Models\Workflow;
 use App\Domain\Workflow\Models\WorkflowInstance;
+use App\Domain\Workflow\Services\WorkflowDefinition;
 use App\Domain\Workflow\Services\WorkflowEngine;
+use App\Domain\Workflow\Support\StartConditions;
 use Illuminate\Database\Eloquent\Builder;
 use RuntimeException;
 
@@ -276,6 +279,38 @@ final class ImportGovernance
         return self::listening()->exists();
     }
 
+    /**
+     * Owner, 2026-12-16: why no published upload workflow can take an upload, by workflow name, or empty when one can
+     * or none listens: "Start only when" conditions that never hold for an upload (StartConditions: Company is …), a
+     * flow that skips its approval step (WorkflowDefinition::validate: Start → End, End → HR Approval), and, given the
+     * upload, conditions or companies that leave it out (WorkflowTrigger::leavesOut, as starting it decides).
+     *
+     * @return array<string, list<string>>
+     */
+    public static function workflowProblems(?EmployeeImport $import = null): array
+    {
+        $problems = [];
+        foreach (self::listening()->with('published')->orderBy('id')->get() as $workflow) {
+            $errors = [
+                ...StartConditions::problems((array) ($workflow->start_conditions ?? []), 'import.validated'),
+                ...app(WorkflowDefinition::class)->validate($workflow->published?->definition ?? [], 'import.validated'),
+            ];
+            if ($errors === [] && $import !== null) {
+                $errors = match (app(WorkflowTrigger::class)->leavesOut($workflow, $import, self::eventContext($import))) {
+                    'start_conditions' => ['its Start only when conditions leave this upload out.'],
+                    'applies_to' => ['its Applies to leaves this upload out.'],
+                    default => [],
+                };
+            }
+            if ($errors === []) {
+                return [];
+            }
+            $problems[$workflow->name] = $errors;
+        }
+
+        return $problems;
+    }
+
     /** @return Builder<Workflow> the active, published workflows that start on "Data upload validated" */
     private static function listening(): Builder
     {
@@ -366,9 +401,22 @@ final class ImportGovernance
         if (! self::maySendForApproval($import, $user)) {
             throw new RuntimeException(self::openWorkflow($import) !== null ? 'This upload is already with its workflow.' : 'This upload cannot be sent for approval.');
         }
+        if (($problems = self::workflowProblems($import)) !== []) {
+            $name = (string) array_key_first($problems);
+            throw new RuntimeException('Workflow "'.$name.'" cannot approve it: '.$problems[$name][0].' Fix the workflow, then send again.');
+        }
+        $before = (int) self::latestWorkflow($import)?->getKey();
         ImportEvent::dispatch('import.validated', $import, self::eventContext($import) + ['sent_by' => (int) $user->getKey()], self::checkerIds($import), true);
-
-        return self::openWorkflow($import) ?? throw new RuntimeException('No published workflow starts on "Data upload validated" for this upload.');
+        if (($run = self::openWorkflow($import)) !== null) {
+            return $run;
+        }
+        // Owner, 2026-12-16: say why nobody has it, never "no published workflow" when one is published.
+        $last = self::latestWorkflow($import);
+        throw new RuntimeException(match (true) {
+            $last === null || (int) $last->getKey() === $before => 'No published workflow took this upload: its start conditions or companies leave it out.',
+            $last->status === InstanceStatus::Failed => 'The workflow run failed: '.$last->error,
+            default => 'Workflow "'.Workflow::query()->whereKey($last->workflow_id)->value('name').'" ended without asking anyone to approve it: check its flow.',
+        });
     }
 
     /** `imports.approver_role`: the role slug a checker must hold (blank = anyone who may work on the upload type). */
@@ -428,7 +476,7 @@ final class ImportGovernance
         match ($import->status) {
             // Owner, 2026-12-16: an upload that writes nothing (every row already in) asks nobody to approve it.
             'validated' => ImportEvent::dispatch('import.validated', $import, $context, self::modeFor($import) !== 'self' && self::writesSomething($import) ? self::checkerIds($import) : [],
-                self::modeFor($import) === 'workflow' && self::writesSomething($import) && self::openWorkflow($import) === null),
+                self::modeFor($import) === 'workflow' && self::writesSomething($import) && self::openWorkflow($import) === null && self::workflowProblems($import) === []),
             'approved' => ImportEvent::dispatch('import.approved', $import, $context + ['by' => User::query()->find($import->approved_by)?->name], (int) $import->approved_by !== (int) $import->uploaded_by ? [(int) $import->uploaded_by] : []),
             // Owner, 2026-12-16: the uploader hears the data is in when someone else approved it.
             'imported' => ImportEvent::dispatch('import.completed', $import, $context + ['failed' => (int) self::attribute($import, 'failure_count')],
