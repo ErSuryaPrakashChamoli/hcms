@@ -7,6 +7,7 @@ use App\Domain\Exit\Models\ExitCase;
 use App\Domain\Notifications\Models\NotificationDelivery;
 use App\Support\Mail\MailFailures;
 use App\Support\Observability\HealthChecks;
+use App\Support\Observability\PlatformReadiness;
 use App\Support\Tenancy\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Database\Migrations\Migrator;
@@ -206,10 +207,23 @@ final class ReleaseChecks
 
             return;
         }
+        // Acceptance closure (ops rehearsal): a reserved address (.example, .test, .local …) is taken off every message on
+        // production (SuppressUndeliverableMail), so the test would prove nothing while reading as a pass.
+        if (PlatformReadiness::isReservedEmail((string) $to)) {
+            $this->add('mail', 'Test e-mail delivered to the mail server', self::FAIL, "not sent: {$to} is a reserved address that is never mailed; pass a real operations mailbox");
+
+            return;
+        }
         try {
-            app(MailFailures::class)->handled(fn () => Mail::raw('HumIQ release check: the mail server accepted this message at '.now()->toDateTimeString().'.', function ($message) use ($to) {
+            $sent = app(MailFailures::class)->handled(fn () => Mail::raw('HumIQ release check: the mail server accepted this message at '.now()->toDateTimeString().'.', function ($message) use ($to) {
                 $message->to((string) $to)->subject('HumIQ release check');
             }));
+            // No sent message = a listener stopped it or the transport did not hand it over: never a pass.
+            if ($sent === null) {
+                $this->add('mail', 'Test e-mail delivered to the mail server', self::FAIL, "not sent to {$to}: the message was stopped before the mail server");
+
+                return;
+            }
             $this->add('mail', 'Test e-mail delivered to the mail server', self::PASS, "accepted for {$to}; confirm it arrived");
         } catch (Throwable $e) {
             $this->add('mail', 'Test e-mail delivered to the mail server', self::FAIL, class_basename($e).': '.mb_substr($e->getMessage(), 0, 200));

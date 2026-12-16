@@ -3,10 +3,11 @@
 use App\Support\Observability\HealthChecks;
 use App\Support\Operations\DatabaseBackups;
 use App\Support\Operations\ReleaseChecks;
+use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Mail;
 
 /*
 | Closure (runbook review): humiq:release:check turns the deployment runbook's prerequisites into checks — the backup
@@ -100,9 +101,24 @@ it('sends a test e-mail only when asked, and reports a mail server that refuses 
     // A real SMTP transport to a closed port: the failure is reported, not hidden.
     config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => '127.0.0.1', 'mail.mailers.smtp.port' => 1, 'mail.mailers.smtp.timeout' => 2]);
     app('mail.manager')->purge('smtp');
-    $check = releaseChecks(mailTo: 'ops@humiq.example')['Test e-mail delivered to the mail server'];
+    $check = releaseChecks(mailTo: 'ops@humiq.one')['Test e-mail delivered to the mail server'];
     expect($check['status'])->toBe('fail')->and($check['detail'])->toContain('TransportException');
 
-    Mail::fake();
-    expect(releaseChecks(mailTo: 'ops@humiq.example')['Test e-mail delivered to the mail server']['status'])->toBe('pass');
+    // A transport that takes the message: pass.
+    config(['mail.default' => 'array']);
+    expect(releaseChecks(mailTo: 'ops@humiq.one')['Test e-mail delivered to the mail server']['status'])->toBe('pass');
+});
+
+it('never passes a test e-mail that was not handed to the mail server (ops rehearsal finding)', function () {
+    config(['mail.default' => 'array']);
+
+    // A reserved address is taken off every message on production: it proves nothing, so it is refused up front.
+    $reserved = releaseChecks(mailTo: 'ops@humiq-staging.example')['Test e-mail delivered to the mail server'];
+    expect($reserved['status'])->toBe('fail')->and($reserved['detail'])->toContain('reserved address');
+
+    // On production the suppression listener stops a message whose recipients are all reserved; any listener that
+    // stops the message leaves no sent message, and that is a failure, not "accepted".
+    Event::listen(MessageSending::class, fn () => false);
+    $stopped = releaseChecks(mailTo: 'ops@humiq.one')['Test e-mail delivered to the mail server'];
+    expect($stopped['status'])->toBe('fail')->and($stopped['detail'])->toContain('stopped before the mail server');
 });

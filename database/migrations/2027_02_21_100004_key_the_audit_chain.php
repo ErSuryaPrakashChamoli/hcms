@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /*
@@ -17,8 +18,17 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Acceptance closure (staging rollback rehearsal): once keyed events exist, the column is the only record of how
+     * their hashes were made. Dropping it would leave the chain unverifiable for good, so the rollback refuses: older
+     * code ignores the column (keep it) or the pre-release backup is restored (runbook section 5).
+     */
     public function down(): void
     {
+        $keyed = DB::table('audit_events')->whereNotNull('hash_scheme')->count();
+        if ($keyed > 0) {
+            throw new RuntimeException("Not rolled back: {$keyed} audit events are keyed (hash_scheme). Dropping the column would make the audit chain unverifiable. Keep this column (older code ignores it) or restore the pre-release backup.");
+        }
         Schema::table('audit_events', function (Blueprint $table) {
             $table->dropColumn('hash_scheme');
         });

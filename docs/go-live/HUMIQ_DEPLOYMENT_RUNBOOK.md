@@ -23,7 +23,7 @@ the checks marked *release check* in one go (exit code 1 on any failure); `--sta
 | Client tools on the app server | `mysqldump` or `mariadb-dump` (`HUMIQ_BACKUP_MYSQLDUMP`), gzip through PHP `zlib` | release check: "Dump tool runs", "Backup folder is writable" |
 | Node | 20+ for `npm run build` (`deploy.sh` builds the assets on the server) | release check: "Node 20 or later" |
 | Cache / session / queue | Shared stores (Redis recommended, database works), real queue, `retry_after` over 3,600 s | `humiq:config:validate --as-production`: `CACHE_STORE`, `SESSION_DRIVER`, `QUEUE_CONNECTION`, `QUEUE_RETRY_AFTER` |
-| Processes | One or more supervised `queue:work` workers; `schedule:run` every minute (cron) | release check `--stage=after`: worker and scheduler heartbeats; `humiq:readiness` |
+| Processes | One or more supervised `queue:work` workers, with the documented flags (`--tries=3 --timeout=3700 --memory=512 --max-time=3600`: at the default 128 MB a worker stops after every job, seen in the staging rehearsal); `schedule:run` every minute (cron) | release check `--stage=after`: worker and scheduler heartbeats; `humiq:readiness` |
 | Storage | Private documents disk; **a separate disk for audit anchors**: `HUMIQ_AUDIT_ANCHOR_DISK=audit_anchors` with `HUMIQ_AUDIT_ANCHOR_ROOT` on another volume or host, or its S3 settings (object lock) | release check: "Audit anchors on a disk of their own" (fails for the application's own disks and for a folder inside `storage/`) |
 | Secrets | `APP_KEY`; `HUMIQ_AUDIT_CHAIN_KEY` (64 random characters) | `humiq:config:validate`: `APP_KEY`; release check: "Audit chain key of its own" |
 | Mail | A working SMTP server and a monitored sender | `humiq:config:validate`: `MAIL_MAILER`, `MAIL_FROM_ADDRESS`; release check `--mail-to=<operations mailbox>` sends a test e-mail and reports the server's answer |
@@ -59,7 +59,11 @@ Nullable columns, new tables and indexes only; no data is rewritten, nothing is 
 | `2027_03_10_100001_create_letter_signing_tables` | E-signature requests and signers for issued letters |
 
 Rollback of this release's schema: `php artisan migrate:rollback --step=21` (drops only these columns and tables;
-the data recorded in them since the release is lost — export it first if the release ran for a while).
+the data recorded in them since the release is lost — export it first if the release ran for a while). Once the
+release has written audit events (`deploy.sh`'s permission sync already does), the two audit migrations refuse to roll
+back (`Not rolled back: … audit events …`): their columns are the only record of how those events were hashed, and
+dropping them left the chain unverifiable in the staging rehearsal. Keep the schema (older code ignores it) or restore
+the pre-release backup (section 5).
 
 ### 2.2 Permissions and roles
 
@@ -161,8 +165,8 @@ RecruitmentEdge is released separately from its own repository (see
 | Situation | Action |
 |---|---|
 | Deploy failed mid-way | `deploy.sh` leaves the site in maintenance mode: fix the cause and run it again |
-| Code defect, data fine | Check out the previous release tag / commit, `./deploy.sh --yes` on it. The new columns and tables are ignored by older code; leave them |
-| Schema must go | `php artisan down`, export the new tables if they hold data (`payroll_payment_lines`, `employment_change_requests`, `asset_liabilities`, `internal_applications`, `contract_extensions`, `alumni_feedback`), `php artisan migrate:rollback --step=21`, previous code, `up` |
+| Code defect, data fine | Prefer fixing forward. Otherwise check out the previous release tag / commit, `./deploy.sh --yes` on it. The new columns and tables are ignored by older code; leave them. The older code cannot read keyed audit hashes: its `humiq:audit:verify` reports the chain broken at the first event this release wrote, and back on this release the check reports "unkeyed event after keyed events" where the older code started writing. Record the rollback window in the release record: that boundary is the rollback, not tampering |
+| Schema must go | Only before this release has written audit events, so not once `deploy.sh` has finished: the two audit migrations then refuse to roll back and the rollback stops there (the newer migrations above them are already rolled back; `migrate --force` puts them back). Before that point: `php artisan down`, export the new tables if they hold data (`payroll_payment_lines`, `employment_change_requests`, `asset_liabilities`, `internal_applications`, `contract_extensions`, `alumni_feedback`, `letter_signing_requests`, `letter_signers`), `php artisan migrate:rollback --step=21`, previous code, `up`. After it: keep the schema (row above) or restore the backup (row below) |
 | Data damaged | Restore the backup from step 3 (`backup-and-disaster-recovery.md` §5). Every change since the backup is lost |
 | Audit verification fails after release | Do not delete anything. Check `HUMIQ_AUDIT_CHAIN_KEY` / `APP_KEY` match the values events were signed with (`HUMIQ_AUDIT_CHAIN_PREVIOUS_KEYS` for rotated keys); a key change, not tampering, is the usual cause |
 

@@ -5,6 +5,7 @@ namespace App\Domain\Notifications\Services;
 use App\Domain\Identity\Models\User;
 use App\Domain\Notifications\Channels\Channel;
 use App\Domain\Notifications\Channels\NoProvider;
+use App\Domain\Notifications\Exceptions\RecipientNotMailed;
 use App\Domain\Notifications\Jobs\DeliverNotification;
 use App\Domain\Notifications\Models\NotificationDelivery;
 use App\Support\Mail\MailFailures;
@@ -111,6 +112,11 @@ final class Notifier
                 return true;
             }
             $delivery->update(['status' => 'sent', 'sent_at' => now(), 'error' => null]);
+
+            return true;
+        } catch (RecipientNotMailed $e) {
+            // Acceptance closure: a reserved address is never mailed on production; not a failure, and never retried.
+            $delivery->update(['status' => 'not_sent', 'error' => $e->getMessage()]);
 
             return true;
         } catch (Throwable $e) {

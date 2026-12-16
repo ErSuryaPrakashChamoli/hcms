@@ -15,7 +15,7 @@ class NotificationDelivery extends Model
 {
     use BelongsToTenant;
 
-    public const STATUSES = ['queued' => 'Queued', 'sending' => 'Sending', 'sent' => 'Sent', 'failed' => 'Failed', 'read' => 'Read', 'not_sent' => 'Not sent (no provider)'];
+    public const STATUSES = ['queued' => 'Queued', 'sending' => 'Sending', 'sent' => 'Sent', 'failed' => 'Failed', 'read' => 'Read', 'not_sent' => 'Not sent'];
 
     protected function casts(): array
     {
