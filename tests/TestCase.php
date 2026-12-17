@@ -3,9 +3,12 @@
 namespace Tests;
 
 use App\Support\Http\HostResolver;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\ColumnLimits;
 use Tests\Support\FakeHostResolver;
 
 abstract class TestCase extends BaseTestCase
@@ -39,6 +42,9 @@ abstract class TestCase extends BaseTestCase
         // depend on a built manifest (public/build is not committed).
         $this->withoutVite();
         $this->isolateLocalDisks();
+        // Production's column lengths and numeric ranges, which SQLite does not keep (tests/Support/ColumnLimits.php).
+        ColumnLimits::$currentTest = static::class.'::'.$this->name();
+        DB::listen(static fn (QueryExecuted $query) => ColumnLimits::check($query));
     }
 
     /** This process's folder for every local disk (see isolateLocalDisks). */
