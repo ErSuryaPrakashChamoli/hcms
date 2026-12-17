@@ -49,10 +49,10 @@ Built in the RecruitmentEdge repository on its own branch `feature/dec_14_featur
 then `dcadd96` (read-back 30 s after a re-send, D2; hand-overs needing attention on the HumIQ HRMS page, G1) and
 `b05ee80` (a test read rows without an order and failed intermittently), `77875ed` (dependency security update: 130
 Composer and 5 npm advisories, S21), `2b6b176` (Guzzle 8.8.1, S22) and **`0bec080`, the final RecruitmentEdge commit**
-(a test that read the clock twice). None is pushed or released; RecruitmentEdge `origin/main` is `7cbc668` and
-`origin/production` `17274e4`. Record: RecruitmentEdge `docs/integrations/humiq-contract-1.1.md`. HumIQ's side of
+(a test that read the clock twice). All are pushed to RecruitmentEdge's `origin/feature/dec_14_feature` (owner,
+2026-12-17), none is merged or released: its `origin/main` is `7cbc668` and `origin/production` `17274e4`. Record: RecruitmentEdge `docs/integrations/humiq-contract-1.1.md`. HumIQ's side of
 contract 1.1 is in `aaf69e5b`, which the owner pushed to `origin/main` and `origin/production` on 2026-12-15; the
-closure fixes D1 and D3 are in `1f58eb3e` (not pushed).
+closure fixes D1 and D3 are in `1f58eb3e`, on `origin/production` since the owner pushed `09b52a53` (2026-12-17).
 
 | Item | RecruitmentEdge | Tests |
 |---|---|---|
@@ -166,8 +166,9 @@ The cases the first rehearsal did not exercise over the wire were run in the sec
 - **No run on staging or production addresses (level C or D).** All four rehearsals ran the two systems on one machine.
   Missing: a HumIQ staging server (`staging.humiq.one` does not resolve), a confirmed RecruitmentEdge staging server,
   credentials on both. Procedure ready: [HUMIQ_RMS_STAGING_REHEARSAL.md](HUMIQ_RMS_STAGING_REHEARSAL.md).
-- RecruitmentEdge's side is committed on its own branch only (`feature/dec_14_feature` at `0bec080`, not pushed).
-  HumIQ's side is in `origin/production` (pushed by the owner); whether production was deployed is not known here.
+- RecruitmentEdge's side is on its own branch only (`feature/dec_14_feature` at `0bec080`, pushed 2026-12-17, not
+  merged into `main` or `production`). HumIQ's side is in `origin/production` (`09b52a53`, pushed by the owner); whether
+  production was deployed is not known here.
   Each is released from its own repository, and a connection should switch to the formal hand-over only when both are
   live and a staging hand-over has succeeded.
 - Live integration is **not** claimed: a real hand-over succeeded between two running systems on one machine (§5), not

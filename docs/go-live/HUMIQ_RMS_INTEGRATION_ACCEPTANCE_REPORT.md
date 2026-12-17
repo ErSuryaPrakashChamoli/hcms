@@ -17,7 +17,7 @@ Evidence levels used in this report. One is never described as another.
 | Question | Answer |
 |---|---|
 | 1. Is HumIQ independently ready? | **Yes.** HumIQ works as an HCM product with no recruitment system: the hire form, the bulk upload and the employee API create joiners and employees on their own, all through the same joining rule (section 5). Its production release depends on HumIQ's own go-live conditions ([HUMIQ_PRODUCT_READINESS_REPORT.md](HUMIQ_PRODUCT_READINESS_REPORT.md)), **not** on RecruitmentEdge |
-| 2. Is RecruitmentEdge ready? | **Code: yes; released: no.** Contract 1.1 is built and tested (levels A and B) at RecruitmentEdge commit `0bec080`, which is **not pushed**. RecruitmentEdge's `origin/main` (`7cbc668`) and `origin/production` (`17274e4`) do not contain contract 1.1, and still carry 130 Composer advisories (19 high) fixed in `77875ed` |
+| 2. Is RecruitmentEdge ready? | **Code: yes; released: no.** Contract 1.1 is built and tested (levels A and B) at RecruitmentEdge commit `0bec080`, pushed to its `feature/dec_14_feature` on 2026-12-17 but **not merged or released**. RecruitmentEdge's `origin/main` (`7cbc668`) and `origin/production` (`17274e4`) do not contain contract 1.1, and still carry 130 Composer advisories (19 high) fixed in `77875ed` |
 | 3. Are both systems technically compatible? | **Yes.** Both test against the same signed contract fixtures (level A), and the full journey and every failure case passed between the two running systems (level B) |
 | 4. Has staging integration passed? | **No. It has not run.** There is no HumIQ staging server (`staging.humiq.one` does not resolve), no confirmed RecruitmentEdge staging server, and no staging credentials. Nothing was claimed or faked: the exact procedure is ready ([HUMIQ_RMS_STAGING_REHEARSAL.md](HUMIQ_RMS_STAGING_REHEARSAL.md)) |
 | 5. Work before enabling the formal hand-over for an organisation | Yes, five steps (section 13): release RecruitmentEdge `0bec080`; release HumIQ's final commit; pass the staging rehearsal (level C); connect the production pair; the owner's written approval. Until then organisations keep the existing "on acceptance" trigger |
@@ -34,10 +34,10 @@ production release need not wait for RecruitmentEdge.
 | Branch | `feature/dec_14_feature` | `feature/dec_14_feature` |
 | **Final commit** | **`97fc821b`** | **`0bec080`** |
 | Contract 1.1 commits | M2 work (in `15a7ab62` / `07665cef`), fixtures test `803c3582`, closure fixes `1f58eb3e` | `92c55d0` (contract 1.1), `3735b6d` (read-back after employee events), `dcadd96` (read-back after a re-send, hand-overs needing attention), `b05ee80` (a test that read rows without an order), `77875ed` (dependency security update), `2b6b176` (Guzzle 8.8.1), `0bec080` (a test that read the clock twice) |
-| On the remote | `origin/production` = `43de6c15`, `origin/main` = `bb5838d4`: HumIQ's side of contract 1.1 is there; the closure fixes (`1f58eb3e` onwards) are not pushed | Nothing of contract 1.1 is pushed |
+| On GitHub (checked 2026-12-17 15:45) | `production` = `main` = `test` = `feature/dec_14_feature` = `09b52a53`: everything, closure fixes included | `feature/dec_14_feature` = `0bec080` (all seven commits); `main` = `7cbc668` and `production` = `17274e4` do not have contract 1.1 |
 | Working tree | Clean after the documents commit | Clean |
 
-Nothing was pushed, merged or deployed by this work, in either repository.
+This work pushed, merged and deployed nothing; the owner pushed both branches on 2026-12-17.
 
 ## 3. Contract and documents
 
@@ -198,9 +198,9 @@ HumIQ asked to replace after the replacement was accepted.
 
 Before an organisation switches to the formal hand-over:
 
-1. **RecruitmentEdge release.** Push `0bec080` (with `92c55d0`, `3735b6d`, `dcadd96`, `b05ee80`, `77875ed`, `2b6b176`) and deploy it, to staging first. The owner's
-   decision; not done here.
-2. **HumIQ release.** Deploy the final commit `97fc821b` (the D1 and D3 fixes are not yet in `origin/production`).
+1. **RecruitmentEdge release.** Merge `feature/dec_14_feature` (`0bec080`, pushed) into its `production` and deploy
+   it, to staging first. The owner's decision; not done here.
+2. **HumIQ release.** Deploy `09b52a53` (final code `97fc821b`; already on `origin/production`).
 3. **Staging rehearsal (level C).** Two separate staging servers on HTTPS host names, credentials, staging mail that
    reaches nobody, queue workers and schedulers on both; then the procedure in
    [HUMIQ_RMS_STAGING_REHEARSAL.md](HUMIQ_RMS_STAGING_REHEARSAL.md). Record the result in

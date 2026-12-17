@@ -14,7 +14,7 @@ merged or deployed nothing; the owner later pushed the branch to `origin/product
 | **Development complete** | **Yes** for the agreed scope (modules A–O and the product-wide requirements), with the limitations in section 13 |
 | **Testing complete** | **Yes, for automated testing in this environment** (updated 2026-12-16): full suite on the final code, concurrency suite on MySQL 8.4 and MariaDB 10.11.20, MariaDB staging rehearsal with operations checks, both repositories' contract tests, and a live hand-over between two running systems on one machine. Not covered: load, browser end-to-end, penetration test, the production host |
 | **Release-ready** | **Ready with conditions**: the production steps in section 16 must be run and checked by someone with production access; India payroll cannot be finalised in production until the statutory rule packs are verified (M14) |
-| **Production deployment complete** | **Not confirmed.** This work deployed nothing. The owner pushed the branch to `origin/production` (now `43de6c15`); whether production was deployed from it is not known here (owner acceptance report §11, §12) |
+| **Production deployment complete** | **Not confirmed.** This work deployed nothing. The owner pushed the branch to `origin/production` (now `09b52a53`, 2026-12-17); whether production was deployed from it is not known here (owner acceptance report §11, §12) |
 
 ## 1. Executive summary
 
@@ -253,7 +253,8 @@ Nothing below has been done.
 
 ## 17. Git branch and commit details
 
-Nothing was pushed, merged or deployed by this programme.
+State on 2026-12-15. Nothing was pushed, merged or deployed by this programme. Since then the owner pushed
+everything: HumIQ `09b52a53` and RecruitmentEdge `0bec080` (2026-12-17; owner acceptance report §12).
 
 **HumIQ** (`hcms`), branch `feature/dec_14_feature`. On the remote: `07665cef` (pushed by the owner; it holds the
 programme's earlier work, M0–M8 and M10–M11, with `15a7ab62` and the `production` merge `5efbe98a`). Local commits on

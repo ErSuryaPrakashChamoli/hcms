@@ -4,7 +4,21 @@ Status: 2026-12-17. For the owner. One report for the whole HCM programme: the f
 2026-12-16, what was built and changed under them, the evidence, and what still stands between HumIQ and live use.
 Final code: HumIQ branch `feature/dec_14_feature`, commit **`97fc821b`**; RecruitmentEdge commit **`0bec080`**.
 The MariaDB rehearsals, the concurrency suite, the full suite, RecruitmentEdge's whole suite and the live journey all ran on these two commits.
-Detailed records are in `docs/go-live/` (section 12).
+HumIQ's documents commit `09b52a53` (documents only) is on GitHub as `production`, `main`, `test` and `feature/dec_14_feature`.
+Detailed records are in `docs/go-live/` (section 12). To check all of it yourself, use the review pack:
+[HUMIQ_LAUNCH_REVIEW_PACK.md](HUMIQ_LAUNCH_REVIEW_PACK.md).
+
+**Is HumIQ completely ready for launch?** **No, not completely.** The software is finished and proven for the agreed
+scope, but launch also needs production steps that nobody has done or checked yet:
+- deploy `09b52a53` and confirm the server serves it;
+- set the audit key, anchor storage and working mail (the SMTP log-in was rejected when last tried, in December);
+- run a queue worker and the scheduler;
+- take a verified backup;
+- pass both release checks.
+
+Before the first India payroll is finalised, a second administrator must also verify the statutory rules. With those
+done it is ready for a controlled launch. The RecruitmentEdge connection is optional and is not part of HumIQ's launch.
+Section 11 lists the steps; the review pack has a go/no-go sheet.
 
 ## 1. Verdict
 
@@ -31,7 +45,7 @@ It is **not 100% complete**, and this report does not claim it is:
 | Security | No Critical or High finding open; 22 findings handled; dependency audits clean after the 2026-12-17 update (section 8) |
 | Statutory | Open regulatory notices answered by corrected versions (EPF v4, TDS v5); verification by a second administrator still to do (M14) |
 | RecruitmentEdge integration | **Complete and compatible**: the whole journey and every failure case passed between the two running systems (level B). **Staging (level C) not run**; RecruitmentEdge not released (section 9) |
-| Production release | **Owner action.** The owner pushed the branch to `origin/production` (up to `43de6c15`); whether it was deployed is not known here |
+| Production release | **Owner action.** The owner pushed `09b52a53` to `origin/production` (2026-12-17, checked on GitHub); whether the server runs it is not known here |
 
 ## 2. What was asked
 
@@ -235,14 +249,14 @@ Evidence levels: A automated tests · B two running systems on one machine · C 
 
 | | State |
 |---|---|
-| HumIQ side | Done (A, B). In `origin/production`, except fixes D1 and D3 (`1f58eb3e`, not pushed) |
-| RecruitmentEdge side | Done (A, B) at `0bec080`, **not pushed**; its `origin/production` (`17274e4`) lacks contract 1.1 and still carries the dependency advisories |
+| HumIQ side | Done (A, B). In `origin/production` with the closure fixes (`09b52a53`) |
+| RecruitmentEdge side | Done (A, B) at `0bec080`, pushed to its `feature/dec_14_feature` (2026-12-17) but **not merged or released**; its `origin/production` (`17274e4`) lacks contract 1.1 and still carries the dependency advisories |
 | Compatibility | Shared signed fixtures identical in both repositories; the 16-step journey and every failure case passed live (B) |
 | Staging (C) | **Not run**: no HumIQ staging server, no confirmed RecruitmentEdge staging server, no credentials |
 | Production (D) | Not done; no organisation uses the formal hand-over |
 
-Before an organisation switches to the formal hand-over: release RecruitmentEdge `0bec080`, release HumIQ's final
-commit, pass the staging rehearsal ([HUMIQ_RMS_STAGING_REHEARSAL.md](HUMIQ_RMS_STAGING_REHEARSAL.md)), create the
+Before an organisation switches to the formal hand-over: merge RecruitmentEdge `0bec080` into its `production` and
+release it, release HumIQ's final commit, pass the staging rehearsal ([HUMIQ_RMS_STAGING_REHEARSAL.md](HUMIQ_RMS_STAGING_REHEARSAL.md)), create the
 production pair, and record the owner's written approval (runbook §8). Until then organisations keep the "on
 acceptance" trigger. Full report: [HUMIQ_RMS_INTEGRATION_ACCEPTANCE_REPORT.md](HUMIQ_RMS_INTEGRATION_ACCEPTANCE_REPORT.md).
 
@@ -273,8 +287,8 @@ All of them, with what each means for a customer: [HUMIQ_KNOWN_LIMITATIONS.md](H
 
 ## 11. What must happen before go-live (owner and operations)
 
-1. **Push the final commits.** `origin/production` is at `43de6c15`; `1e3d1c50`, `9aad016c`, `1f58eb3e`, `91244880`,
-   `520eed09`, `2cb7fb95`, `6f3d4dee`, `2c4799ef`, `41b5ed58`, `7b7e1894`, `97fc821b` and the documents commit are not pushed.
+1. **Push the final commits.** Done by the owner (2026-12-17): `origin/production` is `09b52a53`. Push this documents
+   update too.
 2. **Production settings:**
    - `HUMIQ_AUDIT_CHAIN_KEY`;
    - audit anchors on storage the application cannot rewrite;
@@ -284,7 +298,10 @@ All of them, with what each means for a customer: [HUMIQ_KNOWN_LIMITATIONS.md](H
    - a verified backup;
    - `deploy.sh`;
    - `humiq:release:check --stage=after`.
-   If production was already deployed from the pushed branch, run the after-release check there now.
+   `deploy.sh`'s last step must print "OK: … serves release …". Nobody here can see whether production already runs
+   `09b52a53`.
+   A queue worker (with `--memory=512`) and the scheduler (cron, `schedule:run` every minute) must run; production had
+   no worker in December.
 4. **After the release:** a platform administrator resolves the seven regulatory notices (runbook §2.6).
 5. **Before the first India payroll is finalised:** a second administrator verifies the statutory versions in use
    (M14), following the worksheet.
@@ -302,15 +319,16 @@ HumIQ `feature/dec_14_feature`:
   `520eed09` (pack fields fit their columns), `2cb7fb95` (dependency security update), `6f3d4dee`, `2c4799ef`, `41b5ed58` and `7b7e1894` (test fixes),
   **`97fc821b` (Guzzle 8.8.1; final code)**, then the documents commit.
 - **Other work on the branch:** `51ac33b3`, `eaf32fcd`, `39c459ca`, `1e3d1c50`.
-- **Pushed by the owner:** `origin/production` is at `43de6c15`; `origin/main` is at `bb5838d4`. **Not pushed:**
-  `1e3d1c50`, `9aad016c`, `1f58eb3e`, `91244880`, `520eed09`, `2cb7fb95`, `6f3d4dee`, `2c4799ef`, `41b5ed58`, `7b7e1894`,
-  `97fc821b` and the documents commit.
+- **Documents:** `09b52a53` (final figures); then this update (push status, launch review pack).
+- **On GitHub** (checked 2026-12-17 15:45): `production`, `main`, `test` and `feature/dec_14_feature` are all `09b52a53`.
 
 RecruitmentEdge `feature/dec_14_feature`: `92c55d0`, `3735b6d`, `dcadd96`, `b05ee80`, `77875ed` (dependency
-security update), `2b6b176` (Guzzle 8.8.1), **`0bec080` (entitlement test; final)**, not pushed.
+security update), `2b6b176` (Guzzle 8.8.1), **`0bec080` (entitlement test; final)**. On GitHub its
+`feature/dec_14_feature` is `0bec080` (pushed 2026-12-17); its `main` (`7cbc668`) and `production` (`17274e4`) are not.
 
 | Record | File |
 |---|---|
+| Launch review pack: go/no-go, roadmap cross-check, how to verify | [HUMIQ_LAUNCH_REVIEW_PACK.md](HUMIQ_LAUNCH_REVIEW_PACK.md) |
 | Closure answers, item by item | [HUMIQ_OWNER_ACCEPTANCE_REPORT.md](HUMIQ_OWNER_ACCEPTANCE_REPORT.md) |
 | RecruitmentEdge integration acceptance | [HUMIQ_RMS_INTEGRATION_ACCEPTANCE_REPORT.md](HUMIQ_RMS_INTEGRATION_ACCEPTANCE_REPORT.md) |
 | Staging rehearsal procedure | [HUMIQ_RMS_STAGING_REHEARSAL.md](HUMIQ_RMS_STAGING_REHEARSAL.md) |

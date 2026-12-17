@@ -6,11 +6,12 @@ both closure reviews item by item.
 Authoritative final versions:
 
 - **HumIQ:** branch `feature/dec_14_feature`, final code commit **`97fc821b`**. The MariaDB rehearsals, the concurrency
-  suite, the full suite and the live journey all ran on it. The documents commit that follows it changes documents only.
+  suite, the full suite and the live journey all ran on it. The documents commits that follow it (`09b52a53` and this
+  update) change documents only.
 - **RecruitmentEdge:** branch `feature/dec_14_feature`, final commit **`0bec080`**. Its whole suite and the live journey ran on it.
 
-Every test result below names the commit it ran on. Nothing was pushed, merged or deployed by this work, and no
-production system was touched.
+Every test result below names the commit it ran on. This work pushed, merged and deployed nothing and touched no
+production system. The owner pushed both repositories on 2026-12-17 (section 12, checked against GitHub).
 
 ## Recommendation
 
@@ -26,7 +27,7 @@ production system was touched.
 | Question | Answer |
 |---|---|
 | 1. HumIQ independently ready? | **Yes**, with the release conditions in section 11 |
-| 2. RecruitmentEdge ready? | **Code yes, release no**: `0bec080` tested, not pushed; its `origin/production` lacks contract 1.1 |
+| 2. RecruitmentEdge ready? | **Code yes, release no**: `0bec080` tested and pushed to its `feature/dec_14_feature`; its `main` and `production` lack contract 1.1 |
 | 3. Technically compatible? | **Yes**: shared signed fixtures (level A), full journey and failure cases live (level B) |
 | 4. Staging integration passed? | **No, not run**: no staging servers or credentials. Procedure ready |
 | 5. Work before enabling the formal hand-over | RecruitmentEdge release, HumIQ release, staging rehearsal, production connection, owner's written approval (section 7) |
@@ -81,10 +82,11 @@ Defects found and fixed in the integration closure:
 - **Dependencies (S22):** on the morning of 2026-12-17 a high Guzzle advisory (GHSA-jxpx-53gf-mvvw, published that
   night) affected both repositories: on CLI application servers a request's `Proxy` header became the outbound proxy.
   Neither system runs on such a server, so it was not reachable. Guzzle 8.8.1: HumIQ `97fc821b`, RecruitmentEdge `2b6b176`.
-- **Tests:** the full suites found six tests that compared a generated name with escaped output (an apostrophe, as in
-  "O'Kon"; one found by the suite, four by a scan), one HumIQ test whose expectation predated EPF v4's stored evidence,
-  and one RecruitmentEdge test that read the clock twice. All eight were test defects; the product was right
-  (`6f3d4dee`, `2c4799ef`, `41b5ed58`, `7b7e1894`; RecruitmentEdge `0bec080`).
+- **Tests:** the full suites found five tests that compared a generated name with escaped output (an apostrophe, as in
+  "O'Kon"; one found by the suite, four by a scan), one names-first test that read a column heading another session
+  had extended, one HumIQ test whose expectation predated EPF v4's stored evidence, and one RecruitmentEdge test that
+  read the clock twice. All eight were test defects; the product was right (`6f3d4dee`, `2c4799ef`, `41b5ed58`,
+  `7b7e1894`; RecruitmentEdge `0bec080`).
 - **Statutory:** v4 never counted declared home-loan interest. The month-end EPF version over-contributed for 1–16
   September 2026. Tax year 2026-27 showed the 1961 Act's section names.
 - **Found by the MariaDB staging rehearsal of the statutory commit:** two new rule versions carried a source text
@@ -174,8 +176,8 @@ Details: [HUMIQ_SECURITY_AUDIT.md](HUMIQ_SECURITY_AUDIT.md).
 ## 7. RecruitmentEdge integration status
 
 - **Contract 1.1** in both repositories; the shared fixtures are byte-identical. HumIQ's side is in
-  `origin/production`; the closure fixes D1 and D3 (`1f58eb3e`) are not pushed. RecruitmentEdge's side
-  (`92c55d0`, `3735b6d`, `dcadd96`, `b05ee80`, `77875ed`, `2b6b176`, `0bec080`) is **not pushed and not released**.
+  `origin/production`, closure fixes included (`09b52a53`). RecruitmentEdge's side (`92c55d0` … `0bec080`) is
+  pushed to its `feature/dec_14_feature` but **not merged into its `main` or `production`, and not released**.
 - **Level B (2026-12-16):** the 16-step journey and every failure case passed between the two running systems, with
   real HTTP, real queue workers and no fakes. Four findings, all fixed (D1, D2, D3, G1). Re-run after the dependency updates (HumIQ `2cb7fb95`, RecruitmentEdge
   `77875ed`, 2026-12-17 01:20): all 16 steps and every failure case passed, no code changed. **Re-run on the final
@@ -186,8 +188,9 @@ Details: [HUMIQ_SECURITY_AUDIT.md](HUMIQ_SECURITY_AUDIT.md).
 
 Before an organisation switches to the formal hand-over (runbook §8):
 
-1. Push and deploy RecruitmentEdge `0bec080`, staging first (owner's decision).
-2. Deploy HumIQ `97fc821b` or later.
+1. Merge RecruitmentEdge `feature/dec_14_feature` (`0bec080`) into its `production` and deploy it, staging first
+   (owner's decision).
+2. Deploy HumIQ `09b52a53` (final code `97fc821b`).
 3. Pass the staging rehearsal on two separate servers over HTTPS
    ([HUMIQ_RMS_STAGING_REHEARSAL.md](HUMIQ_RMS_STAGING_REHEARSAL.md)).
 4. Create the production pair, with all seven subscriptions.
@@ -258,16 +261,15 @@ The ones that matter for go-live ([HUMIQ_KNOWN_LIMITATIONS.md](HUMIQ_KNOWN_LIMIT
 
 Owner or operator actions; no code is missing:
 
-1. **Push the final commits.** `origin/production` is at `43de6c15`. Not pushed: `1e3d1c50` (upload workflows,
-   another session), `9aad016c`, `1f58eb3e` (D1, D3), `91244880` (statutory), `520eed09` (pack column fix),
-   `2cb7fb95` (dependency security update), `6f3d4dee`, `2c4799ef`, `41b5ed58` and `7b7e1894` (test fixes), `97fc821b`
-   (Guzzle 8.8.1) and the documents commit.
+1. **Push the final commits.** Done by the owner on 2026-12-17: `origin/production`, `main`, `test` and
+   `feature/dec_14_feature` are all at `09b52a53` (final code `97fc821b` plus documents). Push this documents update too.
 2. **Production `.env`:** `HUMIQ_AUDIT_CHAIN_KEY`, `HUMIQ_AUDIT_ANCHOR_DISK=audit_anchors` with storage the
    application cannot rewrite, and working SMTP credentials. `humiq:release:check --stage=before --mail-to=<ops
    mailbox>` must exit 0, and the test e-mail must arrive.
 3. **A verified backup** taken within 12 hours (`humiq:backup`, then `--verify`); the release check requires it.
-4. **The release by the runbook**, then `humiq:release:check --stage=after`. If production was already deployed from
-   `43de6c15` or earlier, run the after-release check there now, then deploy the final commit.
+4. **The release by the runbook** (`deploy.sh` on the production server, for `09b52a53`), then
+   `humiq:release:check --stage=after`. `deploy.sh`'s last step must print "OK: … serves release …"; whether
+   production already runs `09b52a53` cannot be seen from here.
 5. **After the release:** a platform administrator resolves the seven regulatory notices (runbook §2.6).
 
 Not blockers for the release, but required before specific use:
@@ -287,24 +289,25 @@ HumIQ, branch `feature/dec_14_feature`:
 | `aaf69e5b`, `9d84b08d`, `bb5838d4` | Acceptance closure work and documents | Yes |
 | `51ac33b3`, `eaf32fcd`, `39c459ca` | Upload approvals, attendance undo, deploy live check (another session) | Yes |
 | `b609e1de`, `a26e4d0d`, `108b6e12` | Operations fixes D60–D62, FPDI, deletion retry D63 | Yes |
-| `50f44373`, `43de6c15` | Owner's commits of closure documents | Yes: `origin/production` = `43de6c15` |
-| `1e3d1c50` | Upload workflows and start conditions, attendance without a worker (another session) | **No** |
-| `9aad016c` | Named-employee structures test fix | **No** |
-| `1f58eb3e` | RMS closure fixes D1, D3; intake channels test | **No** |
-| `91244880` | Statutory closure (D64–D66) | **No** |
-| `520eed09` | Rule pack fields fit their columns (found by the MariaDB rehearsal) | **No** |
-| `2cb7fb95` | Symfony 8.2.2 and nette/php-generator 4.2.5 (S21) | **No** |
-| `6f3d4dee` | Names-first test reads a name column's heading only (found by the full suite) | **No** |
-| `2c4799ef` | Two tests compare generated names as the page prints them (found by the full suite) | **No** |
-| `41b5ed58` | Three more tests with the same defect (found by a scan) | **No** |
-| `7b7e1894` | Compliance control room test follows EPF v4's stored evidence (found by the full suite) | **No** |
-| **`97fc821b`** | **Guzzle 8.8.1 (S22) — final code** | **No** |
-| Documents commit after `97fc821b` | These documents and the final figures | **No** |
-
-`origin/main` is `bb5838d4`.
+| `50f44373`, `43de6c15` | Owner's commits of closure documents | Yes |
+| `1e3d1c50` | Upload workflows and start conditions, attendance without a worker (another session) | Yes |
+| `9aad016c` | Named-employee structures test fix | Yes |
+| `1f58eb3e` | RMS closure fixes D1, D3; intake channels test | Yes |
+| `91244880` | Statutory closure (D64–D66) | Yes |
+| `520eed09` | Rule pack fields fit their columns (found by the MariaDB rehearsal) | Yes |
+| `2cb7fb95` | Symfony 8.2.2 and nette/php-generator 4.2.5 (S21) | Yes |
+| `6f3d4dee` | Names-first test reads a name column's heading only (found by the full suite) | Yes |
+| `2c4799ef` | Two tests compare generated names as the page prints them (found by the full suite) | Yes |
+| `41b5ed58` | Three more tests with the same defect (found by a scan) | Yes |
+| `7b7e1894` | Compliance control room test follows EPF v4's stored evidence (found by the full suite) | Yes |
+| **`97fc821b`** | **Guzzle 8.8.1 (S22) — final code** | Yes |
+| `09b52a53` | Go-live documents with the final figures | Yes: `origin/production` = `main` = `test` = `feature/dec_14_feature` = `09b52a53` |
+| Documents update after `09b52a53` | Push status, launch review pack | Pushed when the owner pushes it |
 
 RecruitmentEdge, branch `feature/dec_14_feature`: `92c55d0`, `3735b6d`, `dcadd96`, `b05ee80`, `77875ed` (dependency security
-update), `2b6b176` (Guzzle 8.8.1), **`0bec080` (entitlement test; final)**, none pushed. Its `origin/main` is `7cbc668` and `origin/production` `17274e4`.
+update), `2b6b176` (Guzzle 8.8.1), **`0bec080` (entitlement test; final)**, pushed by the owner to
+`origin/feature/dec_14_feature` on 2026-12-17. Its `origin/main` (`7cbc668`) and `origin/production` (`17274e4`) do
+not contain them yet.
 
-Working trees: clean in both repositories after the documents commit. Nothing was pushed, merged or deployed by this
-work.
+Checked against GitHub (`git ls-remote`) on 2026-12-17 at 15:45. Working trees: clean in both repositories. This
+work pushed, merged and deployed nothing; the pushes above are the owner's.
