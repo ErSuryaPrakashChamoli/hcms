@@ -1,6 +1,6 @@
 # HumIQ and RecruitmentEdge — integration acceptance report
 
-Status: 2026-12-17. For the owner. The closure of the RecruitmentEdge (RMS) integration: what is built, what was
+Status: 2026-12-18 (updated by the launch closure: final commits `db76ea56` and `a4b9333`, fifth live rehearsal on HumIQ `59fbb4b9`). For the owner. The closure of the RecruitmentEdge (RMS) integration: what is built, what was
 proved, where, and what is left before an organisation can switch on the formal hand-over.
 
 Evidence levels used in this report. One is never described as another.
@@ -17,10 +17,10 @@ Evidence levels used in this report. One is never described as another.
 | Question | Answer |
 |---|---|
 | 1. Is HumIQ independently ready? | **Yes.** HumIQ works as an HCM product with no recruitment system: the hire form, the bulk upload and the employee API create joiners and employees on their own, all through the same joining rule (section 5). Its production release depends on HumIQ's own go-live conditions ([HUMIQ_PRODUCT_READINESS_REPORT.md](HUMIQ_PRODUCT_READINESS_REPORT.md)), **not** on RecruitmentEdge |
-| 2. Is RecruitmentEdge ready? | **Code: yes; released: no.** Contract 1.1 is built and tested (levels A and B) at RecruitmentEdge commit `0bec080`, pushed to its `feature/dec_14_feature` on 2026-12-17 but **not merged or released**. RecruitmentEdge's `origin/main` (`7cbc668`) and `origin/production` (`17274e4`) do not contain contract 1.1, and still carry 130 Composer advisories (19 high) fixed in `77875ed` |
+| 2. Is RecruitmentEdge ready? | **Code: yes; released: no.** Contract 1.1 is built and tested (levels A and B) at RecruitmentEdge commit `a4b9333` (`0bec080`, pushed to its `feature/dec_14_feature` on 2026-12-17, plus one comment fixed for Pint, not pushed), **not merged or released**. RecruitmentEdge's `origin/main` (`7cbc668`) and `origin/production` (`17274e4`) do not contain contract 1.1, and still carry 130 Composer advisories (19 high) fixed in `77875ed` |
 | 3. Are both systems technically compatible? | **Yes.** Both test against the same signed contract fixtures (level A), and the full journey and every failure case passed between the two running systems (level B) |
 | 4. Has staging integration passed? | **No. It has not run.** There is no HumIQ staging server (`staging.humiq.one` does not resolve), no confirmed RecruitmentEdge staging server, and no staging credentials. Nothing was claimed or faked: the exact procedure is ready ([HUMIQ_RMS_STAGING_REHEARSAL.md](HUMIQ_RMS_STAGING_REHEARSAL.md)) |
-| 5. Work before enabling the formal hand-over for an organisation | Yes, five steps (section 13): release RecruitmentEdge `0bec080`; release HumIQ's final commit; pass the staging rehearsal (level C); connect the production pair; the owner's written approval. Until then organisations keep the existing "on acceptance" trigger |
+| 5. Work before enabling the formal hand-over for an organisation | Yes, five steps (section 13): release RecruitmentEdge `a4b9333`; release HumIQ's final commit; pass the staging rehearsal (level C); connect the production pair; the owner's written approval. Until then organisations keep the existing "on acceptance" trigger |
 | 6. Work before HumIQ's production release | Only HumIQ's own go-live conditions (audit key and anchors, working SMTP, release by the runbook, statutory verification before the first India payroll). **None of them is RMS work** |
 
 **Recommendation: accept the integration as technically complete and compatible at levels A and B. Do not switch any
@@ -32,12 +32,12 @@ production release need not wait for RecruitmentEdge.
 | | HumIQ (`hcms`) | RecruitmentEdge |
 |---|---|---|
 | Branch | `feature/dec_14_feature` | `feature/dec_14_feature` |
-| **Final commit** | **`97fc821b`** | **`0bec080`** |
+| **Final commit** | **`db76ea56`** (launch closure; `59fbb4b9` plus the entitlement observation window, D71; before them `97fc821b`) | **`a4b9333`** (launch closure: Pint on one comment; before it `0bec080`) |
 | Contract 1.1 commits | M2 work (in `15a7ab62` / `07665cef`), fixtures test `803c3582`, closure fixes `1f58eb3e` | `92c55d0` (contract 1.1), `3735b6d` (read-back after employee events), `dcadd96` (read-back after a re-send, hand-overs needing attention), `b05ee80` (a test that read rows without an order), `77875ed` (dependency security update), `2b6b176` (Guzzle 8.8.1), `0bec080` (a test that read the clock twice) |
-| On GitHub (checked 2026-12-17 15:45) | `production` = `main` = `test` = `feature/dec_14_feature` = `09b52a53`: everything, closure fixes included | `feature/dec_14_feature` = `0bec080` (all seven commits); `main` = `7cbc668` and `production` = `17274e4` do not have contract 1.1 |
+| On GitHub | `production` = `main` = `test` = `feature/dec_14_feature` = `d07b4d45` (pushed by the owner on 2026-12-17); the launch closure commits after it are not pushed | `feature/dec_14_feature` = `0bec080` (all seven commits); `a4b9333` not pushed; `main` = `7cbc668` and `production` = `17274e4` do not have contract 1.1 |
 | Working tree | Clean after the documents commit | Clean |
 
-This work pushed, merged and deployed nothing; the owner pushed both branches on 2026-12-17.
+This work pushed, merged and deployed nothing; the owner pushed both branches on 2026-12-17. The fifth live rehearsal and both suites ran on the new final commits ([HUMIQ_LAUNCH_CLOSURE_REPORT.md](HUMIQ_LAUNCH_CLOSURE_REPORT.md) §D, §E).
 
 ## 3. Contract and documents
 
@@ -88,7 +88,9 @@ delivery. B needed one re-send fewer, so RecruitmentEdge sent 15 events instead 
 the first run. Evidence: `~/.cache/humiq-rms-live3/evidence/` (checked to hold no key, secret or `APP_KEY`). The
 table below is the first run; the re-run's results are the same step for step.
 
-**Re-run on the final commits (2026-12-17).** After Guzzle 8.8.1 (S22) in both repositories, with HumIQ `97fc821b` and
+**Fifth run, launch closure (2026-12-17 19:38 → 19:48 IST).** HumIQ `59fbb4b9`, RecruitmentEdge `a4b9333`: the journey and every failure case again, plus no employee from an offer, non-joining, an unknown department, an out-of-order event and joining-date changes during outages on both sides. **83 checks passed, 0 failed** ([HUMIQ_LAUNCH_CLOSURE_REPORT.md](HUMIQ_LAUNCH_CLOSURE_REPORT.md) §E).
+
+**Re-run on the then-final commits (2026-12-17).** After Guzzle 8.8.1 (S22) in both repositories, with HumIQ `97fc821b` and
 RecruitmentEdge `0bec080` on fresh databases: **all 16 steps and every failure case passed, with no code changed and no defect found** (07:33 → 07:44 IST). Real HTTP ran in every direction on Guzzle 8.8.1: events to HumIQ, webhooks to RecruitmentEdge, document fetches, read-backs and the wrong-signature calls. Counts equal the third run: RecruitmentEdge 15 events (19 attempts); HumIQ 15 inbound (14 applied, 1 refused by design); 12 webhooks (32 attempts, 4 replays), all processed once by RecruitmentEdge; 7 documents stored with matching SHA-256. Access logs: HumIQ 15 × 202, 10 × 200, 1 × 409, 1 × 401; RecruitmentEdge 12 × 202, 7 × 200, 4 × 403 (the expired links), 1 × 401; no 5xx. D1, D2 (read back 31 s and 30 s after the re-sends) and D3 (`WEBHOOK_REPLAYED` 0 → 2 → 4) held, and the list of hand-overs needing attention (G1) was checked at five points. Evidence: `~/.cache/humiq-rms-live4/evidence/` (no key, secret or `APP_KEY` in it).
 
 | # | Step | HumIQ shows | RecruitmentEdge shows | Result |
@@ -185,6 +187,9 @@ HumIQ asked to replace after the replacement was accepted.
 
 | Run | Code | Result |
 |---|---|---|
+| HumIQ full suite (Unit + Feature), final code | `db76ea56` | **4,183 passed, 0 failed, 0 skipped** (72,514 assertions) |
+| RecruitmentEdge whole suite (`tests/Unit` + `tests/Feature`), final code | `a4b9333` | **3,098 passed, 0 failed, 0 skipped** (51,264 assertions) |
+| HumIQ concurrency suite on MariaDB 10.11.20 (includes the hand-over race), final code | `db76ea56` | **149 passed, 0 failed, 0 skipped (900 assertions, 33 min)** |
 | HumIQ full suite (Unit + Feature) | `97fc821b` | **4,157 passed, 0 failed, 0 skipped** (72,205 assertions) |
 | HumIQ intake, integration, webhooks, upcoming joiners, enterprise, outbound guards | D1 and D3 fixes (working tree, committed as `1f58eb3e`) | **130 passed, 0 failed** (1,419 assertions) |
 | HumIQ intake channels without RMS, intake, integration, upcoming joiners, employee import | same | **113 passed, 0 failed** (1,125 assertions) |
@@ -198,9 +203,9 @@ HumIQ asked to replace after the replacement was accepted.
 
 Before an organisation switches to the formal hand-over:
 
-1. **RecruitmentEdge release.** Merge `feature/dec_14_feature` (`0bec080`, pushed) into its `production` and deploy
+1. **RecruitmentEdge release.** Push `a4b9333`, merge `feature/dec_14_feature` into its `production` and deploy
    it, to staging first. The owner's decision; not done here.
-2. **HumIQ release.** Deploy `09b52a53` (final code `97fc821b`; already on `origin/production`).
+2. **HumIQ release.** Push the launch closure commits (final code `db76ea56`) and deploy them; `origin/production` holds `d07b4d45`.
 3. **Staging rehearsal (level C).** Two separate staging servers on HTTPS host names, credentials, staging mail that
    reaches nobody, queue workers and schedulers on both; then the procedure in
    [HUMIQ_RMS_STAGING_REHEARSAL.md](HUMIQ_RMS_STAGING_REHEARSAL.md). Record the result in

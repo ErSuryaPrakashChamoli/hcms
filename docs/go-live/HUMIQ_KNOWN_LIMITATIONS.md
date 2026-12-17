@@ -1,6 +1,6 @@
 # HumIQ — known limitations
 
-Status: 2026-12-16 (acceptance closure; RecruitmentEdge integration closure). What the release does not do, or does with a stated limit, and what each means for a customer.
+Status: 2026-12-17 (acceptance closure; RecruitmentEdge integration closure; launch closure). What the release does not do, or does with a stated limit, and what each means for a customer.
 Intake and RMS detail: [docs/hcm-programme/13-known-limitations.md](../hcm-programme/13-known-limitations.md).
 
 ## 1. Product scope
@@ -24,6 +24,8 @@ Intake and RMS detail: [docs/hcm-programme/13-known-limitations.md](../hcm-progr
 | K15 | *Resolved 2026-12-15 (D52 revised).* The asset register, details, search, edits, request fulfilment and reports follow the reader's company, location and department limits | The assets API (`/api/v1/assets`) stays organisation-wide: an API key acts for the organisation and only an administrator issues one with `assets.read` | — |
 | K16 | HumIQ confirms every joining date it applies with `employee.joining_date_changed`, also a date RMS itself sent | RMS treats an unchanged date as a no-op (rehearsed 2026-12-16), so there is no loop; other receivers hear every change | Contract behaviour, kept |
 | K17 | A code rollback across this release leaves a boundary in the audit check | Older code cannot read keyed hashes: its `humiq:audit:verify` reports a break at the first event this release wrote, and this release later reports "unkeyed event after keyed events" where the older code wrote. The schema rollback itself is refused once events exist (D60) | Fix forward; if a rollback happens, record its window in the release record (runbook §5) |
+| K18 | Audit history shows times on the reader's clock with the zone (user's time zone, else the organisation's, default IST; launch closure 2026-12-17); most other list screens (for example Letters "Issued at") still show the stored UTC time without a zone | A time on those lists reads 5½ hours behind IST. Dates (joining, leave, pay periods) are not affected | One display time zone for every screen needs the date-time pickers to store through it as well; post-go-live |
+| K19 | Some actions write two audit rows for one change: the model's field changes, and the named event with its context. Examples: recording an external learning certificate (CREATE plus `external_certificate_recorded`), generating a letter (CREATE plus the template), an employee's move to pre-boarding or to not joined (UPDATE plus the from / to and the reason) | The audit history lists both; the record itself changes once | Kept: the named event carries what the field rows do not (who did it for whom, why) |
 
 ## 2. Intake and RMS
 

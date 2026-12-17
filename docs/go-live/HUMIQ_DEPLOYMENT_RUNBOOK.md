@@ -1,6 +1,6 @@
 # HumIQ — deployment runbook (HCM programme release)
 
-Status: 2026-12-15 (acceptance closure). For the operator who releases branch `feature/dec_14_feature` to production.
+Status: 2026-12-17 (launch closure; sections 9–10 added). For the operator who releases branch `feature/dec_14_feature` to production.
 **Nothing here has been run on production.** The whole sequence was rehearsed on a private MariaDB 10.11.20 staging copy
 (section 7). Each step below needs the owner's authorisation; the commands are exact.
 
@@ -31,9 +31,10 @@ the checks marked *release check* in one go (exit code 1 on any failure); `--sta
 
 ## 2. What this release contains
 
-### 2.1 Migrations (21, all additive)
+### 2.1 Migrations (22)
 
-Nullable columns, new tables and indexes only; no data is rewritten, nothing is dropped.
+Nullable columns, new tables and indexes, and one column widened (learning certificate number, 32 → 100
+characters); no data is rewritten, nothing is dropped.
 
 | Migration | Change |
 |---|---|
@@ -57,8 +58,9 @@ Nullable columns, new tables and indexes only; no data is rewritten, nothing is 
 | `2027_03_03_100001_add_head_to_departments` | Department head (an employee) |
 | `2027_03_05_100001_add_organisation_to_audit_events` | Audit event: the organisation at the time (company, department, location), two indexes. Existing events are not rewritten (D48 revised) |
 | `2027_03_10_100001_create_letter_signing_tables` | E-signature requests and signers for issued letters |
+| `2027_03_12_100001_widen_learning_certificate_numbers` | Learning certificate number 32 → 100 characters (an external credential or a course code made longer numbers, which MariaDB refused). Rolling back refuses while any number is longer than 32 |
 
-Rollback of this release's schema: `php artisan migrate:rollback --step=21` (drops only these columns and tables;
+Rollback of this release's schema: `php artisan migrate:rollback --step=22` (drops only these columns and tables;
 the data recorded in them since the release is lost — export it first if the release ran for a while). Once the
 release has written audit events (`deploy.sh`'s permission sync already does), the two audit migrations refuse to roll
 back (`Not rolled back: … audit events …`): their columns are the only record of how those events were hashed, and
@@ -90,6 +92,8 @@ Tell each organisation's HR administrators before the release.
 | New audit events are keyed (D22) | `HUMIQ_AUDIT_KEYED_CHAIN` (on) | Uses `HUMIQ_AUDIT_CHAIN_KEY`, or a key derived from `APP_KEY` when unset |
 | Salary payment lines (D41) | — | Runs closed from release get one payment line per employee; older runs get theirs when first opened (already-paid runs as paid). `payroll.payments` holders record outcomes |
 | Legacy `POST/GET /api/v1/pre-employees` deprecated (D26) | `humiq.api.deprecations` | Answers carry `Deprecation` / `Sunset: 2027-12-31` headers; still works |
+| Pre-boarding invitations give the organisation's default role (D69) | — | New invitations from Upcoming joiners only. A joiner invited before the release has no role and sees 403 on My profile: invite them again, or give them the Employee role (Users). Pre-boarding still limits them until joining |
+| Audit history shows times on the reader's clock, with the zone (D70) | the user's time zone, else the organisation's | Audit trail, audit history tabs and Change intelligence read in IST (or the user's zone) instead of UTC; nothing stored changes |
 
 Everything else new is **off** until an organisation turns it on (joining requirements, automatic joining approval,
 retention runs, letters on promotion / revision, alumni feedback, payment separation of duties, notice decision
@@ -118,7 +122,7 @@ approval, contract extension approval).
 
 The scheduler runs `humiq:letters:esign-expire` hourly; nothing else to set up.
 
-### 2.6 Statutory rule versions (D64–D66)
+### 2.6 Statutory rule versions (D64–D66, launch closure)
 
 `deploy.sh` loads them with the production baseline (`humiq:compliance:sync`); nothing to set.
 
@@ -127,6 +131,8 @@ The scheduler runs `humiq:letters:esign-expire` hourly; nothing else to set up.
 | EPF v4 (from 17 Sep 2026, corrects v3) | A September 2026 run (or a re-run, or arrears into it) splits PF: 1–16 Sep at the ₹15,000 ceiling, 17–30 Sep at ₹25,000, on day-proportionate wages. Runs already finalised are not changed. Other months as before |
 | TDS v5 (from 1 Apr 2026, corrects v4) | Tax year 2026-27 shows the Income-tax Act, 2025 sections (s.123 for the old 80C …) on Declare investments, declarations, Form No. 124, payslips and the website calculator; declared home-loan interest now counts (up to ₹2,00,000) |
 | PT Assam v2 (from 2 Apr 2025) | The 2025 slabs; above-60 exemption within ₹5 lakh a year |
+| LWF Punjab v2 (from 15 Dec 2014) and LWF Tamil Nadu v2 (from 2 Dec 2022), launch closure | Correct only the start dates of v1 (placeholders) from the official gazettes; amounts unchanged, so no deduction changes |
+| BONUS v2, evidence revision `launch-closure-2026-12-17` | The ₹21,000 ceiling now rests on the gazette S.O. 4711(E); no figure changes |
 
 After the release a platform administrator resolves the seven open regulatory notices (Compliance → Regulatory
 notices → Resolve, with EPF v4 or TDS v5), then a second administrator verifies the versions in use:
@@ -184,37 +190,41 @@ it. Switching an organisation to the formal hand-over is a separate step (sectio
 |---|---|
 | Deploy failed mid-way | `deploy.sh` leaves the site in maintenance mode: fix the cause and run it again |
 | Code defect, data fine | Prefer fixing forward. Otherwise check out the previous release tag / commit, `./deploy.sh --yes` on it. The new columns and tables are ignored by older code; leave them. The older code cannot read keyed audit hashes: its `humiq:audit:verify` reports the chain broken at the first event this release wrote, and back on this release the check reports "unkeyed event after keyed events" where the older code started writing. Record the rollback window in the release record: that boundary is the rollback, not tampering |
-| Schema must go | Only before this release has written audit events, so not once `deploy.sh` has finished: the two audit migrations then refuse to roll back and the rollback stops there (the newer migrations above them are already rolled back; `migrate --force` puts them back). Before that point: `php artisan down`, export the new tables if they hold data (`payroll_payment_lines`, `employment_change_requests`, `asset_liabilities`, `internal_applications`, `contract_extensions`, `alumni_feedback`, `letter_signing_requests`, `letter_signers`), `php artisan migrate:rollback --step=21`, previous code, `up`. After it: keep the schema (row above) or restore the backup (row below) |
+| Schema must go | Only before this release has written audit events, so not once `deploy.sh` has finished: the two audit migrations then refuse to roll back and the rollback stops there (the newer migrations above them are already rolled back; `migrate --force` puts them back). Before that point: `php artisan down`, export the new tables if they hold data (`payroll_payment_lines`, `employment_change_requests`, `asset_liabilities`, `internal_applications`, `contract_extensions`, `alumni_feedback`, `letter_signing_requests`, `letter_signers`), `php artisan migrate:rollback --step=22`, previous code, `up`. After it: keep the schema (row above) or restore the backup (row below) |
 | Data damaged | Restore the backup from step 3 (`backup-and-disaster-recovery.md` §5). Every change since the backup is lost |
 | Audit verification fails after release | Do not delete anything. Check `HUMIQ_AUDIT_CHAIN_KEY` / `APP_KEY` match the values events were signed with (`HUMIQ_AUDIT_CHAIN_PREVIOUS_KEYS` for rotated keys); a key change, not tampering, is the usual cause |
 
 ## 6. Not done here, needs production access
 
-- The release on production MariaDB, and a restore rehearsal on the production host. The owner pushed `aaf69e5b`
-  (which already holds all 21 migrations) to `origin/production` on 2026-12-15; whether it was deployed is not known
-  here. If it was, production has run these migrations: run `humiq:release:check --stage=after` there now.
+- The release on production MariaDB, and a restore rehearsal on the production host. `origin/production` is
+  `d07b4d45` (pushed by the owner on 2026-12-17), which holds the first 21 migrations; the 22nd (certificate number
+  widening) comes with the launch closure commits, not yet pushed. Whether production was deployed from `d07b4d45` is
+  not known here. If it was, the next release runs one pending migration; `humiq:release:check --stage=before` lists it.
 - The production checks in section 4.
 - Resolving the seven regulatory notices and the second-administrator verification of the India statutory packs (owner +
   compliance reviewer), following the worksheet (2.6).
 - Connecting a live payment provider, SMS / WhatsApp / push providers, an external e-sign provider (paid services, owner
   decision).
 
-## 7. Staging rehearsal (done, 2026-12-17, release `97fc821b`)
+## 7. Staging rehearsal (done, 2026-12-17/18, final release `db76ea56`)
 
 A private MariaDB 10.11.20 server (production's engine and line), on the build machine, with fictional data only.
 Scripts and logs are kept outside the repository (`~/.cache/humiq-hcm-2026-12-14/mariadb/staging.sh`,
-`ops/ops-rehearsal.sh`, `focused/mariadb-pass3.txt`, `focused/ops-ops2.txt`, `focused/ops-ops2mail.txt`).
+`ops/ops-rehearsal.sh`, `focused/mariadb-pass5.txt`, `focused/ops-ops4.txt`; the run on `59fbb4b9` in
+`focused/mariadb-pass4.txt`, `focused/ops-ops3.txt`; on `97fc821b` in `focused/mariadb-pass3.txt`, `focused/ops-ops2.txt`,
+`focused/ops-ops2mail.txt`). Run 2026-12-17 23:59 → 2026-12-18 00:12 IST, in the release worktree with no uncommitted
+change. The results match the runs on `59fbb4b9` and `97fc821b`; the counts below are the new run's.
 
 | Step | Result |
 |---|---|
 | Production state: the production code (the database folder of `origin/production` before this release) installs and seeds a fresh schema, plus the fictional demo organisation | 515 tables, 41,290 rows |
-| Release `97fc821b`, as `deploy.sh` runs it: `humiq:backup`, `migrate --force --isolated` (21 pending), `db:seed`, `humiq:sync-permissions`, the data step, demo top-up | All exit 0; all 21 migrations ran; no table lost rows |
-| `humiq:audit:verify` after the release | 2,529 tenant events and 128 platform events verified |
+| Release `db76ea56`, as `deploy.sh` runs it: `humiq:backup`, `migrate --force --isolated` (22 pending), `db:seed`, `humiq:sync-permissions`, the data step, demo top-up | All exit 0; all 22 migrations ran; no table lost rows |
+| `humiq:audit:verify` after the release | 2,529 tenant events and 137 platform events verified |
 | `humiq:config:validate` | Only the staging copy's own settings flagged (11 errors, 3 warnings: http URL, root database user, array mailer, debug log level, no health token, open `.env`, seed password); MariaDB accepted |
-| Roll back the 21 migrations on the upgraded database | Refused once the release had written audit events (D60): the rollback stopped at `add_organisation_to_audit_events` ("68 audit events have their organisation sealed into the hash"); `migrate` restored the one newer migration; the chain still verifies (2,529 + 128) |
-| Roll back the 21 migrations on a fresh install (no events), re-apply | Schema after the rollback identical to production's; re-apply exit 0 |
-| Fresh install of the release | Schema identical to the upgraded one (36 s) |
-| Restore the pre-release backup into an empty database | Checksum verified; restored in 5 s; row counts identical to the production state |
+| Roll back the 22 migrations on the upgraded database | Refused once the release had written audit events (D60): the two newest rolled back, then the rollback stopped at `add_organisation_to_audit_events` ("68 audit events have their organisation sealed into the hash"); `migrate` put the two back; the chain still verifies (2,529 + 137) |
+| Roll back the 22 migrations on a fresh install (no events), re-apply | Schema after the rollback identical to production's; re-apply exit 0 |
+| Fresh install of the release | Schema identical to the upgraded one (38 s) |
+| Restore the pre-release backup into an empty database | Checksum verified; restored in 6 s; row counts identical to the production state |
 | Migrate the restored copy | Schema identical to the upgraded one; audit chains verify (2,461 + 107) |
 | Concurrency suite (`tests/MySql`) on the same server | See HUMIQ_TEST_REPORT.md §3 |
 
@@ -225,16 +235,16 @@ Operations rehearsal on the staging copy, after the release (mail went to a loca
 | 1 | `humiq:release:check --stage=before` with no backup | Exit 1: "Backup taken for this release" FAIL (no backup), as it must |
 | 2 | `humiq:backup`, then `humiq:backup --verify` | Backup written; checksum verified (exit 0) |
 | 3 | Release check again | Exit 0 |
-| 4 | Audit: an event with `HUMIQ_AUDIT_CHAIN_KEY` set, `humiq:audit:anchor`, `humiq:audit:verify` | New event signed with the key of its own (`hmac1:872eb78c1589`); both chains anchored to a separate folder (`2026-12.jsonl`); verify exit 0 (2,530 + 128 events: older events keep their `APP_KEY`-derived key) |
+| 4 | Audit: an event with `HUMIQ_AUDIT_CHAIN_KEY` set, `humiq:audit:anchor`, `humiq:audit:verify` | New event signed with the key of its own (`hmac1:872eb78c1589`); both chains anchored to a separate folder (`2026-12.jsonl`); verify exit 0 (2,530 + 137 events: older events keep their `APP_KEY`-derived key) |
 | 5 | Release check `--mail-to=ops@staging.humiq.one` | Exit 0; the message arrived in the sink |
 | 5b | Release check `--mail-to` a reserved address | Exit 1: "reserved address that is never mailed" (D61) |
 | 6 | A notification e-mail through a real queue worker (`queue:work --memory=512 …`) | Recorded "sent"; the message arrived in the sink |
 | 6b | A notification e-mail to a demo account (reserved domain) | Recorded "Not sent" with the reason, not retried (D62) |
 | 7 | The mail server goes down | First attempt: the error is recorded and the delivery waits for a retry; after the retries: "failed" ("Connection refused") |
 | 8 | `schedule:run` | Exit 0 |
-| 9 | `humiq:release:check --stage=after` with worker and scheduler running | Exit 0: worker and scheduler heartbeats PASS, anchors written 8 minutes before, no migration pending; the failed delivery of step 7 counted ("Notification deliveries failed in the last day" WARN 1) |
-| 9b | The same check with the scheduler stopped (mail-only rerun on `a26e4d0d`, `focused/ops-ops2mail.txt`) | Exit 1: "Scheduler heartbeat" FAIL (last beat 586 s before) |
-| 10 | `humiq:readiness` | Exit 1 on the staging copy's own settings (http URL, debug log, insecure cookie, no health token; validator 9 errors, 3 warnings), on the 15 fictional demo accounts on reserved domains, and on the statutory gate (65 rules, 0 verified, 7 open notices), as expected for staging; production must pass it |
+| 9 | `humiq:release:check --stage=after` with worker and scheduler running | Exit 0: worker and scheduler heartbeats PASS, anchors written 7 minutes before, no migration pending; the failed delivery of step 7 counted ("Notification deliveries failed in the last day" WARN 1) |
+| 9b | The same check with the scheduler stopped (mail-only rerun on `a26e4d0d`, `focused/ops-ops2mail.txt`; not repeated) | Exit 1: "Scheduler heartbeat" FAIL (last beat 586 s before) |
+| 10 | `humiq:readiness` | Exit 1 on the staging copy's own settings (http URL, debug log, insecure cookie, no health token; validator 9 errors, 3 warnings), on the 15 fictional demo accounts on reserved domains, and on the statutory gate (67 rules, 0 verified, 7 open notices), as expected for staging; production must pass it |
 
 Found by the first operations rehearsal and fixed before this one: the release check's false mail pass (D61), the
 schema rollback that left the audit chain unverifiable (D60), demo e-mail logged as sent (D62), and a worker started
@@ -255,3 +265,41 @@ Not part of the HumIQ release. Do it only when every row holds, in this order:
 
 Undo: set the trigger back to "on acceptance"; hand-overs already received stay as upcoming joiners.
 
+
+## 9. From the first sign-in to the first payroll
+
+After a first install (`docs/operations/deploy-commands.md` §2) or the release above. Each step names the screen or
+the command as the code has it; none of it has been run on production.
+
+| # | Step | Who | Where / command | Done when |
+|---|---|---|---|---|
+| 1 | First platform operator | Server operator | `.env`: `HUMIQ_BOOTSTRAP_OPERATOR_EMAIL`, `HUMIQ_BOOTSTRAP_OPERATOR_NAME`, then `php artisan db:seed --force` (ProductionSeeder: created once, sent a password-reset link; no password is ever set by the seeder) | The operator signs in and enrols MFA |
+| 2 | Platform checks | Platform operator | `php artisan humiq:readiness` and **Platform → Platform readiness** | No FAIL line other than the statutory gate (step 9) |
+| 3 | Commercial set-up (optional for a pilot) | Two platform operators | **Platform → Plans**, Billing catalogue, Tax & invoicing (maker and checker): `docs/operations/commercial-configuration-runbook.md` | Only if invoices are issued from HumIQ |
+| 4 | First organisation (tenant) | Platform operator | **Platform → Tenants → New** with a reason (or `HUMIQ_BOOTSTRAP_TENANT_*` with `db:seed --force`): `docs/operations/tenant-operations-runbook.md` §1–2 | The organisation's first administrator receives the invitation (valid `HUMIQ_INVITATION_HOURS`, 72) |
+| 5 | Organisation set-up | Organisation administrator | **Getting started**; **Configuration → Setup** (each area); **Organisation → Companies** (locale step: country, state, city, time zone, currency), **Organisation → Establishments**, departments, designations, locations | Getting started shows every set-up step done |
+| 6 | Statutory and pay set-up | Organisation administrator | **Compliance → Statutory profiles** (PF, ESI, PT and LWF state per establishment; gratuity in or over CTC); **Compensation → Salary structures** (builder, approval by someone else); **Payroll → Payment banks** | One approved structure per population; every establishment has a profile |
+| 7 | People | Organisation administrator / HR | **People → Employees → New** (hire wizard) or **Data import** (employees workbook, names not codes; staged check, then run); joiners appear on **Upcoming joiners**; **Invite to pre-boarding** sends the sign-in link | Data import run shows no errors; each employee has a salary (Current salary on the 360 view) |
+| 8 | Joining | HR | Pre-joiners see only My joining, My profile and the task inbox until joining day; **Mark as joined** checks the joining requirements set in Setup (`employee.joining.*`) | Joined employees are active; nobody is active before joining |
+| 9 | Statutory verification (blocks payroll finalisation) | Two platform administrators | Resolve the seven notices (**Compliance → Regulatory notices**), then verify each version payroll uses (**Compliance → Rule verification**), following [india-statutory-verification-worksheet-2026-12.md](../compliance/india-statutory-verification-worksheet-2026-12.md) | `humiq:readiness` statutory gate passes; with `payroll.enforce_verified_rules` on (default), finalising a month that uses an unverified version is refused with the list of versions |
+| 10 | First payroll | Payroll team (two people) | **Payroll → Run payroll**: Pay month, Attendance (process, close), **Pre-payroll checks**, Run payroll, Review and approve (someone else), Close payroll, Publish payslips, Pay (bank file, journal voucher, mark as paid) | Payslips published; **Payments** shows one line per employee |
+
+Run the first payroll in parallel with the previous system for at least one month and compare net pay, PF, ESI, PT,
+LWF and TDS per employee before relying on it.
+
+## 10. Incidents and recovery
+
+| Situation | First action | Command / place | Then |
+|---|---|---|---|
+| Site down or 500 everywhere | `GET /up` (200 and `X-HumIQ-Release`), `GET /health/live`, `GET /health/ready` | `php artisan humiq:readiness`; Platform → Errors; `storage/logs` | A stale PHP opcode cache after a deploy serves the old release: reload PHP-FPM / Apache (deploy.sh step) |
+| Nothing goes out (mail, notifications, exports) | Worker heartbeat | `php artisan humiq:release:check --stage=after` ("Queue worker heartbeat"); `supervisorctl status` / `systemctl status` of the worker | Restart the worker (`php artisan queue:restart` after a fix); failed jobs: Platform → Failed jobs; stuck notifications: `php artisan humiq:notifications:recover {--tenant=}` |
+| Nothing runs on time (accruals, reminders, attendance) | Scheduler heartbeat | release check "Scheduler heartbeat"; the website account's crontab | Put the `schedule:run` cron back; jobs that missed their minute run at the next due time |
+| Mail rejected by the server | release check `--mail-to=<mailbox>` | The answer of the mail server in the check's output | Fix `MAIL_*` in `.env`, `php artisan config:cache` (deploy only), re-run the check; a failed mail never stops the action that sent it (one "Mail could not be sent." warning) |
+| Webhooks to RecruitmentEdge failing | Integrations → the connection's health | release check "Webhook deliveries given up in the last day" | After the receiver is back: **Replay** / **Replay selected** on the recruitment connection page or **Enterprise → Webhook deliveries** (audited); nothing is applied twice (event ids) |
+| A user locked out of MFA | Confirm identity out of band | `php artisan humiq:mfa:reset {email} --reason="…"` (or `humiq:mfa:off` to switch MFA off for that person) | Both are audited with the reason |
+| Audit verification fails | Do not delete anything | `php artisan humiq:audit:verify {--tenant=}` | Check `HUMIQ_AUDIT_CHAIN_KEY` / `APP_KEY` against the keys events were signed with (`HUMIQ_AUDIT_CHAIN_PREVIOUS_KEYS`); compare with the anchors on the anchor disk (`humiq:audit:anchor` lines); a key change, not tampering, is the usual cause |
+| Data damaged or lost | Stop writes: `php artisan down` | `php artisan humiq:backup --list`, `--verify=<file>` | Restore per `docs/operations/backup-and-disaster-recovery.md` §5; then `humiq:audit:verify`, `humiq:release:check --stage=after`; record what was lost since the backup |
+| A deletion or export stuck | Tenant operations | `docs/operations/runbooks/recovery.md` | `php artisan humiq:deletions:reconcile` after any restore |
+| Payroll month finalised with wrong data | Do not edit rows | **Run payroll → Reopen month** (guided, audited) | Arrears or a corrected run, never a database edit |
+
+Record each incident (what, when, who, commands run, outcome) in the release record.

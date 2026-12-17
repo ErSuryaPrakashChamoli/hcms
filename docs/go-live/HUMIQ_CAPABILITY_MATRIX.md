@@ -1,6 +1,6 @@
 # HumIQ — capability matrix
 
-Status: 2026-12-17 (acceptance closure; integration readiness closure). Evidence = test files in `tests/`; the full-suite result for these files is in HUMIQ_TEST_REPORT.md.
+Status: 2026-12-17 (acceptance closure; integration readiness closure; launch closure). Evidence = test files in `tests/`; the full-suite result for these files is in HUMIQ_TEST_REPORT.md.
 
 For the owner and the release reviewer. It replaces `docs/hcm-programme/03-capability-matrix.md` (written before the
 2026-12-14 build) as the capability record of the go-live set.
@@ -14,9 +14,10 @@ For the owner and the release reviewer. It replaces `docs/hcm-programme/03-capab
 - **Blocked by an external dependency**: needs a paid or external provider, or the separate RMS repository.
 - **Requires authorised production action**: built and tested; only an owner or production step is missing.
 
-Method: a review of the code and the tests on `feature/dec_14_feature`, updated after the go-live fixes and the
-acceptance closure. Every evidence file then ran in the full suite on the final code (commit `97fc821b`: 4,157 passed, 0 failed, 0 skipped;
-HUMIQ_TEST_REPORT.md §2). A page-render test (`tests/Feature/Admin/*PagesRenderTest.php`) never counts as evidence.
+Method: a review of the code and the tests on `feature/dec_14_feature`, updated after the go-live fixes, the
+acceptance closure and the launch closure. Every evidence file then ran in the full suite on the final code (commit
+`db76ea56`: 4,183 passed, 0 failed, 0 skipped; HUMIQ_TEST_REPORT.md §2), and the evidence check found every cited test file run and passed
+(launch closure report, section C). A page-render test (`tests/Feature/Admin/*PagesRenderTest.php`) never counts as evidence.
 Rows marked *(requirement)* are the sentences under a scope list, not its bullets. Code names are classes under
 `app/`; tests are paths from the repository root.
 
@@ -117,7 +118,7 @@ rows"); the other six are complete in code and wait on a product decision, a pai
 | Upcoming joiner management | Complete and verified | `UpcomingJoiners` · `tests/Feature/HroneParity/UpcomingJoinersTest.php` | Date change, not joining, documents zip |
 | Preboarding access | Complete and verified | `MyJoining`, `humiq.preboarding.permissions` · `tests/Feature/Intake/PreboardingAccessTest.php` | Limited by default (D21) |
 | Employee self-service onboarding | Complete and verified | `MyJoining`, `Onboarding` · `tests/Feature/Intake/PreboardingAccessTest.php`, `tests/Feature/Onboarding/OnboardingTest.php` | — |
-| Personal information collection | Complete and verified | `ProfileChanges`, onboarding item `profile_section` · `tests/Feature/HroneParity/ProfileSelfEditTest.php`, `tests/Feature/HroneParity/OnboardingInductionTasksTest.php`, `tests/Feature/Intake/JoiningReadinessTest.php` | Self-edit is off until Setup opens a section. No test has a pre-joiner edit their own profile |
+| Personal information collection | Complete and verified | `ProfileChanges`, onboarding item `profile_section` · `tests/Feature/HroneParity/ProfileSelfEditTest.php`, `tests/Feature/HroneParity/OnboardingInductionTasksTest.php`, `tests/Feature/Intake/JoiningReadinessTest.php`, `tests/Feature/Intake/PreJoinerProfileJourneyTest.php`, `tests/Feature/Intake/PreboardingAccessTest.php` | Self-edit is off until Setup opens a section. A pre-joiner edits the opened sections (at once or through approval), never another record, pay or payroll; done hands-on too (launch closure 2026-12-17, journey 2), which found and fixed the invitation giving no role and the menu listing closed areas |
 | Document collection | Complete and verified | `DocumentRules`, onboarding item `document` · `tests/Feature/HroneParity/DocumentRulesTest.php`, `tests/Feature/Intake/JoiningReadinessTest.php` | — |
 | Document verification | Complete and verified | `Documents::review` · `tests/Feature/Documents/DocumentsTest.php`, `tests/Feature/HroneParity/DocumentRulesTest.php` | The uploader cannot verify; RMS "verified" is never trusted (D8) |
 | Background verification readiness | Complete and verified | `Bgv` · `tests/Feature/Bgv/BgvTest.php`, `tests/Feature/Bgv/BgvCallbackSecurityTest.php` | Consent, checks, signed vendor callback; no vendor connected |
@@ -222,7 +223,7 @@ rows"); the other six are complete in code and wait on a product decision, a pai
 | Document access restrictions | Complete and verified | `DocumentAccess`, `RestrictedDocumentScope`, `DocumentAccess::notificationFilter` · `tests/Feature/Documents/RestrictedDocumentTypesTest.php`, `tests/Feature/Documents/OwnDocumentAccessTest.php` | Lists, 360, search, zips, API, downloads and (since D49) notifications follow the type's roles |
 | Retention policies | Complete and verified | `DocumentRetention`, `ApplyDocumentRetention` · `tests/Feature/Documents/DocumentRetentionTest.php`, `tests/Feature/Offboarding/RetentionAndLegalHoldTest.php` | Daily run off by default; legal hold per document |
 | Employment letters | Complete and verified | `Letters`, `LetterContext`, `LetterSigning` · `tests/Feature/Letters/LetterStudioTest.php`, `tests/Feature/Exit/ExitTest.php`, `tests/Feature/Letters/ESign/LetterSigningTest.php`, `tests/Feature/Letters/ESign/ExternalSigningDriverTest.php` | E-signature: organisation signers then the employee, in order; typed name and consent; tamper check before each signature; signed copy with an evidence certificate; decline, cancel, expiry (D54). External providers through the REST adapter, not yet run against a live provider (K6) |
-| Offer and appointment-related documents where applicable | Complete and verified | `Letters` (offer, appointment types) · `tests/Feature/Letters/LetterStudioTest.php`, `tests/Feature/Experience/Employee360FoldersTest.php` | Offers are made in RMS. The default Appointment template text has no test of its own |
+| Offer and appointment-related documents where applicable | Complete and verified | `Letters` (offer, appointment types) · `tests/Feature/Letters/LetterStudioTest.php`, `tests/Feature/Experience/Employee360FoldersTest.php`, `tests/Feature/Letters/AppointmentLetterJourneyTest.php` | Offers are made in RMS. The default Appointment letter is generated, rendered, approved by someone else, issued, filed and audited; done hands-on too (launch closure 2026-12-17, journey 3), which found and fixed Approve being offered to the requester |
 | Confirmation letters | Complete and verified | `ConfirmationReviews` (`letter_on_confirm`), `PolicyLetters` · `tests/Feature/Lifecycle/ConfirmationLetterTest.php` | Confirming drafts exactly one letter (not issued); waits for approval when the template asks; none without a named letter or policy |
 | Promotion letters | Complete and verified | `DraftChangeLetters`, `PolicyLetters` · `tests/Feature/Employment/EmploymentChangeRequestsTest.php` | Drafted, never issued; off by default |
 | Transfer letters | Complete and verified | `TransferRequests` (`letter_on_request_approval`, `letter_on_effect`) · `tests/Feature/HroneParity/LetterRegistersTest.php` | — |
@@ -259,7 +260,7 @@ rows"); the other six are complete in code and wait on a product decision, a pai
 | Training assignments | Complete and verified | `Learning` (rule and recurring) · `tests/Feature/Learning/LearningTest.php`, `tests/Feature/Learning/CatalogueAndEnrolmentTest.php` | — |
 | Learning completion | Complete and verified | `Completions` · `tests/Feature/Learning/LearningTest.php`, `tests/Feature/Learning/CatalogueAndEnrolmentTest.php` | — |
 | Assessments | Complete and verified | `Assessments` · `tests/Feature/Learning/LearningTest.php` | — |
-| Certifications | Complete and verified | `Certificates` · `tests/Feature/Learning/LearningTest.php`, `tests/Feature/Learning/SkillsAndDevelopmentTest.php`, `tests/Feature/Learning/LearningAutomationTest.php` | External certificates (`Certificates::recordExternal()`, `verify()`) untested |
+| Certifications | Complete and verified | `Certificates` · `tests/Feature/Learning/LearningTest.php`, `tests/Feature/Learning/SkillsAndDevelopmentTest.php`, `tests/Feature/Learning/LearningAutomationTest.php`, `tests/Feature/Learning/ExternalCertificatesTest.php` | External certificates recorded, verified, revoked (a revoked one cannot be verified), audited, kept inside the organisation; done hands-on too (launch closure 2026-12-17, journey 1), which found and fixed a certificate number longer than production's column (now 100) |
 | Skill development | Complete and verified | `SkillAssessments`, `SkillProfiles` · `tests/Feature/Learning/SkillsAndDevelopmentTest.php` | — |
 | Learning records | Complete and verified | `Completions` · `tests/Feature/Learning/CatalogueAndEnrolmentTest.php`, `tests/Feature/Learning/LearningSecurityAndApiTest.php` | Immutable; corrected by a new record |
 | Training reports | Complete and verified | `LearningAnalytics` · `tests/Feature/Learning/LearningSecurityAndApiTest.php`, `tests/Feature/Learning/LearningScaleTest.php` | — |
@@ -399,7 +400,7 @@ rows"); the other six are complete in code and wait on a product decision, a pai
 | What changed | Complete and verified | field-level changes · `tests/Feature/Audit/AuditTrailTest.php` | — |
 | Previous value | Complete and verified | `before` per field · `tests/Feature/Audit/AuditTrailTest.php` | — |
 | New value | Complete and verified | `after` per field · `tests/Feature/Audit/AuditTrailTest.php` | — |
-| When it happened | Complete and verified | `occurred_at` · `tests/Feature/Audit/AuditTrailTest.php`, `tests/Feature/Audit/KeyedAuditChainTest.php` | — |
+| When it happened | Complete and verified | `occurred_at` · `tests/Feature/Audit/AuditTrailTest.php`, `tests/Feature/Audit/KeyedAuditChainTest.php`, `tests/Feature/Audit/AuditTimesOnViewerClockTest.php` | Shown on the reader's clock with the zone, and the date filter uses the reader's days (launch closure 2026-12-17: it showed UTC without a zone). Other list screens: K18 |
 | Which tenant and organisation were involved | Complete and verified | `tenant_id`, `AuditOrganisation` (company, department, location at the time, sealed in the hash) · `tests/Feature/Audit/AuditTrailTest.php`, `tests/Feature/Audit/AuditOrganisationSnapshotTest.php` | Events from before the release carry no organisation; their filter falls back to the unit's people now (D48 revised) |
 | Relevant source or request reference | Complete and verified | `source`, `request_id`, `operation_id`, `approval_reference` · `tests/Feature/Audit/AuditTrailTest.php`, `tests/Feature/Audit/AuditHardeningTest.php` | — |
 | Sensitive data protected in audit records *(requirement)* | Complete and verified | masking · `tests/Feature/Audit/AuditTrailTest.php`, `tests/Feature/Employment/SensitiveDataTest.php`, `tests/Feature/Talent/TalentSecurityAndApiTest.php` | — |
@@ -471,5 +472,6 @@ itself (M15) are the owner's.
   backup.
 - Not built, recorded for after go-live: split shifts, pull-mode attendance devices, matching people to internal
   openings, Aadhaar eSign / digital-certificate signing through a contracted provider (K6).
-- Untested parts of complete rows: external learning certificates (`Certificates::recordExternal()`, `verify()`); a
-  pre-joiner editing their own profile; the default Appointment letter text.
+- Untested parts of complete rows: none left. The three named at the integration closure (external learning
+  certificates, a pre-joiner editing their own profile, the default Appointment letter) have tests and were done by
+  hand in the browser at the launch closure (HUMIQ_LAUNCH_CLOSURE_REPORT.md §A).

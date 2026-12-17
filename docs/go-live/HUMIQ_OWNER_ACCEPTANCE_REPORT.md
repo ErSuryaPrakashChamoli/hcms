@@ -1,5 +1,7 @@
 # HumIQ — owner acceptance report
 
+> **Launch closure, 2026-12-17/18.** The final code is now HumIQ `db76ea56` and RecruitmentEdge `a4b9333`. The full suite, the MariaDB concurrency suite and the staging and operations rehearsals ran again on `db76ea56` (it fixes a timing fault the full suite found on `59fbb4b9`, D71); RecruitmentEdge's suite ran on `a4b9333` and the live journey on HumIQ `59fbb4b9` with RecruitmentEdge `a4b9333`; the three untested parts of complete rows were done by hand and tested: [HUMIQ_LAUNCH_CLOSURE_REPORT.md](HUMIQ_LAUNCH_CLOSURE_REPORT.md). Figures below are the record of `97fc821b` / `0bec080` unless this banner says otherwise.
+
 Status: 2026-12-17 (acceptance closure and RecruitmentEdge integration readiness closure). For the owner. It answers
 both closure reviews item by item.
 

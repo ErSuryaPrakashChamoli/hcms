@@ -1,6 +1,6 @@
 # HumIQ — master roadmap
 
-Status: 2026-12-17 (acceptance closure; RecruitmentEdge integration readiness closure; push status). For the owner. One roadmap for the HCM programme (prompts of 2026-12-14). It replaces
+Status: 2026-12-17 (acceptance closure; RecruitmentEdge integration readiness closure; push status; launch closure). For the owner. One roadmap for the HCM programme (prompts of 2026-12-14). It replaces
 `docs/hcm-programme/04-roadmap.md` as the plan of record; that file keeps the intake programme's history.
 
 Priority order: people's data and money first, then trustworthy intake, then wrong results, then functional gaps, then
@@ -30,6 +30,7 @@ operability and go-live. New behaviour ships off (as before) unless it fixes a d
 | M16 | Acceptance closure (2026-12-15/16): capability reconciliation (282 of 288 complete), asset register scope (D52 revised), audit organisation at the time (D48 revised), letters e-signature (D54), release checks (D55), no hard-coded statutory figures (D56), MariaDB 10.11 staging rehearsal with operations checks and the fixes it found (D57–D62) | Done, tested: [HUMIQ_OWNER_ACCEPTANCE_REPORT.md](HUMIQ_OWNER_ACCEPTANCE_REPORT.md) |
 | M17 | RecruitmentEdge integration readiness closure (2026-12-16): one final commit per repository, contract 1.1 verified on both sides, the 16-step journey and every failure case between two running systems (fixes D1–D3, G1), acknowledgement set-up, administrators' monitoring, intake channels proved independent of RMS, staging procedure; statutory notices fixed; dependency audits clean in both repositories (S21, S22) | Done, tested (levels A and B); **staging (level C) not run: no staging servers or credentials** — [HUMIQ_RMS_INTEGRATION_ACCEPTANCE_REPORT.md](HUMIQ_RMS_INTEGRATION_ACCEPTANCE_REPORT.md) |
 | M18 | RecruitmentEdge staging rehearsal and switch-on per organisation | **Owner / operator action**: [HUMIQ_RMS_STAGING_REHEARSAL.md](HUMIQ_RMS_STAGING_REHEARSAL.md), runbook §8. Not a condition of HumIQ's release |
+| M19 | Launch closure (2026-12-17/18): the three untested parts of complete rows done by hand in the browser and given tests (external learning certificates, pre-joiner profile editing, the default Appointment letter); the seven defects they found fixed (D68–D70); tests held to production's column limits (D67); the entitlement observation window on the application clock (D71, found by the full suite); Punjab and Tamil Nadu LWF dates and the bonus ceiling from official gazettes; the RecruitmentEdge live rehearsal repeated with joining-date changes, non-joining, an unknown department and an out-of-order event; runbook first sign-in → first payroll and incidents | Done, tested: [HUMIQ_LAUNCH_CLOSURE_REPORT.md](HUMIQ_LAUNCH_CLOSURE_REPORT.md) |
 
 ## 2. After go-live (not in this programme)
 

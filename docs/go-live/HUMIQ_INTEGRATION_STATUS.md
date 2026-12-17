@@ -1,6 +1,6 @@
 # HumIQ — integration status (RecruitmentEdge RMS)
 
-Status: 2026-12-17 (integration readiness closure). Contract: [docs/api/rms-handover-contract.md](../api/rms-handover-contract.md), version 1.1;
+Status: 2026-12-17 (integration readiness closure; launch closure). Contract: [docs/api/rms-handover-contract.md](../api/rms-handover-contract.md), version 1.1;
 generated partner kit: [docs/api/rms-connection-kit.md](../api/rms-connection-kit.md). Acceptance verdict and answers:
 [HUMIQ_RMS_INTEGRATION_ACCEPTANCE_REPORT.md](HUMIQ_RMS_INTEGRATION_ACCEPTANCE_REPORT.md).
 
@@ -10,7 +10,7 @@ machine · **C** tested between two separate staging servers · **D** verified i
 | Level | State |
 |---|---|
 | A | Done on both sides (sections 2–4) |
-| B | Done: four rehearsals (section 5); the second (2026-12-16), the third (after the dependency updates) and the fourth, on the final commits of both (2026-12-17), ran the whole 16-step journey and every failure case |
+| B | Done: five rehearsals (section 5); the second (2026-12-16), the third (after the dependency updates), the fourth and the fifth (launch closure, on HumIQ `59fbb4b9` and RecruitmentEdge `a4b9333`, 2026-12-17; HumIQ's final `db76ea56` changes only the entitlement observation window, D71) ran the whole 16-step journey and every failure case; the fifth added joining-date changes during outages, non-joining, an unknown department and an out-of-order event |
 | C | **Not run**: no staging servers or credentials exist. Procedure: [HUMIQ_RMS_STAGING_REHEARSAL.md](HUMIQ_RMS_STAGING_REHEARSAL.md) |
 | D | **Not done**: RecruitmentEdge's contract 1.1 is not released, and no organisation uses the formal hand-over |
 
@@ -88,6 +88,10 @@ fixtures in RecruitmentEdge, copy them to HumIQ, and run both.
 
 ## 5. Live rehearsals between two running systems (level B, 2026-12-16 and 17)
 
+### 5.00 Fifth rehearsal: launch closure, the final commits (2026-12-17 19:38 → 19:48 IST)
+
+HumIQ `59fbb4b9` on 127.0.0.1:8130 and RecruitmentEdge `a4b9333` on :8131; fresh databases, real HTTP, real workers, HumIQ's scheduler entry for inbound retries, no fakes; harness `~/.cache/humiq-rms-live5`. **83 checks passed, 0 failed.** Beyond the fourth run's journey and failure cases: no employee from an offer released or accepted (A and D), D's dropout to not joined with `employee.not_joined` read back, E held for an unknown department and reprocessed after mapping, an out-of-order `joining.date_changed` accepted and applied as no change, joining-date changes on both sides during outages with dead letters replayed in bulk (`WEBHOOK_REPLAYED` 0 → 2 → 4). RecruitmentEdge sent 22 events (all delivered); HumIQ applied 22 of 23 (1 refused by design) and sent 16 webhooks (all processed once); 11 of 11 documents match their SHA-256; no 5xx. Two earlier attempts on the same HumIQ code are recorded in [HUMIQ_LAUNCH_CLOSURE_REPORT.md](HUMIQ_LAUNCH_CLOSURE_REPORT.md) §E.3: a locked SQLite file in the rehearsal (not production's database) once delayed an inbound event, which HumIQ kept for retry as designed. Evidence: `~/.cache/humiq-rms-live5/evidence/` (no key or secret in it).
+
 ### 5.0 Fourth rehearsal: the final commits of both (2026-12-17)
 
 HumIQ `97fc821b` on 127.0.0.1:8120 and RecruitmentEdge `0bec080` on :8121, after both took Guzzle 8.8.1 (S22); fresh databases, real HTTP, real workers, no fakes, the same harness (copied to `~/.cache/humiq-rms-live4`) and time stand-ins as 5.1. 2026-12-17 07:33 → 07:44 IST. **all 16 steps and every failure case passed, with no code changed and no defect found** (07:33 → 07:44 IST). Real HTTP ran in every direction on Guzzle 8.8.1: events to HumIQ, webhooks to RecruitmentEdge, document fetches, read-backs and the wrong-signature calls. Counts equal the third run: RecruitmentEdge 15 events (19 attempts); HumIQ 15 inbound (14 applied, 1 refused by design); 12 webhooks (32 attempts, 4 replays), all processed once by RecruitmentEdge; 7 documents stored with matching SHA-256. Access logs: HumIQ 15 × 202, 10 × 200, 1 × 409, 1 × 401; RecruitmentEdge 12 × 202, 7 × 200, 4 × 403 (the expired links), 1 × 401; no 5xx. D1, D2 (read back 31 s and 30 s after the re-sends) and D3 (`WEBHOOK_REPLAYED` 0 → 2 → 4) held, and the list of hand-overs needing attention (G1) was checked at five points. Evidence: `~/.cache/humiq-rms-live4/evidence/` (no key, secret or `APP_KEY` in it). The harness's checks now wait on database state between steps and record each check (`checks.log`: every one PASS).
@@ -163,12 +167,13 @@ The cases the first rehearsal did not exercise over the wire were run in the sec
 
 ## 6. What has not been done
 
-- **No run on staging or production addresses (level C or D).** All four rehearsals ran the two systems on one machine.
+- **No run on staging or production addresses (level C or D).** All five rehearsals ran the two systems on one machine.
   Missing: a HumIQ staging server (`staging.humiq.one` does not resolve), a confirmed RecruitmentEdge staging server,
   credentials on both. Procedure ready: [HUMIQ_RMS_STAGING_REHEARSAL.md](HUMIQ_RMS_STAGING_REHEARSAL.md).
-- RecruitmentEdge's side is on its own branch only (`feature/dec_14_feature` at `0bec080`, pushed 2026-12-17, not
-  merged into `main` or `production`). HumIQ's side is in `origin/production` (`09b52a53`, pushed by the owner); whether
-  production was deployed is not known here.
+- RecruitmentEdge's side is on its own branch only (`feature/dec_14_feature`: `0bec080` pushed 2026-12-17; `a4b9333`, a
+  comment fixed for Pint, not pushed; not merged into `main` or `production`). HumIQ's side is in `origin/production`
+  (`d07b4d45`, pushed by the owner); the launch closure commits up to `db76ea56` are not pushed; whether production
+  was deployed is not known here.
   Each is released from its own repository, and a connection should switch to the formal hand-over only when both are
   live and a staging hand-over has succeeded.
 - Live integration is **not** claimed: a real hand-over succeeded between two running systems on one machine (§5), not

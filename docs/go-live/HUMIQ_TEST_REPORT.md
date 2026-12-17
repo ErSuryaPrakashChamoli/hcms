@@ -1,11 +1,14 @@
 # HumIQ — test report
 
-Status: 2026-12-17 (acceptance closure and RecruitmentEdge integration readiness closure). Branch
-`feature/dec_14_feature`. **Final code: commit `97fc821b`.** The MariaDB staging rehearsal, the operations rehearsal,
-the MariaDB concurrency suite and the full suite all ran on it, one after another, in the release worktree with no
-uncommitted change (2026-12-17 from 07:01). RecruitmentEdge's final commit is `0bec080`; its whole suite and the live
-journey between the two systems ran on the two final commits (section 7). Every number below is copied from a run log; the logs are kept outside
-the repository in `~/.cache/humiq-hcm-2026-12-14/` (`full/shard-*.txt`, `focused/*.txt`).
+Status: 2026-12-18 (launch closure). Branch `feature/dec_14_feature`. **Final code: commit `db76ea56`.** The MariaDB
+staging rehearsal, the operations rehearsal, the MariaDB concurrency suite and the full suite all ran on it, one after
+another, in the release worktree with no uncommitted change (from 2026-12-17 23:59). `db76ea56` fixes the one failure of
+the full suite on `59fbb4b9` (section 2, D71). RecruitmentEdge's final commit is `a4b9333`; its whole suite ran on it,
+and the live journey between the two systems on HumIQ `59fbb4b9` and RecruitmentEdge `a4b9333` (section 7). The three
+hands-on journeys ran on `59fbb4b9` in a browser (section 7); `db76ea56` changes no page, form or response. The earlier
+final codes, `59fbb4b9` and `97fc821b`, and their runs are kept below as history. Every number below is copied from a
+run log; the logs are kept outside the repository in `~/.cache/humiq-hcm-2026-12-14/` (`full/shard-*.txt`,
+`focused/*.txt`; the `59fbb4b9` full run in `full-59fbb4b9/`, the `97fc821b` one in `full-97fc821b/`).
 
 ## 1. How the tests run
 
@@ -22,7 +25,36 @@ The test environment sends no mail, calls no external service (HTTP is faked) an
 production, lazy loading of relations is an error (`Model::shouldBeStrict`), so every tested path is also free of
 lazy-load N+1 queries.
 
-## 2. Full suite (definitive, commit `97fc821b`)
+## 2. Full suite (definitive, commit `db76ea56`)
+
+Unit and Feature suites (`--testsuite=Unit,Feature`), 24 shards run one after another, SQLite in memory,
+2026-12-18 00:45 → 04:10 (3 h 25 min):
+
+| Result | Tests |
+|---|---|
+| Passed | **4,183** |
+| Failed | **0** |
+| Skipped, incomplete, risky | 0 |
+| **Total** | **4,183** (72,514 assertions) |
+
+Every shard exited 0. The totals are summed from the 24 JUnit files (4,183 test cases; no failure, error or skip
+element) and match each shard's own summary line; the runner recorded the release worktree at `db76ea56` with no
+changed file (`full/COMMIT`; logs `full/`). Against `59fbb4b9` there is one more test, the window test in
+`ShadowModeTest` (D71).
+
+### Full run on `59fbb4b9` (2026-12-17 evening)
+
+The same suite on `59fbb4b9`, 20:27 → 23:51 (3 h 24 min): **4,181 passed, 1 failed, 0 skipped** (4,182 tests, 72,511
+assertions; logs `full-59fbb4b9/`). The failure was `ServiceDesk/ServiceDeskScaleTest`: the service desk API read 9
+queries with 15 requests and 11 with 150. Alone it passed three times (`focused/sdscale-1` … `-3`: 9 and 9). The two
+extra queries were the API request's two entitlement observations: their write gate opened a new ten-minute window on
+the wall clock (`time()`) while the test froze the application's clock, and the test ran from about 22:09:53 to
+22:10:02 (shard 12 started 22:02:34, about 439 s of tests before it), across 22:10:00. The gate now follows `now()`
+(D71, `db76ea56`); `ShadowModeTest` gained a test that fails on the old gate (`focused/shadow-oldcode`: "Failed
+asserting that 1 is identical to 2") and passes on the new (`focused/shadow-fix`: 81 passed, 854 assertions, with the
+entitlement tests and the scale test).
+
+### Full run on `97fc821b` (2026-12-17 morning)
 
 Unit and Feature suites (`--testsuite=Unit,Feature`), 24 shards run one after another, SQLite in memory,
 2026-12-17 07:56 → 11:29 (3 h 33 min):
@@ -35,7 +67,7 @@ Unit and Feature suites (`--testsuite=Unit,Feature`), 24 shards run one after an
 | **Total** | **4,157** (72,205 assertions) |
 
 Every shard exited 0. The totals are summed from the 24 JUnit files and match each shard's own summary line;
-the release worktree was at `97fc821b` with no uncommitted change (logs `full/`).
+the release worktree was at `97fc821b` with no uncommitted change (logs `full-97fc821b/`).
 
 ### Full run on `41b5ed58` (2026-12-17)
 
@@ -111,7 +143,9 @@ added since.
 | Whole suite | `108b6e12` | 148 passed, 0 failed, 0 skipped (897 assertions, 37 min) |
 | Whole suite | `9aad016c` | 148 passed, 0 failed, 0 skipped (899 assertions, 36 min) |
 | Whole suite | `2cb7fb95` | 148 passed, 0 failed, 0 skipped (897 assertions, 34 min) |
-| **Whole suite on the final code** | `97fc821b` | **148 passed, 0 failed, 0 skipped (899 assertions, 38 min)** |
+| Whole suite | `97fc821b` | 148 passed, 0 failed, 0 skipped (899 assertions, 38 min) |
+| Whole suite | `59fbb4b9` | 149 passed, 0 failed, 0 skipped (899 assertions, 34 min), 2026-12-17 19:26 → 20:01; log `focused/mariadb-rel-suite4.txt`. The 149th is `ColumnLimitsFixtureTest` (`92f1ad4e`): the column-limit fixture still matches MariaDB's schema |
+| **Whole suite on the final code** | `db76ea56` | **149 passed, 0 failed, 0 skipped** (900 assertions, 33 min), 2026-12-18 00:12 → 00:45; log `focused/mariadb-rel-suite5.txt`. The same 149 tests as on `59fbb4b9`. The assertion count moves between runs because some race tests check the winner's side or the loser's, whichever happens |
 
 The failures, and what was done:
 
@@ -158,34 +192,37 @@ sign-up, platform operations and scale, and the closing of records.
 
 The rehearsal on MariaDB 10.11.20 is in section 5.
 
-## 5. MariaDB 10.11.20 staging rehearsal (commit `97fc821b`)
+## 5. MariaDB 10.11.20 staging rehearsal (commit `db76ea56`)
 
 The release the way `deploy.sh` runs it, on a private MariaDB 10.11.20 server with fictional data only (runbook §7;
-script `mariadb/staging.sh`, log `focused/mariadb-pass3.txt`):
+script `mariadb/staging.sh`, log `focused/mariadb-pass5.txt`):
 
 | Step | Result |
 |---|---|
 | Production state: the production code installs and seeds a fresh schema, plus the fictional demo organisation | 515 tables, 41,290 rows |
-| Release: `humiq:backup`, `migrate --force --isolated` (21 pending), `db:seed`, `humiq:sync-permissions`, the data step, demo top-up | All exit 0; all 21 migrations ran; no table lost rows |
-| `humiq:audit:verify` | 2,529 tenant events and 128 platform events verified |
-| `migrate:rollback --step=21` on the upgraded database (events written by the release) | **Refused, as it must be** (D60): "Not rolled back: 68 audit events have their organisation sealed into the hash"; the letter-signing tables above it had rolled back and `migrate` put them back; the chain still verifies (2,529 + 128) |
-| Fresh install of the release | Schema identical to the upgraded one (36 s) |
-| `migrate:rollback --step=21` on the fresh install (no audit events), then re-apply | Schema after the rollback identical to production's; re-apply exit 0 |
-| Restore the pre-release backup into an empty database | Checksum verified; 5 s; row counts identical to the production state |
+| Release: `humiq:backup`, `migrate --force --isolated` (22 pending), `db:seed`, `humiq:sync-permissions`, the data step, demo top-up | All exit 0; all 22 migrations ran; no table lost rows |
+| `humiq:audit:verify` | 2,529 tenant events and 137 platform events verified |
+| `migrate:rollback --step=22` on the upgraded database (events written by the release) | **Refused, as it must be** (D60): "Not rolled back: 68 audit events have their organisation sealed into the hash"; the two migrations above it (the certificate-number widening and the letter-signing tables) had rolled back and `migrate` put them back; the chain still verifies |
+| Fresh install of the release | Schema identical to the upgraded one (38 s) |
+| `migrate:rollback --step=22` on the fresh install (no audit events), then re-apply | Schema after the rollback identical to production's; re-apply exit 0 |
+| Restore the pre-release backup into an empty database | Checksum verified; 6 s; row counts identical to the production state |
 | Migrate the restored copy | Schema identical to the upgraded one; audit chains verify (2,461 + 107) |
 | `humiq:config:validate` | Only the staging copy's own settings flagged (11 errors, 3 warnings: http URL, root database user, array mailer, debug log level, no health token, open `.env`, seed password); MariaDB accepted |
+| `humiq:readiness` | Not declared: 4 configuration checks failing (the staging copy's settings), statutory gate blocked (67 rules, 0 verified, 7 open notices), as expected for staging |
 
-Run on `97fc821b` (2026-12-17 07:01 → 07:09); the same steps passed on `2cb7fb95` (finished 00:46, 40,711 rows; log
+Run on `db76ea56` (2026-12-17 23:59 → 2026-12-18 00:04). Every step and figure was the same on `59fbb4b9` (19:12 → 19:18,
+`focused/mariadb-pass4.txt`; fresh install 42 s, restore 24 s). The same steps passed on `97fc821b` (07:01 → 07:09, 21 migrations,
+`focused/mariadb-pass3.txt`), and before that passed on `2cb7fb95` (finished 00:46, 40,711 rows; log
 `focused/mariadb-pass3-2cb7fb95.txt`) and on `520eed09` (2026-12-16 23:40 → 23:44). Row counts differ between runs because the demo
 organisation is generated afresh. On `91244880` the seed stopped (two rule pack source texts too long for
 their column, fixed in `520eed09`, section 8). Passes on `9aad016c`, `a26e4d0d` and `9d84b08d`
 (`focused/mariadb-pass2.txt`) gave the same results, except that on `9d84b08d` the rollback still
 dropped the audit columns: the operations rehearsal that followed found the chain unverifiable, which led to D60.
 
-## 6. Operations rehearsal on the staging copy (commit `97fc821b`)
+## 6. Operations rehearsal on the staging copy (commit `db76ea56`)
 
-Script `ops/ops-rehearsal.sh`, log `focused/ops-ops2.txt`, run on `97fc821b`, 2026-12-17 07:09 → 07:17; the same checks passed on
-`2cb7fb95` (00:46 → 00:55, `focused/ops-ops2-2cb7fb95.txt`) and `520eed09` (2026-12-16 23:44 → 23:52) (row 9b:
+Script `ops/ops-rehearsal.sh`, log `focused/ops-ops4.txt`, run on `db76ea56`, 2026-12-18 00:04 → 00:12; the same checks passed on
+`59fbb4b9` (2026-12-17 19:18 → 19:26, `focused/ops-ops3.txt`), `97fc821b` (07:09 → 07:17, `focused/ops-ops2.txt`), `2cb7fb95` (00:46 → 00:55, `focused/ops-ops2-2cb7fb95.txt`) and `520eed09` (2026-12-16 23:44 → 23:52) (row 9b:
 `focused/ops-ops2mail.txt`, on `a26e4d0d`). Mail went
 to a local SMTP sink on the machine; nothing left it.
 
@@ -194,16 +231,16 @@ to a local SMTP sink on the machine; nothing left it.
 | 1 | `humiq:release:check --stage=before` with no backup | Exit 1: "Backup taken for this release" FAIL (no backup), as it must |
 | 2 | `humiq:backup`, then `humiq:backup --verify` | Backup written; checksum verified (exit 0) |
 | 3 | Release check again | Exit 0 |
-| 4 | Audit: an event with `HUMIQ_AUDIT_CHAIN_KEY` set, `humiq:audit:anchor`, `humiq:audit:verify` | New event signed with the key of its own (`hmac1:872eb78c1589`); both chains anchored to a separate folder (`2026-12.jsonl`); verify exit 0 (2,530 + 128 events: older events keep their `APP_KEY`-derived key) |
+| 4 | Audit: an event with `HUMIQ_AUDIT_CHAIN_KEY` set, `humiq:audit:anchor`, `humiq:audit:verify` | New event signed with the key of its own (`hmac1:872eb78c1589`); both chains anchored to a separate folder (`2026-12.jsonl`); verify exit 0 (2,530 + 137 events: older events keep their `APP_KEY`-derived key) |
 | 5 | Release check `--mail-to=ops@staging.humiq.one` | Exit 0; the message arrived in the sink |
 | 5b | Release check `--mail-to` a reserved address | Exit 1: "reserved address that is never mailed" (D61) |
-| 6 | A notification e-mail through a real queue worker (`queue:work --memory=512 …`) | Recorded "sent"; the message arrived in the sink |
+| 6 | A notification e-mail through a real queue worker (`queue:work --memory=512 …`) | Recorded "sent" (delivery 169); the message arrived in the sink |
 | 6b | A notification e-mail to a demo account (reserved domain) | Recorded "Not sent" with the reason, not retried (D62) |
 | 7 | The mail server goes down | First attempt: the error is recorded and the delivery waits for a retry; after the retries: "failed" ("Connection refused") |
 | 8 | `schedule:run` | Exit 0 |
-| 9 | `humiq:release:check --stage=after` with worker and scheduler running | Exit 0: worker and scheduler heartbeats PASS, anchors written 8 minutes before, no migration pending; the failed delivery of step 7 counted ("Notification deliveries failed in the last day" WARN 1) |
+| 9 | `humiq:release:check --stage=after` with worker and scheduler running | Exit 0: worker and scheduler heartbeats PASS, anchors written 7 minutes before (8 on `59fbb4b9`), no migration pending; the failed delivery of step 7 counted ("Notification deliveries failed in the last day" WARN 1) |
 | 9b | The same check with the scheduler stopped (mail-only rerun on `a26e4d0d`, `focused/ops-ops2mail.txt`) | Exit 1: "Scheduler heartbeat" FAIL (last beat 586 s before) |
-| 10 | `humiq:readiness` | Exit 1 on the staging copy's own settings (http URL, debug log, insecure cookie, no health token; validator 9 errors, 3 warnings), on the 15 fictional demo accounts on reserved domains, and on the statutory gate (65 rules, 0 verified, 7 open notices), as expected for staging; production must pass it |
+| 10 | `humiq:readiness` | Exit 1, "not declared": 3 configuration checks failing and 4 warnings, all the staging copy's own settings and its fictional demo accounts, and the statutory gate blocked (67 rules, 0 verified, 7 open notices), as expected for staging; production must pass it. On `97fc821b`: 65 rules (the two LWF corrections of `59fbb4b9` add two) |
 
 ## 7. Focused runs
 
@@ -248,13 +285,40 @@ Each change was run with its own tests and the tests of the code it touched befo
 | RecruitmentEdge entitlement test fix (`0bec080`): copies with a one-second step between the two calls (deleted after), then the file | `rmswt-endproof-A`, `rmswt-endproof-B`, `rmswt-entitlement-file` | Old form fails, new form passes; the file: 11 passed (53 assertions) |
 | **RecruitmentEdge whole suite on its final commit `0bec080`** | `rmswt-final-full` | **3,098 passed, 0 failed (51,264 assertions)** |
 | **Live journey between the two systems (level B) on the final commits: HumIQ `97fc821b`, RecruitmentEdge `0bec080`**, real HTTP and workers | `~/.cache/humiq-rms-live4/evidence` | **16 of 16 steps and every failure case passed; no code changed; no 5xx on either side** |
+| **Launch closure (2026-12-17 afternoon)**: external certificates, before and after the fix (`1d60dbbc`) | `extcert-before`, `extcert-after` | Before: 4 failed, 2 passed (the column-limit guard, then uncommitted, refused a 40-character number for the 32-character column, three times; recording a longer number failed); after: **6 passed** (51 assertions) |
+| Column-limit guard (`92f1ad4e`) with the certificate tests; the fixture against MariaDB | `colguard`, `mariadb-colfixture` | 10 passed (66 assertions); 1 passed |
+| Pre-joiner journey test written before the fix | `prejoiner` | 2 failed, 2 passed: My profile answered 403 (no Employee role), the menu listed closed areas; fixed in `9c4c7871` |
+| New journey and statutory tests, written before their code | `journeys`, `journeys3` | 18 failed, 4 passed; then 7 failed, 249 passed with `tests/Feature/Compliance` (41 files): the audit-time and letter tests before their fixes, and two compliance tests whose figures the statutory change moves (section 8) |
+| After the fixes: audit times, letters, verification, pre-boarding, intelligence | `fix1` | 3 failed, 24 passed (a test called an action object instead of its name; the invitation test, section 8) |
+| The closure's tests with intake, letters, audit, compliance, theme and the screens that build the menu (30 files) | `fix3` | 2 failed, **245 passed** (3,865 assertions): two test defects (section 8) |
+| The two files again | `fix4`, `fix5` | Letters 3 passed, invitation 1 failed; then the invitation file **4 passed** (52 assertions) |
+| MariaDB concurrency suite on `59fbb4b9` | `mariadb-rel-suite4` | 149 passed, 0 failed, 0 skipped (899 assertions), section 3 |
+| The service desk scale test alone on `59fbb4b9`, three times (it failed in the full suite) | `sdscale-1` … `sdscale-3` | 1 passed each time; the API read 9 and 9 queries |
+| The new window test against the old gate (D71) | `shadow-oldcode` | 1 failed, as it must: "Failed asserting that 1 is identical to 2" |
+| `tests/Feature/Entitlements`, the scale test and `SubscriptionEntitlementTest` on the new gate | `shadow-fix` | **81 passed** (854 assertions) |
+| **MariaDB concurrency suite on the final code `db76ea56`** | `mariadb-rel-suite5` | **149 passed, 0 failed, 0 skipped** (900 assertions), section 3 |
+| **RecruitmentEdge whole suite on its final commit `a4b9333`** | `rmswt-final2-full` | **3,098 passed, 0 failed, 0 skipped** (51,264 assertions), 24 min |
+| **Live journey between the two systems (level B): HumIQ `59fbb4b9`, RecruitmentEdge `a4b9333`** (HumIQ's final `db76ea56` changes only the observation window, D71), real HTTP, workers and HumIQ's retry scheduler | `~/.cache/humiq-rms-live5/evidence` | **83 checks passed, 0 failed: the 16 steps and every failure case; no code changed; no 5xx on either side** (two earlier attempts stopped on the harness's shared SQLite file, section 8) |
+| **Three hands-on journeys on `59fbb4b9`**, in Chromium driven by Playwright, on a fresh fictional demo on MariaDB | `~/.cache/humiq-hcm-2026-12-14/demo/evidence` | **57 of 57 checks passed**: external certificate 13, pre-joiner 21 + 7, Appointment letter 16 (one earlier certificate attempt timed out waiting for a button while another suite ran; rerun passed) |
+| Code style on the final code | `vendor/bin/pint --test` (whole repository, HumIQ `db76ea56`; RecruitmentEdge `a4b9333`) | Passed (RecruitmentEdge after `a4b9333`) |
 | Front end | `npm ci`, `npm run build` | Passed; `npm audit` 0 vulnerabilities (HumIQ; RecruitmentEdge after its lock fix; both again on the final commits) |
-| Code style | `pint --test` on the 78 changed PHP files | Passed |
+| Code style | `pint --test` on the 78 changed PHP files (acceptance closure) | Passed |
 
 ## 8. Failures found and fixed on the way
 
 | Found by | Failure | Cause | Fix |
 |---|---|---|---|
+| Hands-on journey 1 on `92f1ad4e` (launch closure) | A 43-character external credential number was refused, and a revoked certificate could still be verified | The column held 32 characters (SQLite does not enforce lengths, so no test saw it); verification did not check the status | `1d60dbbc` (S23); the column-limit guard (`92f1ad4e`, D67) now holds every test insert to MariaDB's limits |
+| Hands-on journey 2 on `92f1ad4e` | The invited pre-joiner got 403 on My profile, and the menu listed areas closed to them | The invitation gave no role; the menu did not apply the pre-boarding page limit | `9c4c7871` (D69) |
+| Hands-on journeys 2 and 3 | Audit times without a zone (UTC shown as local); names in the Upcoming joiners table one letter per line; Approve offered to the letter's requester | Display defects; the letter service already refused the requester | `335c792a` (D70, S25), `7ac6b606`, `e46054db` (S24) |
+| `journeys3` | `ComplianceReportCalculationTest` (bonus version refused while a parameter is not confirmed) and `RuleVerificationTest` (count of evidence submissions) | Intended change: `59fbb4b9` gives BONUS v2 its gazette (every parameter now confirmed) and adds two LWF corrections | The refusal is shown on LWF Punjab v2, whose amounts the 2025 Bill may change; the count includes the new submissions; both with the reason in a comment |
+| Full suite on `59fbb4b9` (shard 12) | `ServiceDeskScaleTest` (the API read 11 queries at 150 requests, 9 at 15) | The entitlement observation's write gate counted its ten-minute window on the wall clock while the test froze the application's; the wall clock passed 22:10:00 between the two measurements, so the two observations were written again (section 2). Not a scaling fault; invisible in production | The gate follows `now()` (D71, `db76ea56`); a new `ShadowModeTest` test fails on the old gate |
+| `fix1` | `AppointmentLetterJourneyTest` (TypeError) | The test passed an action object where Filament's test helper takes the action's name | The test passes the name |
+| `fix3` | `AppointmentLetterJourneyTest` (MultipleRecordsFoundException) | Every audited model writes its field changes, and the letter service writes a named event too: two CREATE rows (K19) | The test picks the named one (it carries the template) |
+| `fix3`, `fix4` | `PreboardingAccessTest` (invitation, 302 instead of 200) | The test signed the joiner in without choosing a password (unverified e-mail, temporary password), then reused the session that the password change ends (session epoch, as designed) | The test chooses the password through `TemporaryPasswords::replace` and signs in again with a new session |
+| Live journey, first final attempt (`59fbb4b9`, `0bec080`) | One inbound event stayed "retrying"; later steps waited on it | The rehearsal's shared SQLite file was locked for a moment ("database is locked"); HumIQ kept the event for retry as designed, but the harness ran no scheduler, so the retry never ran. Production uses MariaDB and a scheduler | Harness: HumIQ's `humiq:integrations:process` runs every minute, as `routes/console.php` schedules it |
+| Live journey, second final attempt | 82 passed, 1 failed: a harness read of D's state came back empty | The harness's own `sqlite3` read hit the same lock; HumIQ's audit trail shows D's employee pre-boarding at that moment | Harness reads wait up to 5 s for a lock; third attempt 83 passed |
+| RecruitmentEdge `pint --test` | One comment `//testing` in the base Controller (since `7cbc668`) | Style only; RecruitmentEdge's CI style job failed on it | `a4b9333` |
 | Operations rehearsal (`ops1`) | The release check printed PASS for a test e-mail to `ops@….example`; nothing arrived | Production's `SuppressUndeliverableMail` takes reserved addresses off every message; the check ignored that nothing was sent | Reserved addresses refused; a message that never reached the transport fails the check (D61) |
 | Operations rehearsal (`ops1`) | `humiq:audit:verify` reported the chain broken at the first event the release wrote | The staging rollback (`--step=21`) dropped `hash_scheme` and the organisation columns of events already written | The two audit migrations refuse to roll back once events depend on their columns (D60); runbook §5 rewritten |
 | Operations rehearsal (`ops1`) | Notification e-mail to a demo account on production recorded as sent | The same suppression; the delivery log did not know | Recorded "Not sent" with the reason (D62) |
@@ -304,7 +368,7 @@ No test was deleted, skipped or weakened to pass. Where a test was changed, the 
 
 ## 9. Skipped tests
 
-- Full suite on the final code: none (0 skipped, 0 incomplete, 0 risky).
+- Full suite on the final code: none skipped, incomplete or risky (4,183 test cases in the JUnit files, no skip element).
 - MariaDB concurrency suite: none skipped (the workbook database was set).
 - MySQL 8.4 suite (2026-12-15): 3 skipped in the whole-suite run because they need their own database; run separately
   and passed (section 3). Nothing is reported as passed that did not run.
@@ -313,7 +377,8 @@ No test was deleted, skipped or weakened to pass. Where a test was changed, the 
 
 - The production server itself (its MariaDB, TLS, mail server, storage, workers): the runbook's release checks cover
   them there.
-- Browser end-to-end tests, load tests, third-party penetration tests.
+- Load tests and third-party penetration tests. There is no automated browser suite in CI; the three hands-on
+  journeys ran in a real browser on a local demo (section 7).
 - Live HTTP between separate staging or production hosts (RMS ↔ HumIQ, level C / D): no staging servers exist. The
   whole journey and every failure case ran between two running systems on one machine (level B,
   [HUMIQ_RMS_INTEGRATION_ACCEPTANCE_REPORT.md](HUMIQ_RMS_INTEGRATION_ACCEPTANCE_REPORT.md)).
