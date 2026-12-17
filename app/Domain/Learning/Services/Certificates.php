@@ -122,6 +122,10 @@ final class Certificates
         if (Employee::query()->withoutGlobalScope(AccessScope::class)->whereKey($certificate->employee_id)->value('user_id') === $actor->id) {
             throw new RuntimeException('A certificate holder cannot verify their own certificate.');
         }
+        // The list hides Verify on a revoked certificate; the service refuses it too, so no other path can.
+        if ($certificate->status === 'revoked') {
+            throw new RuntimeException('A revoked certificate cannot be verified.');
+        }
         $certificate->withAuditReason($note)->update(['verification_status' => 'verified']);
 
         return $certificate;
