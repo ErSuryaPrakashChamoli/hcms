@@ -142,6 +142,73 @@ it('splits by the days the employee was eligible for pay: a joiner from the chan
         ->and(collect(($this->line)($mid, 'PF_EE')['basis']['split'])->pluck('days')->all())->toBe([7, 14]);
 });
 
+it('keeps 16 and 17 September on their own sides of the change, and never caps wages below the ceilings', function () {
+    $employee = statutoryEmployee(600000, $this->establishment, '100200300706');
+    $base = fn (PayrollComputation $c) => ($this->line)($c, 'PF_EE')['basis'];
+
+    // Left on 16 Sep, the last day of v1: all 16 days at ₹15,000.
+    $leaver = $base(($this->pf)($employee, 2026, 9, 30000.0, ['eligible_from' => '2026-09-01', 'eligible_to' => '2026-09-16']));
+    expect($leaver['base'])->toBe(15000.0)->and($leaver['split'])->toHaveCount(1)
+        ->and($leaver['split'][0])->toMatchArray(['rule_id' => $this->rules->resolve('EPF', '2026-09-16')->id, 'days' => 16, 'of_days' => 16]);
+
+    // Joined on 16 Sep: one day at ₹15,000, fourteen at ₹25,000.
+    $joiner = $base(($this->pf)($employee, 2026, 9, 30000.0, ['eligible_from' => '2026-09-16', 'eligible_to' => '2026-09-30']));
+    expect(collect($joiner['split'])->map(fn ($p) => [$p['from'], $p['to'], $p['days']])->all())->toBe([['2026-09-16', '2026-09-16', 1], ['2026-09-17', '2026-09-30', 14]])
+        ->and($joiner['base'])->toBe(round(15000 * 1 / 15 + 25000 * 14 / 15, 2));
+
+    // Below both ceilings the wages count in full, split or not; exactly ₹25,000 meets the old ceiling only up to 16 Sep.
+    $low = ($this->pf)($employee, 2026, 9, 12000.0);
+    expect($base($low)['base'])->toBe(12000.0)->and($low->amount('PF_EE'))->toBe(1440.0)
+        ->and($base(($this->pf)($employee, 2026, 9, 25000.0))['base'])->toBe(round(15000 * 16 / 30 + 25000 * 14 / 30, 2));
+});
+
+it('keeps every tax year on its own TDS version: 2025-26 on the 1961 Act, 2026-27 on the latest correction', function () {
+    $old = $this->rules->resolve('TDS', '2026-03-31');
+    $new = $this->rules->resolve('TDS', '2026-04-01');
+    $chain = [];
+    for ($rule = $new; $rule !== null; $rule = $rule->corrects) {
+        $chain[] = $rule->version;
+    }
+
+    expect($old->version)->toBe(1)->and($old->effective_from->toDateString())->toBe('2025-04-01')->and($old->effective_to->toDateString())->toBe('2026-03-31')
+        ->and($old->parameters)->not->toHaveKey('legal_basis')
+        ->and($this->rules->resolve('TDS', '2025-04-01')->id)->toBe($old->id)
+        ->and($new->version)->toBe(5)->and($chain)->toBe([5, 4, 3, 2])
+        ->and($new->param('legal_basis'))->toMatchArray(['act' => 'Income-tax Act, 2025', 'section' => '392(1)', 'tax_year' => '2026-27'])
+        ->and($this->rules->resolve('TDS', '2027-03-31')->id)->toBe($new->id)
+        // The corrected versions stay stored for the record; none of them is used for a date any more.
+        ->and(ComplianceRule::query()->where('code', 'TDS')->whereNull('state')->orderBy('version')->pluck('version')->all())->toBe([1, 2, 3, 4, 5]);
+});
+
+it('dates Punjab and Tamil Nadu LWF from their official gazettes, as corrections waiting for a second administrator', function () {
+    $pb = $this->rules->resolve('LWF', '2014-12-20', 'PB');
+    $tn = $this->rules->resolve('LWF', '2026-12-31', 'TN');
+
+    expect($pb->version)->toBe(2)->and($pb->corrects->version)->toBe(1)->and($pb->effective_from->toDateString())->toBe('2014-12-15')
+        ->and($pb->parameters)->toMatchArray(['employee_amount' => 5, 'employer_amount' => 20])
+        ->and($tn->version)->toBe(2)->and($tn->corrects->version)->toBe(1)->and($tn->effective_from->toDateString())->toBe('2022-12-02')
+        ->and($tn->parameters)->toMatchArray(['months' => [12], 'employee_amount' => 20, 'employer_amount' => 40]);
+    foreach ([$pb, $tn] as $rule) {
+        // Evidence submitted with the gazette copies (checksums checked on attach); the deduction months are not in the
+        // amending texts, so the gap stays visible and nothing verifies the version on its own.
+        expect($rule->verification_status)->toBe(ComplianceRule::REVIEW)
+            ->and($rule->evidenceDocuments()->count())->toBeGreaterThan(0)
+            ->and(app(RuleVerifications::class)->coverageGaps($rule))->toBe(['months not confirmed']);
+    }
+    // Until Punjab v2 is verified, its own placeholder-dated v1 (same amounts) keeps resolving from 2015.
+    expect($this->rules->resolve('LWF', '2026-12-31', 'PB')->version)->toBe(1)
+        ->and($this->rules->resolve('LWF', '2022-12-01', 'TN')->version)->toBe(1);
+});
+
+it('traces the ₹21,000 bonus eligibility to the gazette on egazette.gov.in, leaving nothing unconfirmed for the verifier', function () {
+    $bonus = $this->rules->resolve('BONUS', '2026-01-01');
+
+    expect($bonus->version)->toBe(2)->and($bonus->param('eligibility_ceiling'))->toBe(21000)
+        ->and($bonus->verification_status)->toBe(ComplianceRule::REVIEW)
+        ->and(app(RuleVerifications::class)->coverageGaps($bonus))->toBe([])
+        ->and($bonus->evidenceDocuments()->pluck('sha256')->all())->toContain('992562df47a37f8873aacea73807e1ed8364939de44f711c62f88168f3a1b15b');
+});
+
 it('files the September ECR with the EPS and EDLI wages payroll worked out', function () {
     statutoryEmployee(600000, $this->establishment, '100200300705');
     $run = finalizedPayroll($this->company, 2026, 9, tenantUser($this->tenant, ['payroll.*', 'employee.*']), tenantUser($this->tenant, ['payroll.*', 'employee.*']));

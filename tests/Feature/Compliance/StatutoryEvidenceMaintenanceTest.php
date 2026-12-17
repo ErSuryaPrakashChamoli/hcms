@@ -28,7 +28,7 @@ beforeEach(function () {
     $this->coverage = fn (ComplianceRule $rule) => ComplianceRuleParameter::query()->where('compliance_rule_verification_id', ($this->phase9)($rule)->id)->get()->keyBy('parameter');
 });
 
-it('keeps the statutory status: 62 versions in force, none verified, 7 open notices, enforcement untouched', function () {
+it('keeps the statutory status: 67 versions in force, none verified, 7 open notices, enforcement untouched', function () {
     // 2026-10-26: 11 further versions are prepared for review as `proposed` (payroll never resolves them). 2026-11-28: 20
     // first versions for states that had no PT or LWF rule (10 PT, 10 LWF) join the 24 in force, as drafts; the
     // corrections of TN and MP professional tax are proposed. 2026-11-29: the Labour Code wage definition (CODE_WAGES v1),
@@ -36,7 +36,8 @@ it('keeps the statutory status: 62 versions in force, none verified, 7 open noti
     // approved R1, R3–R5, R7): the PT (WB, TN, KL, MP v2) and LWF (KA v2, HR v2–v5) versions confirmed against official
     // sources are in force too, and EPF v3, ESI v2, GRATUITY v4 and TDS v4 correct their predecessors: none is proposed.
     // Statutory closure 2026-12-16: EPF v4 (D64), TDS v5 (2025-Act section numbers) and Assam PT v2 (age exemption).
-    expect(ComplianceRule::query()->where('status', ComplianceRule::ACTIVE)->count())->toBe(65)
+    // Launch closure 2026-12-17: LWF Punjab v2 and Tamil Nadu v2 replace placeholder dates from the official gazettes.
+    expect(ComplianceRule::query()->where('status', ComplianceRule::ACTIVE)->count())->toBe(67)
         ->and(ComplianceRule::query()->where('status', ComplianceRule::PROPOSED)->count())->toBe(0)
         ->and(ComplianceRule::query()->where('status', ComplianceRule::PROPOSED)->where('verification_status', ComplianceRule::VERIFIED)->count())->toBe(0)
         ->and(ComplianceRule::query()->where('verification_status', ComplianceRule::VERIFIED)->count())->toBe(0)

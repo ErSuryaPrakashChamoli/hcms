@@ -86,12 +86,17 @@ it('measures each month of a year that straddles the change of law under the ver
         ->toContain('needs legal review');
 });
 
-it('refuses to verify the bonus version while a parameter is not confirmed from an official source', function () {
-    $rule = ComplianceRule::query()->where('code', 'BONUS')->where('version', 2)->sole();
+it('refuses to verify a version while a parameter is not confirmed from an official source', function () {
+    // Launch closure 2026-12-17: S.O. 4711(E) now confirms BONUS v2's ₹21,000 eligibility ceiling (evidence revision), so
+    // nothing stops its verification on that account; the refusal is shown on LWF Punjab v2, whose amending Act states the
+    // amounts and the date but not the deduction months.
     $verifications = app(RuleVerifications::class);
-    $verifications->attachEvidence($rule, '%PDF-1.4 gazette copy', 'so-4710.pdf', '2026-10-01', 'https://egazette.gov.in/x.pdf', platformAdmin());
+    expect($verifications->coverageGaps(ComplianceRule::query()->where('code', 'BONUS')->where('version', 2)->sole()))->toBe([]);
 
-    expect(fn () => $verifications->verify($rule, platformAdmin(), 'Looks right'))->toThrow(RuntimeException::class, 'eligibility_ceiling')
+    $rule = ComplianceRule::query()->where('code', 'LWF')->where('state', 'PB')->where('version', 2)->sole();
+    $verifications->attachEvidence($rule, '%PDF-1.4 gazette copy', 'act-32-of-2014.pdf', '2014-12-15', 'https://indiacode.gov.in/x.pdf', platformAdmin());
+
+    expect(fn () => $verifications->verify($rule, platformAdmin(), 'Looks right'))->toThrow(RuntimeException::class, 'months')
         ->and($rule->refresh()->verification_status)->toBe(ComplianceRule::REVIEW)->and($rule->status)->toBe(ComplianceRule::ACTIVE);
 });
 

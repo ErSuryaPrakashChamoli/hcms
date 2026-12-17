@@ -40,7 +40,7 @@ it('records creation history and a checksum for every published version', functi
     expect($this->epf->checksum)->toHaveLength(64)
         ->and($this->epf->checksumIntact())->toBeTrue()
         ->and($this->epf->verifications()->where('action', 'created')->exists())->toBeTrue()
-        ->and(ComplianceRuleVerification::query()->where('action', 'submitted')->count())->toBe(18) // ESI, EPF v2 and TDS v3 (Phase 7) plus the Phase 8 and Phase 9 evidence revisions of EPF v2 and TDS v3, and EPF v4, TDS v5 and PT AS v2 (2026-12-16 closure) …
+        ->and(ComplianceRuleVerification::query()->where('action', 'submitted')->count())->toBe(21) // ESI, EPF v2 and TDS v3 (Phase 7) plus the Phase 8 and Phase 9 evidence revisions of EPF v2 and TDS v3, EPF v4, TDS v5 and PT AS v2 (2026-12-16 closure), and LWF PB v2, LWF TN v2 and the BONUS v2 evidence revision (2026-12-17 launch closure) …
         ->and(ComplianceRuleVerification::query()->where('action', 'submitted')->whereIn('compliance_rule_id', ComplianceRule::query()->where('status', ComplianceRule::PROPOSED)->select('id'))->count())->toBe(0); // … none of them still proposed: BONUS v1–v2 and GRATUITY v2–v3 were put in force on 2026-11-29, and the statutory audit the same day (R7) put LWF KA v2, HR v2–v5 and PT WB v2, KL v2 in force with their evidence
 });
 

@@ -389,6 +389,37 @@ return [
             'retrieved_at' => '2026-10-26',
             'notes' => 'Central-sphere version: made by the Central Government. Whether these notifications bind establishments where the State is the appropriate government needs legal review (no state notification found). The 50% wage rule (s.2(y)) applies to bonus wages (MoLE FAQ); HumIQ uses basic + DA as classified. FY 2025-26 straddles the Payment of Bonus Act (v1) and the Code (v2).',
         ],
+        // Launch closure 2026-12-17: S.O. 4711(E) read on egazette.gov.in (the earlier reading was a mirror). Evidence only:
+        // the payload is not changed and nothing here verifies the rule.
+        'evidence_revisions' => [[
+            'revision' => 'launch-closure-2026-12-17',
+            'evidence' => [
+                'authority' => 'MOLE',
+                'source_url' => 'https://egazette.gov.in/WriteReadData/2026/275747.pdf',
+                'source_title' => 'Gazette of India Extraordinary No. 4526, Part II Section 3(ii), S.O. 4711(E), Ministry of Labour and Employment, 25 Aug 2026 (CG-DL-E-25082026-275747)',
+                'source_published_date' => '2026-08-25',
+                'effective_date' => '2025-11-21',
+                'retrieved_at' => '2026-12-17',
+                'requirement_text' => 'S.O. 4711(E): "In exercise of the powers conferred by sub-section (1) of section 26 of the Code on Wages, 2019 (29 of 2019), the Central Government hereby determines that every employee drawing wages not exceeding twenty-one thousand rupees per mensum shall be paid bonus as specified in the said sub-section. 2. This notification shall be deemed to have come into force on the 21st day of November, 2025." [F. No. S-33027/4/2026-WB]',
+                'mapping' => [
+                    'eligibility_ceiling' => 'S.O. 4711(E): "not exceeding twenty-one thousand rupees per mensum", deemed from 21 Nov 2025 — matches.',
+                    'calculation_ceiling' => 'S.O. 4710(E) (first submission): seven thousand rupees per mensum — matches.',
+                    'calculation_ceiling_rule' => 'S.O. 4710(E) (first submission): or the minimum wage fixed by the Central Government, whichever is higher — matches.',
+                    'minimum_wage_authority' => 'S.O. 4710(E) (first submission): "the minimum wage fixed by the Central Government" — matches.',
+                    'minimum_rate' => 'Code on Wages s.26(1) (first submission): eight and one-third per cent — matches.',
+                    'minimum_amount' => 'Code on Wages s.26(1) (first submission): one hundred rupees — matches.',
+                    'maximum_rate' => 'Code on Wages s.26(3) (first submission): twenty per cent — matches.',
+                    'minimum_days' => 'Code on Wages s.26(1) (first submission): at least thirty days work in an accounting year — matches.',
+                    'payment_within_months' => 'Code on Wages s.39(1) (first submission): within eight months from the close of the accounting year — matches.',
+                    'applicability_min_persons' => 'Code on Wages s.41(2) (first submission): twenty or more persons employed on any day of an accounting year — matches.',
+                ],
+                'evidence_reference' => 'database/data/compliance/evidence/bonus (S.O. 4711(E) sha256 992562df…, digitally signed by the Government of India Press)',
+                'notes' => 'Closes the one gap of the first submission (eligibility ceiling read on a mirror). The central-sphere question in the first submission stays for legal review.',
+            ],
+            'evidence_documents' => [
+                ['path' => 'bonus/s-o-4711e-bonus-eligibility-gazette-275747-2026-08-25.pdf', 'sha256' => '992562df47a37f8873aacea73807e1ed8364939de44f711c62f88168f3a1b15b', 'retrieved_at' => '2026-12-17', 'source_url' => 'https://egazette.gov.in/WriteReadData/2026/275747.pdf'],
+            ],
+        ]],
     ],
     [
         // Owner, 2026-11-29 ("gratuity still uses the old Act — fix it"): in force from its date, before verification
@@ -816,5 +847,60 @@ return [
         'evidence_documents' => [
             ['path' => 'pt/assam-ftx-76-2006-2-senior-exemption-gazette-257-2006-11-10.pdf', 'sha256' => '9174e59d0a4b284504c2d0bf878ac0dddc2eee2c11015511c304dd767e19a4ae', 'retrieved_at' => '2026-12-16', 'source_url' => 'https://tax.assam.gov.in/circular/circular/apt/notification/aptce/FTX.76_2006_2_20001_aptce.pdf'],
             ['path' => 'pt/assam-ecf-169350-124-pt-rates-gazette-139-2025-04-02.pdf', 'sha256' => '4f416870192cd4b5bd15e99e6c4fa709e2bc8db30ca0ab2ddcdca9f23e579c03', 'retrieved_at' => '2026-12-16', 'source_url' => 'https://tax.assam.gov.in/AssamTimsInfo/GST/FORMATS/No.%20139%20169350-124%20Dated%2001-04-25.pdf'],
+        ]],
+    // Launch closure 2026-12-17: two LWF placeholder dates replaced where the official gazette fixes the date. The other
+    // placeholders (CG, MP v1, OD; MH, GJ, DL, TG start dates) stay marked: no official copy states their date.
+    ['code' => 'LWF', 'state' => 'PB', 'name' => 'Labour welfare fund – Punjab (Punjab Act 32 of 2014, in force 15 Dec 2014)', 'version' => 2, 'effective_from' => '2014-12-15', 'authority' => 'STATE_LWF',
+        'corrects_version' => 1,
+        'correction_reason' => 'Launch closure 17 Dec 2026: v1 carried a placeholder date (1 Jan 2015). The Punjab Labour Welfare Fund (Amendment) Act, 2014 (Punjab Act No. 32 of 2014; Department of Legal and Legislative Affairs notification No. 35-Leg./2014 of 15 Dec 2014, Punjab Government Gazette Extraordinary of 15 Dec 2014, page 167) "shall come into force at once": from 15 Dec 2014. Amounts unchanged.',
+        'source' => 'Punjab Labour Welfare Fund Act, 1965 s.9-A(1) as amended by Punjab Act 32 of 2014 (notification No. 35-Leg./2014, Punjab Gazette Extraordinary, 15-12-2014)',
+        'notes' => 'The Punjab LWF (Amendment) Bill, 2025 (Bill No. 15-PLA-2025: ₹10 / ₹40, half-yearly payment) passed the Assembly on 16 Jul 2025; no assent or gazette notification found by 17 Dec 2026 — publish it as a new version when notified.',
+        'parameters' => ['months' => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 'employee_amount' => 5, 'employer_amount' => 20, 'wage_ceiling' => null],
+        'evidence' => [
+            'authority' => 'Punjab Legislative Affairs Dept',
+            'source_url' => 'https://indiacode.gov.in/server/api/core/bitstreams/39419147-ab1c-47a0-b7d1-734db847de21/content',
+            'source_title' => 'Punjab Government Gazette Extraordinary, 15 Dec 2014, p.167 — notification No. 35-Leg./2014: the Punjab Labour Welfare Fund (Amendment) Act, 2014 (Punjab Act No. 32 of 2014), India Code copy',
+            'source_published_date' => '2014-12-15',
+            'effective_date' => '2014-12-15',
+            'retrieved_at' => '2026-12-17',
+            'requirement_text' => 'Punjab Act No. 32 of 2014, s.1(2): "It shall come into force at once." s.2: "In the Punjab Labour Welfare Fund Act, 1965, in section 9-A, in sub-section (1), for the words "two rupees" and "four rupees", the words "five rupees" and "twenty rupees" shall, respectively, be substituted." Assent of the President on 26 Nov 2014; published 15 Dec 2014.',
+            'mapping' => [
+                'employee_amount' => 's.9-A(1) as amended: "five rupees" — matches.',
+                'employer_amount' => 's.9-A(1) as amended: "twenty rupees" — matches.',
+                'months' => ['status' => 'not_confirmed', 'excerpt' => 'The amending Act changes only the amounts.', 'note' => 'Monthly deduction as in v1 (s.9-A(1) of the 1965 Act, not retrieved here).'],
+                'wage_ceiling' => 'NOT APPLICABLE: the amendment sets no wage ceiling.',
+            ],
+            'evidence_reference' => 'Gazette copy on India Code (Legislative Department); text read from the PDF; sha256 a322b238….',
+            'notes' => 'Corrects only the effective date of v1.',
+        ],
+        'evidence_documents' => [
+            ['path' => 'lwf/punjab-act-32-of-2014-lwf-amendment-gazette-2014-12-15.pdf', 'sha256' => 'a322b238fcc5cd9f7195011f2a4a5b29065257fa113e8cf27ecae9a581a6845d', 'retrieved_at' => '2026-12-17', 'source_url' => 'https://indiacode.gov.in/server/api/core/bitstreams/39419147-ab1c-47a0-b7d1-734db847de21/content'],
+        ]],
+    ['code' => 'LWF', 'state' => 'TN', 'name' => 'Labour welfare fund – Tamil Nadu (₹20 / ₹40 from 2 Dec 2022)', 'version' => 2, 'effective_from' => '2022-12-02', 'authority' => 'STATE_LWF',
+        'corrects_version' => 1,
+        'correction_reason' => 'Launch closure 17 Dec 2026: v1 carried a placeholder date (1 Jan 2015) for ₹20 employee / ₹40 employer. Those amounts were set by the amendment of rule 11-A of the Tamil Nadu Labour Welfare Fund Rules, 1973 (G.O. Ms. No. 161, Labour Welfare and Skill Development (G2), 2 Dec 2022; No. SRO A-26(b)/2022; Tamil Nadu Government Gazette Extraordinary No. 538 of 2 Dec 2022), in force from its publication: 2 Dec 2022. Before it the rule read ₹10 / ₹20 (not modelled: no payroll that old).',
+        'source' => 'Tamil Nadu Labour Welfare Fund Act, 1972 s.15; TN LWF Rules, 1973 r.11-A as amended by SRO A-26(b)/2022 (G.O. Ms. No. 161 of 02-12-2022; TN Gazette Extraordinary No. 538, 02-12-2022)',
+        'notes' => 'Yearly contribution deducted from December wages, as v1.',
+        'parameters' => ['months' => [12], 'employee_amount' => 20, 'employer_amount' => 40, 'wage_ceiling' => null],
+        'evidence' => [
+            'authority' => 'TN Labour Welfare & Skill Devt',
+            'source_url' => 'https://www.lwb.tn.gov.in/uploads/labo_205/subpage_files/Gazette_538.pdf',
+            'source_title' => 'Tamil Nadu Government Gazette Extraordinary No. 538, Chennai, 2 Dec 2022, Part III—Section 1(a): Amendments to the Tamil Nadu Labour Welfare Fund Rules, 1973 (G.O. Ms. No. 161; No. SRO A-26(b)/2022)',
+            'source_published_date' => '2022-12-02',
+            'effective_date' => '2022-12-02',
+            'retrieved_at' => '2026-12-17',
+            'requirement_text' => 'SRO A-26(b)/2022, para 2: "The amendments hereby made shall come into force on and from the date of its publication in the Tamil Nadu Government Gazette." Amendment: "In the said Rules, in rule 11-A,-- (1) for the expression "rupees ten" occurring in two places, the expression "rupees twenty" shall be substituted; and (2) for the expression "rupees twenty", the expression "rupees forty", shall be substituted."',
+            'mapping' => [
+                'employee_amount' => 'r.11-A as amended: "rupees twenty" (was rupees ten) — matches.',
+                'employer_amount' => 'r.11-A as amended: "rupees forty" (was rupees twenty) — matches.',
+                'months' => ['status' => 'not_confirmed', 'excerpt' => 'The amendment changes only the amounts.', 'note' => 'Yearly contribution from December wages as in v1 (s.15 of the Act, not retrieved here).'],
+                'wage_ceiling' => 'NOT APPLICABLE: the amendment sets no wage ceiling.',
+            ],
+            'evidence_reference' => 'Scanned gazette published by the Tamil Nadu Labour Welfare Board, read by OCR (masthead and date checked); G.O. Ms. No. 161 carries the same text in its appendix; sha256 9ea63f3d….',
+            'notes' => 'Corrects the effective date of v1; the Government also pays ₹20 (not a payroll deduction).',
+        ],
+        'evidence_documents' => [
+            ['path' => 'lwf/tamil-nadu-sro-a-26b-2022-lwf-rules-gazette-538-2022-12-02.pdf', 'sha256' => '9ea63f3dac478e0f5efdc45fe9b00d84a2b21bfc8dcf267bde40f007c3be5235', 'retrieved_at' => '2026-12-17', 'source_url' => 'https://www.lwb.tn.gov.in/uploads/labo_205/subpage_files/Gazette_538.pdf'],
+            ['path' => 'lwf/tamil-nadu-go-ms-161-2022-12-02.pdf', 'sha256' => 'bd083fc07fd358e1a3bf37a27cd3c289d57119596482937d40173fef62d746df', 'retrieved_at' => '2026-12-17', 'source_url' => 'https://www.lwb.tn.gov.in/uploads/labo_205/subpage_files/GO_161.pdf'],
         ]],
 ];
