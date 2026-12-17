@@ -5,11 +5,11 @@ _P = 'OFFICIAL_PRIMARY_SOURCE_VERIFIED'
 _PART = 'OFFICIAL_SOURCE_PARTIALLY_VERIFIED'
 _SEC = 'SECONDARY_SOURCE_ONLY'
 
-def pt(act, frequency, due, due_text, form, confidence, frequency_text, basis=None, note='', levied=True, sources=(), notes=(), legal_review=None, effective_to=None):
+def pt(act, frequency, due, due_text, form, confidence, frequency_text, basis=None, note='', levied=True, sources=(), notes=(), legal_review=None, effective_to=None, summary=None):
     allnotes = [note] if note else []
     allnotes += list(notes)
     return dict(levied=levied, act=act, frequency=frequency, basis=basis, due=due, due_text=due_text, form=form, confidence=confidence,
-                frequency_text=frequency_text, note=note, notes=allnotes, sources=[list(x) for x in sources], verified_on=PV, legal_review=legal_review, effective_to=effective_to)
+                frequency_text=frequency_text, note=note, notes=allnotes, sources=[list(x) for x in sources], verified_on=PV, legal_review=legal_review, effective_to=effective_to, summary=summary)
 
 def none(act, note, confidence=None):
     d = dict(levied=False, act=act, frequency_text='—', due_text='—', form='—', note=note)
@@ -118,7 +118,13 @@ PT = {
              'deducted monthly; annual Form V return within three months after the year end (for FY 2025-26, by 30 June 2026)', 'Form V (annual)', 'LEGAL_REVIEW_REQUIRED', 'Monthly deduction, annual return',
              note='Repealed from 1 April 2026, with earlier liabilities saved. HumIQ has no Odisha PT rule version, so the statement is empty and says so.',
              sources=[('Odisha Ordinance 02 of 2026 (Gazette Ext. No. 1496)', 'https://finance.odisha.gov.in/sites/default/files/2026-04/1496-LAW%20DEPTT..pdf'), ('Odisha Commercial Tax — professional tax', 'https://odishatax.gov.in/professional_tax.php?lang=en')],
-             legal_review='The repeal is official (Ordinance 02 of 2026). No Repeal Act, assent or Act number was found (official listing read 27-10-2026); without one the Ordinance lapses about 3 November 2026 (calculated) and the 2000 Act revives.', effective_to='2026-03-31'),
+             legal_review='The repeal is official (Ordinance 02 of 2026). No Repeal Act, assent or Act number was found (official listing read 27-10-2026); without one the Ordinance lapses about 3 November 2026 (calculated) and the 2000 Act revives.', effective_to='2026-03-31',
+             summary=dict(levied=False, repealed_from='2026-04-01',
+                          act='Odisha State Tax on Professions, Trades, Callings and Employments Act, 2000 — repealed by the Odisha Repeal Act, 2026 (assent 15 Oct 2026, Ex. Gazette No.4793 of 23 Oct 2026), deemed from 1 Apr 2026',
+                          frequency='None from April 2026 (before: monthly deduction, annual return)',
+                          due='for FY 2025-26 and earlier: annual Form V return within three months after the year end (by 30 June 2026)',
+                          form='Form V (annual, for earlier years)', confidence='OFFICIAL_PRIMARY_SOURCE_VERIFIED',
+                          note='Repealed with effect from 1 April 2026 (the Repeal Act replaced Ordinance 02 of 2026), with earlier liabilities saved: no professional tax on salaries from April 2026. HumIQ has no Odisha PT rule version for the earlier years.')),
     'CG': none('Chhattisgarh Vritti Kar Adhiniyam, 1995', 'The Act exists but every person has been exempt since 1 Apr 2011 (notification F-10/22/2011/CT/V(22)); read from a scan on a non-government host.', _PART),
     'GA': none('Goa Tax on Professions, Trades, Callings and Employments Act, 1985', 'Not among the Acts the State Tax Department administers; local-body levies not checked.', _PART),
     'AR': none('—', 'No levy found (secondary sources only).', _SEC),

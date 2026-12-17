@@ -1,4 +1,4 @@
-"""Writes database/data/compliance/reports/in.php from the specs (catalogue revision 2026-10-27b)."""
+"""Writes database/data/compliance/reports/in.php from the specs (catalogue revision 2026-11-28)."""
 import sys, os, importlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -70,8 +70,8 @@ out.append("""<?php
 
 return [
     'reviewed' => [
-        'on' => '2026-10-27',
-        'revision' => '2026-10-27b',
+        'on' => '2026-11-28',
+        'revision' => '2026-11-28',
         'position' => 'The four Labour Codes are in force from 21 November 2025. Central rules under them were notified on 8 May 2026 (Wages (Central) Rules, 2026 G.S.R. 343(E); Industrial Relations G.S.R. 342(E); Social Security G.S.R. 344(E); OSH G.S.R. 345(E)) and apply where the Central Government is the appropriate government: registers in Forms I, IV and IX, the unified annual return in Form XVII. Where a state government is the appropriate government (most private shops, offices and factories), that state\\'s rules under the Codes apply once notified, and its earlier Acts and rules until then. HumIQ asks for each establishment\\'s appropriate government instead of assuming it. State facts carry their own source confidence; many rest on secondary sources and need professional review.',
     ],
 
@@ -132,6 +132,10 @@ for code in ORDER:
     if pt:
         summ = {'levied': pt.get('levied'), 'act': pt.get('act'), 'frequency': pt.get('frequency_text'), 'due': pt.get('due_text'), 'form': pt.get('form'),
                 'confidence': conf(pt.get('confidence', '')) if pt.get('confidence') else None, 'note': pt.get('note')}
+        if pt.get('summary'):
+            # 2026-11-28: the state's own summary (StatePtLwf, StateLevies read `repealed_from`) can move on from the
+            # report entry, which keeps serving the years before a repeal.
+            summ = {k: (conf(v) if k == 'confidence' else v) for k, v in pt['summary'].items()}
         out.append(f"            'pt' => {q({k: v for k, v in summ.items() if v is not None})},\n")
     if lwf:
         summ = {'applies': lwf.get('applies'), 'act': lwf.get('act'), 'employee': lwf.get('employee'), 'employer': lwf.get('employer'), 'frequency': lwf.get('frequency_text'),

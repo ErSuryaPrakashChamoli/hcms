@@ -225,4 +225,3 @@ it('reports the hand-over pipeline: where each stands and how long each step too
     $byMonth = app(ReportLibrary::class)->find('recruitment_hand_overs_by_month');
     expect(app(ReportRunner::class)->execute($byMonth['dataset'], $byMonth['definition'], $hr)->rows[0]['month'])->toBe('2026-12');
 });
-

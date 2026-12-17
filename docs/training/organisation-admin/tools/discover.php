@@ -8,16 +8,17 @@
 
 use App\Domain\Experience\Services\ExperienceNavigation;
 use App\Domain\Experience\Services\ModuleCatalogue;
-use App\Domain\Platform\Models\Tenant;
 use App\Domain\Identity\Models\User;
+use App\Domain\Platform\Models\Tenant;
 use App\Support\Tenancy\TenantContext;
 use Filament\Facades\Filament;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 require __DIR__.'/../../../../vendor/autoload.php';
 $app = require __DIR__.'/../../../../bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$app->make(Kernel::class)->bootstrap();
 
 if (basename(DB::connection()->getDatabaseName()) !== 'hcm_orgadmin_showcase') { // MySQL database, or a SQLite file of that name
     fwrite(STDERR, 'Refusing: not the training database ('.DB::connection()->getDatabaseName().'). Source tools/env.sh first.'.PHP_EOL);
@@ -73,13 +74,27 @@ $out = $tenants->runAs($tenant, function () use ($email, $tenant) {
                 if ($first) {
                     foreach (['view', 'edit'] as $p) {
                         if (isset($row['pages'][$p])) {
-                            try { $row['pages'][$p]['sample'] = $path($resource::getUrl($p, ['record' => $first])); } catch (Throwable) {}
+                            try {
+                                $row['pages'][$p]['sample'] = $path($resource::getUrl($p, ['record' => $first]));
+                            } catch (Throwable) {
+                            }
                         }
                     }
                 }
             }
-            if (isset($row['pages']['index'])) { try { $row['pages']['index']['url'] = $path($resource::getUrl('index')); } catch (Throwable) {} }
-            if (isset($row['pages']['create'])) { try { $row['pages']['create']['url'] = $path($resource::getUrl('create')); $row['can_create'] = $resource::canCreate(); } catch (Throwable) {} }
+            if (isset($row['pages']['index'])) {
+                try {
+                    $row['pages']['index']['url'] = $path($resource::getUrl('index'));
+                } catch (Throwable) {
+                }
+            }
+            if (isset($row['pages']['create'])) {
+                try {
+                    $row['pages']['create']['url'] = $path($resource::getUrl('create'));
+                    $row['can_create'] = $resource::canCreate();
+                } catch (Throwable) {
+                }
+            }
         } catch (Throwable $e) {
             $row['error'] = class_basename($e).': '.mb_substr($e->getMessage(), 0, 200);
         }

@@ -5,18 +5,19 @@
 // schedule by four different people, as the demo seeder does), so a whole month can be run for the training pictures.
 //   source docs/training/organisation-admin/tools/env-payroll.sh && php docs/training/organisation-admin/tools/clone-salaries.php
 
-use App\Domain\Compensation\Services\CompensationChanges;
 use App\Domain\Compensation\Contracts\CompensationOutput;
+use App\Domain\Compensation\Models\SalaryStructure;
+use App\Domain\Compensation\Services\CompensationChanges;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
-use App\Domain\Compensation\Models\SalaryStructure;
 use App\Domain\Platform\Models\Tenant;
 use App\Support\Tenancy\TenantContext;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 
 require __DIR__.'/../../../../vendor/autoload.php';
 $app = require __DIR__.'/../../../../bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$app->make(Kernel::class)->bootstrap();
 
 if (basename(DB::connection()->getDatabaseName()) !== 'hcm_orgadmin_payroll_showcase') { // MySQL database, or a SQLite file of that name
     fwrite(STDERR, 'Refusing: this script runs only on the payroll clone.'.PHP_EOL);
