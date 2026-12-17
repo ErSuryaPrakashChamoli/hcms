@@ -44,7 +44,9 @@ final class UpcomingJoinerActions
             ->modalHeading(fn (Employee $record) => 'Invite '.$record->person?->display_name.' to pre-boarding')
             ->modalSubmitActionLabel('Send invitation')
             ->action(fn (Employee $record) => ServiceDeskActions::run(
-                fn () => app(BulkInvitations::class)->invite($record, auth()->user(), [], 'Pre-boarding invitation'),
+                // The Employee role, as every other invitation gives (launch closure 2026-12-17: without it the joiner's sign-in
+                // held no permission at all and My profile answered 403); pre-boarding still caps what it allows until joining.
+                fn () => app(BulkInvitations::class)->invite($record, auth()->user(), ['roles' => app(BulkInvitations::class)->defaultRoleIds(auth()->user())], 'Pre-boarding invitation'),
                 fn (string $message) => $message,
             ));
     }

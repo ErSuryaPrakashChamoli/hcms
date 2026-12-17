@@ -3,11 +3,14 @@
 use App\Domain\Employment\Actions\ConfirmJoiningAction;
 use App\Domain\Employment\Actions\HireEmployeeAction;
 use App\Domain\Employment\Models\Employee;
+use App\Domain\Experience\Services\ExperienceNavigation;
+use App\Domain\Experience\Services\ModuleCatalogue;
 use App\Domain\Identity\Enums\UserStatus;
 use App\Domain\Identity\Models\Role;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Services\BulkInvitations;
 use App\Domain\Identity\Services\RoleGrants;
+use App\Domain\Identity\Services\TemporaryPasswords;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Platform\Services\SettingsRepository;
 use App\Filament\Pages\Home;
@@ -16,6 +19,7 @@ use App\Filament\Pages\MyProfile;
 use App\Filament\Pages\TaskInbox;
 use App\Filament\Pages\UpcomingJoiners;
 use App\Filament\Resources\Employees\EmployeeResource;
+use App\Http\Middleware\LimitPreJoinerPages;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
@@ -60,6 +64,11 @@ it('limits a joiner to the pre-boarding permissions and pages until they join, w
     $this->get(MyJoining::getUrl())->assertOk()->assertSee('Welcome, Asha')->assertSee('Monday, 21 December 2026')->assertSee('Acme India');
     $this->get(MyProfile::getUrl())->assertOk();
     $this->get(TaskInbox::getUrl())->assertOk();
+    // The menu offers only those pages (launch closure 2026-12-17: it listed People, Organisation, Services …, each of
+    // which sent the joiner back to My joining).
+    $routes = collect(app(ModuleCatalogue::class)->for($user))->pluck('route');
+    expect($routes)->not->toBeEmpty()->and($routes->diff(LimitPreJoinerPages::allowed())->all())->toBe([])
+        ->and(app(ExperienceNavigation::class)->sections($user))->not->toContain('organisation')->not->toContain('services')->not->toContain('communication');
 
     // Joining lifts the limit: the roles decide again.
     $this->travelTo('2026-12-21 10:00:00');
@@ -96,6 +105,23 @@ it('invites a joiner to pre-boarding at the personal e-mail from Upcoming joiner
 
     $user = User::query()->where('email', 'asha@home.test')->sole();
     expect($user->status)->toBe(UserStatus::Invited)->and($this->joiner->fresh()->user_id)->toBe($user->id);
+    // Launch closure 2026-12-17 (hands-on journey 2): the invitation gave no role, so the joiner held no permission and
+    // My profile answered 403. It gives the Employee role, as every other invitation does; pre-boarding caps it.
+    expect($user->roles()->pluck('slug')->all())->toBe(['employee'])
+        ->and($user->fresh()->isPreJoiner())->toBeTrue()
+        ->and($user->fresh()->hasPermission('employee.self'))->toBeTrue()
+        ->and($user->fresh()->hasPermission('employee.view'))->toBeFalse();
+    // At the first sign-in the joiner chooses their own password (the invitation's is temporary); then My profile opens.
+    $this->actingAs($user->fresh());
+    $this->get(MyProfile::getUrl())->assertRedirect();
+    app(TemporaryPasswords::class)->replace($user->fresh(), 'Joiner-chosen-2026!');
+    // The password change ends the sessions opened before it, so the joiner signs in again: a new session.
+    $this->flushSession();
+    $this->actingAs($user->fresh());
+    $this->get(MyProfile::getUrl())->assertOk();
+    $this->get(TaskInbox::getUrl())->assertOk();
+    $this->get(EmployeeResource::getUrl('index'))->assertRedirect(MyJoining::getUrl());
+    $this->actingAs($this->hr);
 
     $nobody = app(HireEmployeeAction::class)->handle(['first_name' => 'No', 'last_name' => 'Mail'], ['joining_date' => '2026-12-28'], ['company_id' => $this->company->id]);
     Livewire::test(UpcomingJoiners::class)->callAction(TestAction::make('inviteToPreboarding')->table($nobody))->assertNotified('Not allowed');

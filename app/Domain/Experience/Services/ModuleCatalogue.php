@@ -3,6 +3,7 @@
 namespace App\Domain\Experience\Services;
 
 use App\Domain\Identity\Models\User;
+use App\Http\Middleware\LimitPreJoinerPages;
 use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
@@ -94,6 +95,11 @@ final class ModuleCatalogue
             } catch (Throwable) {
                 continue;
             }
+        }
+        // Before joining day a joiner opens only the pre-boarding pages (LimitPreJoinerPages sends every other page back to
+        // My joining): the menu offers nothing else (launch closure 2026-12-17: it listed People, Organisation, Services …).
+        if ($user->isPreJoiner()) {
+            $modules = array_values(array_filter($modules, fn (array $module) => in_array($module['route'], LimitPreJoinerPages::allowed(), true)));
         }
 
         return $modules;
