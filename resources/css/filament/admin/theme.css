@@ -2601,7 +2601,9 @@ html[data-pos-list] .fi-page .fi-ta-content-ctn .fi-ta-table thead { top: 0; }
 
 /* Rows: people as chips. Row actions keep full colour: dimming them failed contrast (closure accessibility audit) */
 .pos-person-inline { display: inline-flex; align-items: center; gap: var(--pos-space-2); max-width: 100%; }
-.pos-person-inline-name { font-weight: var(--pos-fw-semibold); overflow-wrap: anywhere; }
+/* break-word, not anywhere: "anywhere" let a crowded table shrink a name to one letter a line (launch closure 2026-12-17,
+   Upcoming joiners); break-word still breaks a word too long for its line but sizes the column to whole words. */
+.pos-person-inline-name { font-weight: var(--pos-fw-semibold); overflow-wrap: break-word; }
 .pos-person-inline:hover .pos-person-inline-name { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--pos-primary) 45%, transparent); }
 .fi-ta-empty-state-heading { font-size: var(--pos-fs-section) !important; }
 /* Wide tables scroll sideways; the row actions stay pinned to the right edge so they never scroll out of reach */
