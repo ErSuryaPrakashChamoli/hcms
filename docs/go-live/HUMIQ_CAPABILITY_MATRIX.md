@@ -1,6 +1,6 @@
 # HumIQ — capability matrix
 
-Status: 2026-12-16 (acceptance closure). Evidence = test files in `tests/`; the full-suite result for these files is in HUMIQ_TEST_REPORT.md.
+Status: 2026-12-17 (acceptance closure; integration readiness closure). Evidence = test files in `tests/`; the full-suite result for these files is in HUMIQ_TEST_REPORT.md.
 
 For the owner and the release reviewer. It replaces `docs/hcm-programme/03-capability-matrix.md` (written before the
 2026-12-14 build) as the capability record of the go-live set.
@@ -15,7 +15,7 @@ For the owner and the release reviewer. It replaces `docs/hcm-programme/03-capab
 - **Requires authorised production action**: built and tested; only an owner or production step is missing.
 
 Method: a review of the code and the tests on `feature/dec_14_feature`, updated after the go-live fixes and the
-acceptance closure. Every evidence file then ran in the full suite on the final code (commit `108b6e12`: ⟨MATRIX-FULL⟩;
+acceptance closure. Every evidence file then ran in the full suite on the final code (commit `97fc821b`: 4,157 passed, 0 failed, 0 skipped;
 HUMIQ_TEST_REPORT.md §2). A page-render test (`tests/Feature/Admin/*PagesRenderTest.php`) never counts as evidence.
 Rows marked *(requirement)* are the sentences under a scope list, not its bullets. Code names are classes under
 `app/`; tests are paths from the repository root.

@@ -1,6 +1,6 @@
 # HumIQ — known limitations
 
-Status: 2026-12-16 (acceptance closure). What the release does not do, or does with a stated limit, and what each means for a customer.
+Status: 2026-12-16 (acceptance closure; RecruitmentEdge integration closure). What the release does not do, or does with a stated limit, and what each means for a customer.
 Intake and RMS detail: [docs/hcm-programme/13-known-limitations.md](../hcm-programme/13-known-limitations.md).
 
 ## 1. Product scope
@@ -8,7 +8,7 @@ Intake and RMS detail: [docs/hcm-programme/13-known-limitations.md](../hcm-progr
 | # | Limitation | Effect | Plan / decision |
 |---|---|---|---|
 | K1 | Payroll periods are monthly only | Weekly or fortnightly paid staff (daily-rated contract labour) cannot be paid in HumIQ | D27: build with the first customer who needs it |
-| K2 | India statutory rule packs (PF, ESI, PT, LWF, TDS, gratuity, bonus) are in force but **not verified** by a second administrator | With `humiq.compliance.enforce_verified_rules` on (production default) payroll refuses unverified rules until a reviewer verifies them; HumIQ makes no legal compliance claim | Owner action with a compliance reviewer (roadmap M14) |
+| K2 | India statutory rule packs (PF, ESI, PT, LWF, TDS, gratuity, bonus) are in force but **not verified** by a second administrator. The seven open regulatory notices are each answered by a corrected version (EPF v4: the September 2026 split, D64; TDS v5: the Income-tax Act, 2025 labels and home-loan interest, D65); an administrator resolves them. A few figures still lack an official source (the gratuity and bonus-eligibility ceilings' notifications, several PT/LWF start dates) | With `humiq.compliance.enforce_verified_rules` on (production default) payroll refuses unverified rules until a reviewer verifies them; HumIQ makes no legal compliance claim | Owner action with a compliance reviewer (roadmap M14), following [india-statutory-verification-worksheet-2026-12.md](../compliance/india-statutory-verification-worksheet-2026-12.md) |
 | K3 | Plans and entitlements run in shadow mode (recorded, not enforced) | Organisations are not blocked at plan limits | SaaS.3 decision; owner decides when to enforce |
 | K4 | Subscription payments are in test mode | No real billing | Activating a live payment provider is a paid external step (owner) |
 | K5 | SMS, WhatsApp and push have no provider | Those channels are recorded "Not sent" (reason: no provider); in-app and e-mail work | Paid providers, owner decision |
@@ -29,10 +29,11 @@ Intake and RMS detail: [docs/hcm-programme/13-known-limitations.md](../hcm-progr
 
 | # | Limitation | Effect |
 |---|---|---|
-| K20 | RecruitmentEdge's side of contract 1.1 is in its own repository and is released separately | Connections that use the formal hand-over need the RMS release; until then keep the "on acceptance" trigger. See [HUMIQ_INTEGRATION_STATUS.md](HUMIQ_INTEGRATION_STATUS.md) |
-| K21 | The live hand-over was rehearsed between two running systems on one machine (2026-12-16, real HTTP, both directions, failures and retries), not on staging or production addresses | Repeat it on staging with HTTPS before an organisation switches to the formal hand-over ([HUMIQ_INTEGRATION_STATUS.md](HUMIQ_INTEGRATION_STATUS.md) §5) |
+| K20 | RecruitmentEdge's side of contract 1.1 is in its own repository (final commit `0bec080`, not pushed) and is released separately. RecruitmentEdge's `origin/production` (`17274e4`) also still carries 130 Composer advisories (19 high) and the Guzzle advisory of 2026-12-17, fixed in `77875ed` and `2b6b176` | Connections that use the formal hand-over need the RMS release; until then keep the "on acceptance" trigger. HumIQ itself does not depend on it. See [HUMIQ_RMS_INTEGRATION_ACCEPTANCE_REPORT.md](HUMIQ_RMS_INTEGRATION_ACCEPTANCE_REPORT.md) |
+| K21 | The hand-over was proved between two running systems on one machine (level B, 2026-12-16, and again on 2026-12-17, last on the final commits of both: the whole 16-step journey and every failure case), **not between separate staging servers (level C) or in production (level D)**: no staging servers or credentials exist | Run [HUMIQ_RMS_STAGING_REHEARSAL.md](HUMIQ_RMS_STAGING_REHEARSAL.md) before an organisation switches to the formal hand-over |
 | K22 | Who in RMS approved a hand-over is not sent | HumIQ's audit shows the hand-over time and reference |
-| K23 | Existing webhook receivers are not subscribed to the new acknowledgement events (D4) | Tick `handover.on_hold`, `handover.rejected`, `document.correction_requested` when RMS handles them |
+| K23 | Receivers made before contract 1.1 are not subscribed to the three acknowledgement events (D4); a receiver set up now gets all seven by default | Tick `handover.on_hold`, `handover.rejected`, `document.correction_requested` on an older receiver once the RMS release is live |
+| K24 | HumIQ's connection health shows "auth_failure" for 24 hours after a single refused signature, even when everything else is healthy | Informational; the events and deliveries show the true state |
 
 ## 3. Verification limits
 

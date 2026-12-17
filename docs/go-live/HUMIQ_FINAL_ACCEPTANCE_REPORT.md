@@ -1,10 +1,11 @@
 # HumIQ — final acceptance report
 
 Status: 2026-12-15, closed out on 2026-12-16 by [HUMIQ_OWNER_ACCEPTANCE_REPORT.md](HUMIQ_OWNER_ACCEPTANCE_REPORT.md)
-(final code `108b6e12`: full suite, MariaDB verification, operations rehearsal, e-signature, final recommendation).
+(final code `97fc821b`, after the RecruitmentEdge integration readiness closure: full suite, MariaDB verification,
+operations rehearsal, e-signature, statutory closure, final recommendation).
 Where the two differ, the owner acceptance report holds; this report stays as the record of 2026-12-15. For the owner
 and the release reviewer. Branch `feature/dec_14_feature`, commits listed in section 17. This report itself pushed,
-merged or deployed nothing; the owner later pushed the branch to `origin/production` (owner acceptance report §10).
+merged or deployed nothing; the owner later pushed the branch to `origin/production` (owner acceptance report §12).
 
 ## Where the product stands
 
@@ -13,7 +14,7 @@ merged or deployed nothing; the owner later pushed the branch to `origin/product
 | **Development complete** | **Yes** for the agreed scope (modules A–O and the product-wide requirements), with the limitations in section 13 |
 | **Testing complete** | **Yes, for automated testing in this environment** (updated 2026-12-16): full suite on the final code, concurrency suite on MySQL 8.4 and MariaDB 10.11.20, MariaDB staging rehearsal with operations checks, both repositories' contract tests, and a live hand-over between two running systems on one machine. Not covered: load, browser end-to-end, penetration test, the production host |
 | **Release-ready** | **Ready with conditions**: the production steps in section 16 must be run and checked by someone with production access; India payroll cannot be finalised in production until the statutory rule packs are verified (M14) |
-| **Production deployment complete** | **Not confirmed.** This work deployed nothing. The owner pushed `aaf69e5b` and `bb5838d4` to `origin/production`; whether production was deployed from them is not known here (owner acceptance report §9) |
+| **Production deployment complete** | **Not confirmed.** This work deployed nothing. The owner pushed the branch to `origin/production` (now `43de6c15`); whether production was deployed from it is not known here (owner acceptance report §11, §12) |
 
 ## 1. Executive summary
 

@@ -1,6 +1,6 @@
 # HumIQ — master roadmap
 
-Status: 2026-12-16 (acceptance closure). For the owner. One roadmap for the HCM programme (prompts of 2026-12-14). It replaces
+Status: 2026-12-16 (acceptance closure; RecruitmentEdge integration readiness closure). For the owner. One roadmap for the HCM programme (prompts of 2026-12-14). It replaces
 `docs/hcm-programme/04-roadmap.md` as the plan of record; that file keeps the intake programme's history.
 
 Priority order: people's data and money first, then trustworthy intake, then wrong results, then functional gaps, then
@@ -23,11 +23,13 @@ operability and go-live. New behaviour ships off (as before) unless it fixes a d
 | M10 | Talent and service depth: internal openings, skill matrix, asset loss liability, grievance escalation and history, fixed-term contract extensions, IT access onboarding items, alumni feedback, managers' monthly team register | Done, tested |
 | M10a | Go-live review fixes: restricted documents in notifications (D49), Finance and Department Head roles and the department-head approver (D50), audit filter wording (D48), asset reports follow the reader's scope (D51), APP_KEY rotation keeps the audit chain verifiable; tests for confirmation letters, review history, asset reports, leave notification rules | Done, tested |
 | M11 | Pre-boarding sign-in (WRK-7, D21) | Done, tested |
-| M12 | RMS side of contract 1.1 (RecruitmentEdge repository) | Done, tested (RecruitmentEdge `92c55d0` + `3735b6d`, not pushed); a real hand-over succeeded between two running systems on one machine (not staging): [HUMIQ_INTEGRATION_STATUS.md](HUMIQ_INTEGRATION_STATUS.md) |
+| M12 | RMS side of contract 1.1 (RecruitmentEdge repository) | Done, tested (RecruitmentEdge final commit `0bec080`, not pushed); the whole journey and every failure case passed between two running systems on one machine (level B), not on staging: [HUMIQ_RMS_INTEGRATION_ACCEPTANCE_REPORT.md](HUMIQ_RMS_INTEGRATION_ACCEPTANCE_REPORT.md) |
 | M13 | Verification: full suite (SQLite), MySQL 8.4 concurrency suite, migration replay (fresh, rollback, re-apply, seed, repeat) | Done on 2026-12-15 (4,088 tests); repeated on the final code in the closure (M16) |
-| M14 | Statutory verification: second-administrator verification of the India rule packs | **Owner action** (needs the compliance reviewer) |
+| M14 | Statutory verification: second-administrator verification of the India rule packs | **Owner action** (needs the compliance reviewer). The open regulatory notices and the data that blocked verification were fixed in the integration closure (M17); the worksheet makes the verification a checklist |
 | M15 | Production release | **Requires authorised production action** (the owner pushed `aaf69e5b` and later commits to `origin/production`; deployment not confirmed here): [HUMIQ_DEPLOYMENT_RUNBOOK.md](HUMIQ_DEPLOYMENT_RUNBOOK.md) |
 | M16 | Acceptance closure (2026-12-15/16): capability reconciliation (282 of 288 complete), asset register scope (D52 revised), audit organisation at the time (D48 revised), letters e-signature (D54), release checks (D55), no hard-coded statutory figures (D56), MariaDB 10.11 staging rehearsal with operations checks and the fixes it found (D57–D62) | Done, tested: [HUMIQ_OWNER_ACCEPTANCE_REPORT.md](HUMIQ_OWNER_ACCEPTANCE_REPORT.md) |
+| M17 | RecruitmentEdge integration readiness closure (2026-12-16): one final commit per repository, contract 1.1 verified on both sides, the 16-step journey and every failure case between two running systems (fixes D1–D3, G1), acknowledgement set-up, administrators' monitoring, intake channels proved independent of RMS, staging procedure; statutory notices fixed; dependency audits clean in both repositories (S21, S22) | Done, tested (levels A and B); **staging (level C) not run: no staging servers or credentials** — [HUMIQ_RMS_INTEGRATION_ACCEPTANCE_REPORT.md](HUMIQ_RMS_INTEGRATION_ACCEPTANCE_REPORT.md) |
+| M18 | RecruitmentEdge staging rehearsal and switch-on per organisation | **Owner / operator action**: [HUMIQ_RMS_STAGING_REHEARSAL.md](HUMIQ_RMS_STAGING_REHEARSAL.md), runbook §8. Not a condition of HumIQ's release |
 
 ## 2. After go-live (not in this programme)
 

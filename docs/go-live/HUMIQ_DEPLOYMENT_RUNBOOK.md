@@ -118,6 +118,20 @@ approval, contract extension approval).
 
 The scheduler runs `humiq:letters:esign-expire` hourly; nothing else to set up.
 
+### 2.6 Statutory rule versions (D64–D66)
+
+`deploy.sh` loads them with the production baseline (`humiq:compliance:sync`); nothing to set.
+
+| Version | Effect |
+|---|---|
+| EPF v4 (from 17 Sep 2026, corrects v3) | A September 2026 run (or a re-run, or arrears into it) splits PF: 1–16 Sep at the ₹15,000 ceiling, 17–30 Sep at ₹25,000, on day-proportionate wages. Runs already finalised are not changed. Other months as before |
+| TDS v5 (from 1 Apr 2026, corrects v4) | Tax year 2026-27 shows the Income-tax Act, 2025 sections (s.123 for the old 80C …) on Declare investments, declarations, Form No. 124, payslips and the website calculator; declared home-loan interest now counts (up to ₹2,00,000) |
+| PT Assam v2 (from 2 Apr 2025) | The 2025 slabs; above-60 exemption within ₹5 lakh a year |
+
+After the release a platform administrator resolves the seven open regulatory notices (Compliance → Regulatory
+notices → Resolve, with EPF v4 or TDS v5), then a second administrator verifies the versions in use:
+[india-statutory-verification-worksheet-2026-12.md](../compliance/india-statutory-verification-worksheet-2026-12.md).
+
 ## 3. Release steps
 
 Precondition: the owner approved the release, the branch is merged into `main` and pushed (this programme did not
@@ -142,7 +156,8 @@ these migrations.
 6. **Verify**: `php artisan humiq:release:check --stage=after`, then section 4. If a check fails, see section 5.
 
 RecruitmentEdge is released separately from its own repository (see
-[HUMIQ_INTEGRATION_STATUS.md](HUMIQ_INTEGRATION_STATUS.md)); HumIQ works without it.
+[HUMIQ_INTEGRATION_STATUS.md](HUMIQ_INTEGRATION_STATUS.md)); HumIQ works without it, and this release does not wait for
+it. Switching an organisation to the formal hand-over is a separate step (section 8).
 
 ## 4. Checks after release
 
@@ -179,11 +194,12 @@ RecruitmentEdge is released separately from its own repository (see
   (which already holds all 21 migrations) to `origin/production` on 2026-12-15; whether it was deployed is not known
   here. If it was, production has run these migrations: run `humiq:release:check --stage=after` there now.
 - The production checks in section 4.
-- Second-administrator verification of the India statutory packs (owner + compliance reviewer).
+- Resolving the seven regulatory notices and the second-administrator verification of the India statutory packs (owner +
+  compliance reviewer), following the worksheet (2.6).
 - Connecting a live payment provider, SMS / WhatsApp / push providers, an external e-sign provider (paid services, owner
   decision).
 
-## 7. Staging rehearsal (done, 2026-12-16, release `108b6e12`)
+## 7. Staging rehearsal (done, 2026-12-17, release `97fc821b`)
 
 A private MariaDB 10.11.20 server (production's engine and line), on the build machine, with fictional data only.
 Scripts and logs are kept outside the repository (`~/.cache/humiq-hcm-2026-12-14/mariadb/staging.sh`,
@@ -191,15 +207,15 @@ Scripts and logs are kept outside the repository (`~/.cache/humiq-hcm-2026-12-14
 
 | Step | Result |
 |---|---|
-| Production state: the production code (the database folder of `origin/production` before this release) installs and seeds a fresh schema, plus the fictional demo organisation | 515 tables, 40,711 rows |
-| Release `108b6e12`, as `deploy.sh` runs it: `humiq:backup`, `migrate --force --isolated` (21 pending), `db:seed`, `humiq:sync-permissions`, the data step, demo top-up | All exit 0; all 21 migrations ran; no table lost rows |
-| `humiq:audit:verify` after the release | 2,507 tenant events and 107 platform events verified |
-| `humiq:config:validate` | Only the staging copy's own settings flagged (http URL, root database user, array mailer, debug log level, no health token, open `.env`, seed password); MariaDB accepted |
-| Roll back the 21 migrations on the upgraded database | Refused once the release had written audit events (D60): the rollback stopped at `add_organisation_to_audit_events` ("67 audit events have their organisation sealed into the hash"); `migrate` restored the one newer migration; the chain still verifies |
-| Roll back the 21 migrations on a fresh install (no events), re-apply | Schema identical to production's, then to the fresh install |
-| Fresh install of the release | Schema identical to the upgraded one (40 s) |
-| Restore the pre-release backup into an empty database | Checksum verified; restored in 24 s; row counts identical to the production state |
-| Migrate the restored copy | Schema identical to the upgraded one; audit chains verify (2,440 + 107) |
+| Production state: the production code (the database folder of `origin/production` before this release) installs and seeds a fresh schema, plus the fictional demo organisation | 515 tables, 41,290 rows |
+| Release `97fc821b`, as `deploy.sh` runs it: `humiq:backup`, `migrate --force --isolated` (21 pending), `db:seed`, `humiq:sync-permissions`, the data step, demo top-up | All exit 0; all 21 migrations ran; no table lost rows |
+| `humiq:audit:verify` after the release | 2,529 tenant events and 128 platform events verified |
+| `humiq:config:validate` | Only the staging copy's own settings flagged (11 errors, 3 warnings: http URL, root database user, array mailer, debug log level, no health token, open `.env`, seed password); MariaDB accepted |
+| Roll back the 21 migrations on the upgraded database | Refused once the release had written audit events (D60): the rollback stopped at `add_organisation_to_audit_events` ("68 audit events have their organisation sealed into the hash"); `migrate` restored the one newer migration; the chain still verifies (2,529 + 128) |
+| Roll back the 21 migrations on a fresh install (no events), re-apply | Schema after the rollback identical to production's; re-apply exit 0 |
+| Fresh install of the release | Schema identical to the upgraded one (36 s) |
+| Restore the pre-release backup into an empty database | Checksum verified; restored in 5 s; row counts identical to the production state |
+| Migrate the restored copy | Schema identical to the upgraded one; audit chains verify (2,461 + 107) |
 | Concurrency suite (`tests/MySql`) on the same server | See HUMIQ_TEST_REPORT.md §3 |
 
 Operations rehearsal on the staging copy, after the release (mail went to a local SMTP sink; nothing left the machine):
@@ -209,7 +225,7 @@ Operations rehearsal on the staging copy, after the release (mail went to a loca
 | 1 | `humiq:release:check --stage=before` with no backup | Exit 1: "Backup taken for this release" FAIL (no backup), as it must |
 | 2 | `humiq:backup`, then `humiq:backup --verify` | Backup written; checksum verified (exit 0) |
 | 3 | Release check again | Exit 0 |
-| 4 | Audit: an event with `HUMIQ_AUDIT_CHAIN_KEY` set, `humiq:audit:anchor`, `humiq:audit:verify` | New event signed with the key of its own (`hmac1:872eb78c1589`); both chains anchored to a separate folder (`2026-12.jsonl`); verify exit 0 (2,508 + 107 events: older events keep their `APP_KEY`-derived key) |
+| 4 | Audit: an event with `HUMIQ_AUDIT_CHAIN_KEY` set, `humiq:audit:anchor`, `humiq:audit:verify` | New event signed with the key of its own (`hmac1:872eb78c1589`); both chains anchored to a separate folder (`2026-12.jsonl`); verify exit 0 (2,530 + 128 events: older events keep their `APP_KEY`-derived key) |
 | 5 | Release check `--mail-to=ops@staging.humiq.one` | Exit 0; the message arrived in the sink |
 | 5b | Release check `--mail-to` a reserved address | Exit 1: "reserved address that is never mailed" (D61) |
 | 6 | A notification e-mail through a real queue worker (`queue:work --memory=512 …`) | Recorded "sent"; the message arrived in the sink |
@@ -218,8 +234,24 @@ Operations rehearsal on the staging copy, after the release (mail went to a loca
 | 8 | `schedule:run` | Exit 0 |
 | 9 | `humiq:release:check --stage=after` with worker and scheduler running | Exit 0: worker and scheduler heartbeats PASS, anchors written 8 minutes before, no migration pending; the failed delivery of step 7 counted ("Notification deliveries failed in the last day" WARN 1) |
 | 9b | The same check with the scheduler stopped (mail-only rerun on `a26e4d0d`, `focused/ops-ops2mail.txt`) | Exit 1: "Scheduler heartbeat" FAIL (last beat 586 s before) |
-| 10 | `humiq:readiness` | Exit 1 on the staging copy's own settings (http URL, debug log, insecure cookie, no health token) and on the 15 fictional demo accounts on reserved domains, as expected for staging; production must pass it |
+| 10 | `humiq:readiness` | Exit 1 on the staging copy's own settings (http URL, debug log, insecure cookie, no health token; validator 9 errors, 3 warnings), on the 15 fictional demo accounts on reserved domains, and on the statutory gate (65 rules, 0 verified, 7 open notices), as expected for staging; production must pass it |
 
 Found by the first operations rehearsal and fixed before this one: the release check's false mail pass (D61), the
 schema rollback that left the audit chain unverifiable (D60), demo e-mail logged as sent (D62), and a worker started
 without `--memory=512` (section 1).
+
+## 8. Switching an organisation to the RecruitmentEdge formal hand-over
+
+Not part of the HumIQ release. Do it only when every row holds, in this order:
+
+| # | Step | Done when |
+|---|---|---|
+| 1 | RecruitmentEdge `0bec080` (contract 1.1 with the closure fixes and the dependency security updates) pushed and deployed, staging first | Its `git rev-parse HEAD` on the server is `0bec080` or later |
+| 2 | HumIQ's final commit deployed (it holds fixes D1 and D3) | Section 4 passes |
+| 3 | Staging rehearsal between two separate staging servers on HTTPS ([HUMIQ_RMS_STAGING_REHEARSAL.md](HUMIQ_RMS_STAGING_REHEARSAL.md)) | Every journey row and failure case passes; result recorded in [HUMIQ_INTEGRATION_STATUS.md](HUMIQ_INTEGRATION_STATUS.md) |
+| 4 | Production pair created as in the procedure §3 (HumIQ connection, RecruitmentEdge values, receiver URL, all seven subscriptions, mappings) | Both connection tests pass; HumIQ health connected |
+| 5 | Owner's written approval | Recorded with the date |
+| 6 | The organisation's trigger set to "When the recruitment system hands the candidate over" | The first real hand-over is watched on both sides: upcoming joiner, documents stored with matching SHA-256, `employee.created` received |
+
+Undo: set the trigger back to "on acceptance"; hand-overs already received stay as upcoming joiners.
+

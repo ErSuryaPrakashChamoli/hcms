@@ -1,8 +1,10 @@
 # HumIQ — test report
 
-Status: 2026-12-16 (acceptance closure). Branch `feature/dec_14_feature`. **Final code: commit `108b6e12`.** The full
-suite, the MariaDB concurrency suite, the MariaDB staging rehearsal and the operations rehearsal all ran on that commit
-(the release worktree, no uncommitted change). Every number below is copied from a run log; the logs are kept outside
+Status: 2026-12-17 (acceptance closure and RecruitmentEdge integration readiness closure). Branch
+`feature/dec_14_feature`. **Final code: commit `97fc821b`.** The MariaDB staging rehearsal, the operations rehearsal,
+the MariaDB concurrency suite and the full suite all ran on it, one after another, in the release worktree with no
+uncommitted change (2026-12-17 from 07:01). RecruitmentEdge's final commit is `0bec080`; its whole suite and the live
+journey between the two systems ran on the two final commits (section 7). Every number below is copied from a run log; the logs are kept outside
 the repository in `~/.cache/humiq-hcm-2026-12-14/` (`full/shard-*.txt`, `focused/*.txt`).
 
 ## 1. How the tests run
@@ -20,19 +22,58 @@ The test environment sends no mail, calls no external service (HTTP is faked) an
 production, lazy loading of relations is an error (`Model::shouldBeStrict`), so every tested path is also free of
 lazy-load N+1 queries.
 
-## 2. Full suite (definitive, commit `108b6e12`)
+## 2. Full suite (definitive, commit `97fc821b`)
 
 Unit and Feature suites (`--testsuite=Unit,Feature`), 24 shards run one after another, SQLite in memory,
-⟨FULL-TIME⟩:
+2026-12-17 07:56 → 11:29 (3 h 33 min):
 
 | Result | Tests |
 |---|---|
-| Passed | **⟨FULL-PASSED⟩** |
-| Failed | **⟨FULL-FAILED⟩** |
-| Skipped, incomplete, risky | ⟨FULL-SKIPPED⟩ |
-| **Total** | **⟨FULL-TOTAL⟩** (⟨FULL-ASSERTIONS⟩ assertions) |
+| Passed | **4,157** |
+| Failed | **0** |
+| Skipped, incomplete, risky | 0 |
+| **Total** | **4,157** (72,205 assertions) |
 
-⟨FULL-NOTES⟩
+Every shard exited 0. The totals are summed from the 24 JUnit files and match each shard's own summary line;
+the release worktree was at `97fc821b` with no uncommitted change (logs `full/`).
+
+### Full run on `41b5ed58` (2026-12-17)
+
+The same suite on `41b5ed58`, 03:15 → 06:39 (3 h 24 min): **4,156 passed, 1 failed, 0 skipped** (4,157 tests, 72,202
+assertions; logs `full-41b5ed58/`). The failure was `ComplianceControlRoomTest`: its expectation predated the stored
+evidence of EPF v4 (section 8), fixed in `7b7e1894`. `97fc821b` then took the Guzzle security update (S22).
+
+### Full run on `108b6e12` (2026-12-16)
+
+The same suite on commit `108b6e12`, 2026-12-16 15:35 → 19:08 (3 h 34 min):
+
+| Result | Tests |
+|---|---|
+| Passed | **4,133** |
+| Failed | **1** (a test defect, below) |
+| Skipped, incomplete, risky | 0 |
+| **Total** | **4,134** (71,876 assertions) |
+
+The failure was `NamedEmployeeStructuresTest` ("adds employees from codes pasted out of a spreadsheet"). Its employees
+had generated names, and one came out as "O'Conner". The employee field writes its option labels as JSON, so the
+apostrophe appears in the page source as `\u0027`, and the test's text match missed it. The page itself shows the name
+correctly: reproduced with a fixed apostrophe name and checked in the rendered HTML. The test now gives its three
+employees fixed names (commit `9aad016c`); the file then passed (8 tests).
+
+The run was repeated because the branch moved while it ran: besides the test fix, another session committed
+`50f44373` (sign-in page and website links) and `1e3d1c50` (upload workflows, attendance uploads, `deploy.sh`).
+
+### Runs that did not finish, and why
+
+| Code | What happened |
+|---|---|
+| `9aad016c` | The MariaDB staging rehearsal, the operations rehearsal and the MariaDB concurrency suite passed (148 passed, 899 assertions, 36 min). The full suite was stopped after 2 of 24 shards on purpose: the integration closure was about to change code (statutory fixes), so its result would not have described the final code |
+| `91244880` | The MariaDB staging rehearsal stopped at seeding: "Data too long for column 'source'" for two new rule versions (section 8). The chain was stopped and the defect fixed in `520eed09` |
+| `520eed09` | The MariaDB staging rehearsal and the operations rehearsal passed (2026-12-16 23:40 → 23:52; logs `*-520eed09.txt`). The chain was then stopped before the concurrency suite: the dependency audit found 34 advisories published that week (S21), fixed in `2cb7fb95`, and everything ran again on `2cb7fb95` |
+| `2cb7fb95` | The MariaDB staging rehearsal, the operations rehearsal and the MariaDB concurrency suite passed (148 passed, 897 assertions; logs `*-2cb7fb95.txt`). The full suite was stopped after 5 of 24 shards: shard 4 had 1 failure (`NamesFirstTest`, section 8) and 203 passed; shards 1–3 and 5 passed (logs `full-2cb7fb95-partial/`). The test was fixed in `6f3d4dee` and the full suite ran again from the start |
+| `6f3d4dee` | The full suite was stopped during shard 6 of 24: shard 5 had 1 failure (`Ux15WorkTest`, section 8) and 138 passed; shards 1–4 passed (logs `full-6f3d4dee-partial/`). The test and one other with the same defect were fixed in `2c4799ef` |
+| `2c4799ef` | Stopped during shard 1: a scan for the same defect found three more tests, fixed in `41b5ed58`; the full suite then ran again from the start |
+| `7b7e1894` | Stopped during shard 1: a Guzzle advisory published that morning (S22) meant one more dependency update (`97fc821b`); the whole chain then ran again on `97fc821b` |
 
 ### Earlier full run (2026-12-15, commit `803c3582`)
 
@@ -67,7 +108,10 @@ added since.
 | The failed files again, after D57 and the test fixes | | 25 passed, 1 failed (compensation 6b) |
 | Compensation file again, after D59 | | 8 passed; 6b alone again: 1 passed |
 | Whole suite | `a26e4d0d` | 147 passed, 1 failed (894 assertions, 39 min): `OffboardingConcurrencyTest` 6, below |
-| **Whole suite on the final code** | `108b6e12` | **148 passed, 0 failed, 0 skipped (897 assertions, 37 min)** |
+| Whole suite | `108b6e12` | 148 passed, 0 failed, 0 skipped (897 assertions, 37 min) |
+| Whole suite | `9aad016c` | 148 passed, 0 failed, 0 skipped (899 assertions, 36 min) |
+| Whole suite | `2cb7fb95` | 148 passed, 0 failed, 0 skipped (897 assertions, 34 min) |
+| **Whole suite on the final code** | `97fc821b` | **148 passed, 0 failed, 0 skipped (899 assertions, 38 min)** |
 
 The failures, and what was done:
 
@@ -114,29 +158,35 @@ sign-up, platform operations and scale, and the closing of records.
 
 The rehearsal on MariaDB 10.11.20 is in section 5.
 
-## 5. MariaDB 10.11.20 staging rehearsal (commit `108b6e12`)
+## 5. MariaDB 10.11.20 staging rehearsal (commit `97fc821b`)
 
 The release the way `deploy.sh` runs it, on a private MariaDB 10.11.20 server with fictional data only (runbook §7;
 script `mariadb/staging.sh`, log `focused/mariadb-pass3.txt`):
 
 | Step | Result |
 |---|---|
-| Production state: the production code installs and seeds a fresh schema, plus the fictional demo organisation | 515 tables, 40,711 rows |
+| Production state: the production code installs and seeds a fresh schema, plus the fictional demo organisation | 515 tables, 41,290 rows |
 | Release: `humiq:backup`, `migrate --force --isolated` (21 pending), `db:seed`, `humiq:sync-permissions`, the data step, demo top-up | All exit 0; all 21 migrations ran; no table lost rows |
-| `humiq:audit:verify` | 2,507 tenant events and 107 platform events verified |
-| `migrate:rollback --step=21` on the upgraded database (events written by the release) | **Refused, as it must be** (D60): "Not rolled back: 67 audit events have their organisation sealed into the hash"; the letter-signing tables above it had rolled back and `migrate` put them back; the chain still verifies (2,507 + 107) |
-| Fresh install of the release | Schema identical to the upgraded one (40 s) |
-| `migrate:rollback --step=21` on the fresh install (no audit events), then re-apply | Schema identical to production's, then to the fresh install |
-| Restore the pre-release backup into an empty database | Checksum verified; 24 s; row counts identical to the production state |
-| Migrate the restored copy | Schema identical to the upgraded one; audit chains verify (2,440 + 107) |
-| `humiq:config:validate` | Only the staging copy's own settings flagged (http URL, root database user, array mailer, debug log level, no health token, open `.env`, seed password); MariaDB accepted |
+| `humiq:audit:verify` | 2,529 tenant events and 128 platform events verified |
+| `migrate:rollback --step=21` on the upgraded database (events written by the release) | **Refused, as it must be** (D60): "Not rolled back: 68 audit events have their organisation sealed into the hash"; the letter-signing tables above it had rolled back and `migrate` put them back; the chain still verifies (2,529 + 128) |
+| Fresh install of the release | Schema identical to the upgraded one (36 s) |
+| `migrate:rollback --step=21` on the fresh install (no audit events), then re-apply | Schema after the rollback identical to production's; re-apply exit 0 |
+| Restore the pre-release backup into an empty database | Checksum verified; 5 s; row counts identical to the production state |
+| Migrate the restored copy | Schema identical to the upgraded one; audit chains verify (2,461 + 107) |
+| `humiq:config:validate` | Only the staging copy's own settings flagged (11 errors, 3 warnings: http URL, root database user, array mailer, debug log level, no health token, open `.env`, seed password); MariaDB accepted |
 
-Passes on `a26e4d0d` and on `9d84b08d` (`focused/mariadb-pass2.txt`) gave the same results, except that on `9d84b08d` the rollback still
+Run on `97fc821b` (2026-12-17 07:01 → 07:09); the same steps passed on `2cb7fb95` (finished 00:46, 40,711 rows; log
+`focused/mariadb-pass3-2cb7fb95.txt`) and on `520eed09` (2026-12-16 23:40 → 23:44). Row counts differ between runs because the demo
+organisation is generated afresh. On `91244880` the seed stopped (two rule pack source texts too long for
+their column, fixed in `520eed09`, section 8). Passes on `9aad016c`, `a26e4d0d` and `9d84b08d`
+(`focused/mariadb-pass2.txt`) gave the same results, except that on `9d84b08d` the rollback still
 dropped the audit columns: the operations rehearsal that followed found the chain unverifiable, which led to D60.
 
-## 6. Operations rehearsal on the staging copy (commit `108b6e12`)
+## 6. Operations rehearsal on the staging copy (commit `97fc821b`)
 
-Script `ops/ops-rehearsal.sh`, log `focused/ops-ops2.txt` (row 9b: `focused/ops-ops2mail.txt`, on `a26e4d0d`). Mail went
+Script `ops/ops-rehearsal.sh`, log `focused/ops-ops2.txt`, run on `97fc821b`, 2026-12-17 07:09 → 07:17; the same checks passed on
+`2cb7fb95` (00:46 → 00:55, `focused/ops-ops2-2cb7fb95.txt`) and `520eed09` (2026-12-16 23:44 → 23:52) (row 9b:
+`focused/ops-ops2mail.txt`, on `a26e4d0d`). Mail went
 to a local SMTP sink on the machine; nothing left it.
 
 | # | Check | Result |
@@ -144,7 +194,7 @@ to a local SMTP sink on the machine; nothing left it.
 | 1 | `humiq:release:check --stage=before` with no backup | Exit 1: "Backup taken for this release" FAIL (no backup), as it must |
 | 2 | `humiq:backup`, then `humiq:backup --verify` | Backup written; checksum verified (exit 0) |
 | 3 | Release check again | Exit 0 |
-| 4 | Audit: an event with `HUMIQ_AUDIT_CHAIN_KEY` set, `humiq:audit:anchor`, `humiq:audit:verify` | New event signed with the key of its own (`hmac1:872eb78c1589`); both chains anchored to a separate folder (`2026-12.jsonl`); verify exit 0 (2,508 + 107 events: older events keep their `APP_KEY`-derived key) |
+| 4 | Audit: an event with `HUMIQ_AUDIT_CHAIN_KEY` set, `humiq:audit:anchor`, `humiq:audit:verify` | New event signed with the key of its own (`hmac1:872eb78c1589`); both chains anchored to a separate folder (`2026-12.jsonl`); verify exit 0 (2,530 + 128 events: older events keep their `APP_KEY`-derived key) |
 | 5 | Release check `--mail-to=ops@staging.humiq.one` | Exit 0; the message arrived in the sink |
 | 5b | Release check `--mail-to` a reserved address | Exit 1: "reserved address that is never mailed" (D61) |
 | 6 | A notification e-mail through a real queue worker (`queue:work --memory=512 …`) | Recorded "sent"; the message arrived in the sink |
@@ -153,7 +203,7 @@ to a local SMTP sink on the machine; nothing left it.
 | 8 | `schedule:run` | Exit 0 |
 | 9 | `humiq:release:check --stage=after` with worker and scheduler running | Exit 0: worker and scheduler heartbeats PASS, anchors written 8 minutes before, no migration pending; the failed delivery of step 7 counted ("Notification deliveries failed in the last day" WARN 1) |
 | 9b | The same check with the scheduler stopped (mail-only rerun on `a26e4d0d`, `focused/ops-ops2mail.txt`) | Exit 1: "Scheduler heartbeat" FAIL (last beat 586 s before) |
-| 10 | `humiq:readiness` | Exit 1 on the staging copy's own settings (http URL, debug log, insecure cookie, no health token) and on the 15 fictional demo accounts on reserved domains, as expected for staging; production must pass it |
+| 10 | `humiq:readiness` | Exit 1 on the staging copy's own settings (http URL, debug log, insecure cookie, no health token; validator 9 errors, 3 warnings), on the 15 fictional demo accounts on reserved domains, and on the statutory gate (65 rules, 0 verified, 7 open notices), as expected for staging; production must pass it |
 
 ## 7. Focused runs
 
@@ -165,6 +215,8 @@ Each change was run with its own tests and the tests of the code it touched befo
 | Letters e-signature (D54) | `esign`, `esign-guards` | 36 passed; 73 passed (architecture, API sweep, every page opens, scheduled commands, wizards, inbox, billing) |
 | Operations rehearsal fixes (D60–D62), with notifications, security fixes and grievance escalation | `closure5`, `closure6` | 54 passed; 221 passed (with the Architecture and Operations suites) |
 | FPDI 2.6.11 (payslips, letters, e-sign, ticket attachments, file safety) | `fpdi` | 52 passed |
+| Tenant-deletion deadlock retry (D63), with the offboarding suite; then the MariaDB race file three times | `offb`, `mariadb-rel-offb1..3` | 87 passed; 12 passed each time |
+| Named-employee structures test with fixed names | `named` | 8 passed |
 | RecruitmentEdge API and contract tests, after `3735b6d` | RMS `tests/Feature/Api`, `tests/Unit/Api` | 228 passed (2,912 assertions) |
 | HumIQ intake and integration tests (contract 1.1) | | 91 passed |
 | Salary payment reconciliation, with payroll, holds, bank file, reopen and payslip regressions | `pay-recon-reg` | 394 passed |
@@ -175,7 +227,28 @@ Each change was run with its own tests and the tests of the code it touched befo
 | MySQL hand-over race, after its fix | `mysql-handover` | 3 passed |
 | RecruitmentEdge API and contract tests | `rms-api-reg` | 227 passed |
 | RecruitmentEdge tenancy, joining, documents, portal, security, audit | `rms-tenancy-joining-reg` | 273 passed |
-| Front end | `npm ci`, `npm run build` | Passed; `npm audit` 0 vulnerabilities |
+| Intake channels without RMS (`IntakeChannelsIndependenceTest`), with intake, integration, upcoming joiners and employee import | `intake-channels` | 113 passed (1,125 assertions) |
+| RMS closure fixes D1 (re-sent links) and D3 (replay), with intake, integration, webhook operations, upcoming joiners, enterprise, outbound guards | `rmsclose-d1`, `rms-close-d2`, `rms-close-regress` | 10 passed (D1 test fails without the fix); 8 passed; 130 passed (1,419 assertions) |
+| RecruitmentEdge D2 (read-back after a re-send) and G1 (hand-overs needing attention) | `HumiqHandoverTest` | 29 passed (223 assertions); D2 test fails without the fix |
+| Statutory closure (EPF v4, TDS v5, PT AS v2), with `tests/Feature/Compliance` and `tests/Feature/Architecture` | `stat-final-a` | 380 passed (7,880 assertions) |
+| The same, with `tests/Feature/Payroll`, `tests/Feature/Website` and the tax and declaration tests | `stat-final-b`, `stat-final-c` | 261 passed, 1 failed (intended change, section 8); the file again: 7 passed |
+| Rule pack column limits, with the statutory closure and verification tests | `pack-limits` | 23 passed (299 assertions) |
+| RecruitmentEdge final: `tests/Feature/Api`, `tests/Unit/Api` | `rms-final-api` (`dcadd96`), `rms-final2-api` (`b05ee80`) | 230 passed, 1 failed (a test defect, section 8); at `b05ee80`: **231 passed** (2,933 assertions) |
+| RecruitmentEdge final: tenancy, joining, documents, portal, security, governance, hardening, audit | `rms-final-regression` (`dcadd96`), `rms-final2-regression` (`b05ee80`) | 485 passed; at `b05ee80`: **485 passed** (2,637 assertions) |
+| HumIQ dependency security update (S21: Symfony 8.2.2, nette/php-generator 4.2.5), with `tests/Unit` and the Security, Notifications, Letters, Api, Website and Operations suites | `deps-update` | **344 passed** (3,558 assertions) |
+| RecruitmentEdge whole suite after its dependency update (S21), in a clean worktree of `77875ed` | `rmswt-deps-full2` (the first run, `rmswt-deps-full`, before D4, D5 and the test changes: section 8) | **3,098 passed, 0 failed (51,264 assertions)** |
+| Names-first test fix (`6f3d4dee`) | `names-first` | 13 passed (915 assertions) |
+| Generated-name test fix (`2c4799ef`): copies of the two tests with the names forced to "May O'Kon" and "Ann O'Hara" (deleted after), then the two files | `apostrophe-unfixed`, `apostrophe-fixed`, `apostrophe-files` | Without the change both fail; with it both pass; the two files: 13 passed (378 assertions) |
+| The same for the three found by the scan (`41b5ed58`): names forced to "Ravi O'Kon", "Asha O'Hara" and "O'Kon Pvt Ltd" | `apos2-unfixed`, `apos2-fixed`, `apos2-files` | Without the change all three fail; with it all pass; the three files: 28 passed (471 assertions) |
+| Live journey between the two systems (level B), before the last updates: HumIQ `2cb7fb95`, RecruitmentEdge `77875ed`, real HTTP and workers | `~/.cache/humiq-rms-live3/evidence` | 16 of 16 steps and every failure case passed; no code changed |
+| Compliance control room test after its fix (`7b7e1894`), with `ProductionGateTest` | `control-room` | 11 passed (33 assertions) |
+| Tests that use September 2026 payroll, EPF or tax sections outside the Compliance, Payroll, Website and Architecture folders, not yet run in that pass (32 files) | `stat-scout` | 224 passed (4,925 assertions) |
+| Guzzle 8.8.1 (S22): `tests/Unit` and every test of HTTP, webhooks and integrations (42 files) | `guzzle-881` | **318 passed** (8,083 assertions) |
+| RecruitmentEdge on Guzzle 8.8.1 (`2b6b176`), whole suite | `rmswt-guzzle-full` | 3,097 passed, 1 failed (a test's clock, section 8) |
+| RecruitmentEdge entitlement test fix (`0bec080`): copies with a one-second step between the two calls (deleted after), then the file | `rmswt-endproof-A`, `rmswt-endproof-B`, `rmswt-entitlement-file` | Old form fails, new form passes; the file: 11 passed (53 assertions) |
+| **RecruitmentEdge whole suite on its final commit `0bec080`** | `rmswt-final-full` | **3,098 passed, 0 failed (51,264 assertions)** |
+| **Live journey between the two systems (level B) on the final commits: HumIQ `97fc821b`, RecruitmentEdge `0bec080`**, real HTTP and workers | `~/.cache/humiq-rms-live4/evidence` | **16 of 16 steps and every failure case passed; no code changed; no 5xx on either side** |
+| Front end | `npm ci`, `npm run build` | Passed; `npm audit` 0 vulnerabilities (HumIQ; RecruitmentEdge after its lock fix; both again on the final commits) |
 | Code style | `pint --test` on the 78 changed PHP files | Passed |
 
 ## 8. Failures found and fixed on the way
@@ -191,9 +264,24 @@ Each change was run with its own tests and the tests of the code it touched befo
 | `closure3` | `ArchitectureTest` (tenant bypass allow-list) | Two new classes bypass the tenant scope on purpose (`AuditOrganisation`, `ReleaseChecks`) | Added to the allow-list with the reason |
 | `closure3` | `NoHardcodedStatutoryFiguresTest` | A queue `$timeout = 1800` read as a statutory figure | Queue settings are left out of the scan |
 | `closure3` | `OperationsHardeningTest` | The new hourly `humiq:letters:esign-expire` was not in the operations inventory | Row added to `docs/operations/queue-and-scheduler.md` |
+| Full suite on `108b6e12` | `NamedEmployeeStructuresTest` (1 test) | A generated name with an apostrophe appears JSON-escaped in the page source; the test's text match missed it. The page is right | The test uses fixed names (`9aad016c`) |
 | `composer audit` (closure) | 2 medium advisories in `setasign/fpdi` 2.6.10, published 2026-12-08 | — | Updated to 2.6.11 |
 | RMS live rehearsal | RMS showed a hand-over as pending for up to a day after HumIQ's employee events arrived | RMS read the hand-over back only once a day | RecruitmentEdge `3735b6d`: read back at once |
 | RMS live rehearsal | A document link that had changed answered with a vague error | HumIQ did not tell 410 from 403/404 | Message per status |
+| MariaDB staging rehearsal on `91244880` | Seeding stopped: "Data too long for column 'source'" | EPF v4's and TDS v5's source texts (275 and 292 characters) exceeded the 255-character column; SQLite does not enforce lengths, so every test passed. `deploy.sh`'s seeding would have stopped on production | Texts shortened, citations kept; `RulePackColumnLimitsTest` checks every pack and notice field against its column (`520eed09`) |
+| RecruitmentEdge API run at `dcadd96` | `HumiqConnectionTest` ("salary slips, bank details … never handed over") | The test compared the documents sent with transfer rows read without an order; SQLite returned them in an index's order. The product orders by id | The test reads in id order (`b05ee80`) |
+| Dependency audit (2026-12-16 night) | `composer audit`: HumIQ 34 advisories (8 high), RecruitmentEdge 130 (19 high); RecruitmentEdge `npm audit` 5 (2 critical) | Published 2026-12-10 → 16, after the earlier audits | Patch and minor updates within the existing constraints: HumIQ `2cb7fb95`, RecruitmentEdge `77875ed` (S21); every suite ran again on them |
+| RecruitmentEdge whole suite after its dependency update (`rmswt-deps-full`) | 8 failed, 3,090 passed | 1 was already failing at `b05ee80` (shown by the same files on a `b05ee80` worktree with the old packages: 55 passed, 1 failed): the read-back job lacked the backoff and `failed()` the queue contract requires (D5). 1 was a product defect from Filament 5.12: a wrong MFA code at sign-in ended in a server error (D4). 6 were tests reading framework internals that changed: notices moved from the session to a cache mailbox, lazy placeholders accept only their own load, the bell lists notifications only while open, the MFA limiter key was renamed | D4 and D5 fixed in RecruitmentEdge; the 6 tests read the new mechanisms with unchanged assertions; the 7 files: 56 passed |
+| Full suite on `2cb7fb95` (shard 4) | `NamesFirstTest` ("every upload column asks for a name, not a code") | The attendance upload's column "Employee name (checked against the code)" (`1e3d1c50`, the owner's decision of 2026-12-16) asks for a name and explains in brackets how it is checked; the test read any mention of "code" as asking for a code. The upload is right | The test reads a name column's heading only; "Department (code)" still fails it (`6f3d4dee`) |
+| Full suite on `6f3d4dee` (shard 5) | `Ux15WorkTest` ("puts the next decision first, with its person") | The generated name "May O'Kon": the page prints the apostrophe escaped (`&#039;`), as it must; the test looked for it unescaped. A scan of every test that compares a generated name with escaped output found four more: `AdvanceDeskTest` (requester's name), `LeaveFormsTest` (team-away list), `RecognitionBadgesTest` (HTML letter body), `LetterStudioTest` (Word header, `&apos;`). The output is right | Each compares the escaped name (`2c4799ef`, `41b5ed58`); proved with forced apostrophe names |
+| Full suite on `41b5ed58` (shard 10) | `ComplianceControlRoomTest` (the production gate for the September 2026 EPF return) | It expected "evidence complete" to fail. September 2026 is now filed on EPF v4 (D64), which was given stored official evidence for every parameter on purpose; the gate stays closed on the unverified rule, records and layout. The tests run after the statutory closure had not included `tests/Feature/Admin` | The expectation follows EPF v4; `ProductionGateTest` keeps the evidence gap (August, EPF v3) (`7b7e1894`) |
+| Dependency audit, 2026-12-17 morning | `composer audit`: 1 high advisory in Guzzle < 8.8.1 (GHSA-jxpx-53gf-mvvw), published 00:48 UTC that day, in both repositories | On CLI application servers a request's `Proxy` header became Guzzle's proxy; both systems run on PHP-FPM, so neither was reachable (S22) | Guzzle 8.8.1: HumIQ `97fc821b`, RecruitmentEdge `2b6b176` |
+| RecruitmentEdge whole suite on `2b6b176` | `EntitlementEvaluationTest` ("a whole set applied again … writes no new override") | The test built the override end twice with `now()->addMonth()`; ends are compared to the second, so a clock tick between the two calls made the second call a change. The product is right | One end for both calls (`0bec080`); proved with a one-second step |
+| RecruitmentEdge live journey | A document whose link expired stayed failed after RMS re-sent the hand-over with fresh links (D1) | HumIQ skipped a file it already knew, whatever its state | A failed or unused file takes the re-sent event's fresh link (`1f58eb3e`) |
+| RecruitmentEdge live journey | RMS showed "Sent to HumIQ" for a re-sent hand-over until its next daily read (D2) | No read-back after a re-send | Read back 30 s after delivery (RecruitmentEdge `dcadd96`) |
+| RecruitmentEdge live journey | A replay from a list went back to pending without its audit entry (D3, S20) | The endpoint was loaded lazily after the reset; strict mode refused it | Loaded before anything changes (`1f58eb3e`) |
+| `stat-final-b` | `StructureFormulasTest` (breakup preview equals payroll) | Intended change: September 2026 PF is now split (D64), so payroll (₹2,281) is below the one-version preview (₹2,830) | The test compares on October 2026, a whole month on EPF v4, and a new check asserts the September split |
+| Statutory closure | Version-pinned tests (`ComplianceRulesByLawTest`, `LocationBasedApplicabilityTest`, `ProductionGateTest`, `RuleVerificationTest`, `StatutoryEvidence*`, `StatutoryP1RemediationTest`, `Payroll/StatutoryTest`, `Website/StatutoryCalculatorsTest`), September figures (`EpfReturnTest`, `StatutoryUpdatesTest`), `TaxStatutoryTest` | The versions in force are now EPF v4 and TDS v5; September is split; home-loan interest counts; the 2026-27 form is Form No. 124 | Each updated with the reason in a comment, after checking the rule; a pre-existing assertion that a comment had swallowed in `StatutoryUpdatesTest` restored |
 | Full suite (morning) | 11 whole-rupee tests | The branch lacked the owner's follow-up commit | Merged `production` (D18) |
 | Full suite (morning) | `IntelligenceTest` scheduled report | Owner without the export right (S4) | Fixture given `analytics.export` |
 | Full suite (morning) | Report schedule screens 500 | `ReportPolicy` read a missing `owner_id` | D19 |
@@ -216,7 +304,7 @@ No test was deleted, skipped or weakened to pass. Where a test was changed, the 
 
 ## 9. Skipped tests
 
-- Full suite on the final code: ⟨FULL-SKIPPED-TEXT⟩.
+- Full suite on the final code: none (0 skipped, 0 incomplete, 0 risky).
 - MariaDB concurrency suite: none skipped (the workbook database was set).
 - MySQL 8.4 suite (2026-12-15): 3 skipped in the whole-suite run because they need their own database; run separately
   and passed (section 3). Nothing is reported as passed that did not run.
@@ -226,6 +314,7 @@ No test was deleted, skipped or weakened to pass. Where a test was changed, the 
 - The production server itself (its MariaDB, TLS, mail server, storage, workers): the runbook's release checks cover
   them there.
 - Browser end-to-end tests, load tests, third-party penetration tests.
-- Live HTTP between staging or production hosts (RMS ↔ HumIQ); a real hand-over ran between two running systems on one
-  machine ([HUMIQ_INTEGRATION_STATUS.md](HUMIQ_INTEGRATION_STATUS.md) §5).
+- Live HTTP between separate staging or production hosts (RMS ↔ HumIQ, level C / D): no staging servers exist. The
+  whole journey and every failure case ran between two running systems on one machine (level B,
+  [HUMIQ_RMS_INTEGRATION_ACCEPTANCE_REPORT.md](HUMIQ_RMS_INTEGRATION_ACCEPTANCE_REPORT.md)).
 - An external e-signature provider (Aadhaar eSign, digital certificates): none was contracted (K6).
