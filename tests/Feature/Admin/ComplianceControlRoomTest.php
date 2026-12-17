@@ -29,8 +29,12 @@ it('keeps the production gate closed while rules and formats are unverified, and
     $gate = app(ComplianceReadiness::class)->forReturn($this->return);
     $failed = collect($gate['checks'])->reject(fn ($c) => $c['passed'])->pluck('check')->all();
 
+    // September 2026 is filed on EPF v4 (D64, 2026-12-16), which carries stored official evidence for every parameter,
+    // so only the evidence check passes among the verification checks; the gate stays closed on the unverified rule,
+    // records and layout. ProductionGateTest keeps the evidence gap (August, EPF v3).
     expect($gate['ready'])->toBeFalse()
-        ->and($failed)->toBe(['legal_entity_verified', 'establishment_verified', 'registration_verified', 'rules_verified', 'evidence_complete', 'export_layout_verified'])
+        ->and($failed)->toBe(['legal_entity_verified', 'establishment_verified', 'registration_verified', 'rules_verified', 'export_layout_verified'])
+        ->and(collect($gate['checks'])->firstWhere('check', 'evidence_complete')['passed'])->toBeTrue()
         ->and(collect($gate['checks'])->firstWhere('check', 'approved_with_separation_of_duties')['passed'])->toBeTrue()
         ->and(collect($gate['checks'])->firstWhere('check', 'audit_chain_intact')['passed'])->toBeTrue();
 });
