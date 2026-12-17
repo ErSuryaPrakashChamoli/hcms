@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\AuditEvents\Schemas;
 
 use App\Domain\Audit\Enums\AuditAction;
+use App\Support\Tenancy\ViewerClock;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\KeyValueEntry;
 use Filament\Infolists\Components\RepeatableEntry;
@@ -21,7 +22,7 @@ class AuditEventInfolist
                     ->schema([
                         TextEntry::make('action')->badge()->formatStateUsing(fn (AuditAction $state) => $state->label()),
                         TextEntry::make('module'),
-                        TextEntry::make('occurred_at')->dateTime('d M Y, H:i:s'),
+                        TextEntry::make('occurred_at')->dateTime('d M Y, H:i:s T')->timezone(fn () => ViewerClock::zone()),
                         TextEntry::make('entity_type')->label('Record type')->formatStateUsing(fn (?string $state) => $state ? class_basename($state) : '—'),
                         TextEntry::make('entity_label')->label('Record')->placeholder('—'),
                         TextEntry::make('entity_id')->label('Record id')->placeholder('—'),

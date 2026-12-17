@@ -6,6 +6,7 @@ use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Models\AuditEvent;
 use App\Domain\Audit\Services\ChangeIntelligence;
 use App\Filament\Pages\ChangeIntelligencePage;
+use App\Support\Tenancy\ViewerClock;
 use Filament\Actions\Action;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
@@ -38,7 +39,7 @@ class ActivityRelationManager extends RelationManager
         return $table
             ->query(fn () => $intelligence->query($viewer, ['employee_id' => $this->getOwnerRecord()->getKey()]))
             ->columns([
-                TextColumn::make('occurred_at')->label('When')->dateTime('d M Y, H:i')->sortable(),
+                TextColumn::make('occurred_at')->label('When')->dateTime('d M Y, H:i T')->timezone(fn () => ViewerClock::zone())->sortable(),
                 TextColumn::make('action')->label('What')->badge()->color('gray')->formatStateUsing(fn (AuditAction $state) => $state->label())
                     ->description(fn (AuditEvent $record) => $record->entity_label),
                 TextColumn::make('module')->formatStateUsing(fn (?string $state) => ucfirst(str_replace('_', ' ', (string) $state)))->toggleable(),

@@ -5,6 +5,7 @@ namespace App\Filament\RelationManagers;
 use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Models\AuditEvent;
 use App\Filament\Resources\AuditEvents\AuditEventResource;
+use App\Support\Tenancy\ViewerClock;
 use Filament\Actions\ViewAction;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
@@ -31,7 +32,7 @@ class AuditHistoryRelationManager extends RelationManager
             ->recordTitleAttribute('action')
             ->modifyQueryUsing(fn ($query) => $query->with('fieldChanges'))
             ->columns([
-                TextColumn::make('occurred_at')->label('When')->dateTime('d M Y, H:i:s')->sortable(),
+                TextColumn::make('occurred_at')->label('When')->dateTime('d M Y, H:i:s T')->timezone(fn () => ViewerClock::zone())->sortable(),
                 TextColumn::make('action')->badge()->formatStateUsing(fn (AuditAction $state) => $state->label()),
                 TextColumn::make('actor_name')->label('By')->placeholder('System'),
                 TextColumn::make('fieldChanges')

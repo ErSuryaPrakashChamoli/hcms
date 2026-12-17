@@ -7,6 +7,7 @@ use App\Domain\Audit\Models\AuditEvent;
 use App\Domain\Audit\Services\ChangeIntelligence;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Organisation\Models\Department;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -62,7 +63,7 @@ class ChangeIntelligencePage extends Page implements HasTable
             // it is, and clearing it shows every change (2026-12-02: the rows were filtered while the filter said "Select an option").
             ->query(fn () => app(ChangeIntelligence::class)->query(auth()->user()))
             ->columns([
-                TextColumn::make('occurred_at')->label('When')->dateTime(),
+                TextColumn::make('occurred_at')->label('When')->dateTime('d M Y, H:i T')->timezone(fn () => ViewerClock::zone()),
                 TextColumn::make('action')->formatStateUsing(fn ($state) => $state instanceof AuditAction ? $state->label() : (string) $state)->badge()->color('gray'),
                 TextColumn::make('module')->badge()->color('gray'),
                 TextColumn::make('entity_label')->label('Record')->wrap()->limit(60),

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\ApiKeys\RelationManagers;
 
 use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Models\AuditEvent;
+use App\Support\Tenancy\ViewerClock;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -36,7 +37,7 @@ class SecurityEventsRelationManager extends RelationManager
             ->recordTitleAttribute('action')
             ->modifyQueryUsing(fn ($query) => $query->with('fieldChanges'))
             ->columns([
-                TextColumn::make('occurred_at')->label('Date')->dateTime('d M Y, H:i:s')->sortable(),
+                TextColumn::make('occurred_at')->label('Date')->dateTime('d M Y, H:i:s T')->timezone(fn () => ViewerClock::zone())->sortable(),
                 TextColumn::make('action')->badge()->formatStateUsing(fn (AuditAction $state) => match ($state) {
                     AuditAction::Create => 'Issued', AuditAction::Update => 'Changed', AuditAction::ApiKeyRegenerated => 'Regenerated',
                     AuditAction::Export => 'Call log exported', default => $state->label(),
