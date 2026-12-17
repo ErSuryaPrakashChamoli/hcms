@@ -83,12 +83,17 @@ final class ShadowRecorder
         return $written;
     }
 
-    /** At most one write per entry per window, across processes. A cache failure lets the write through. */
+    /**
+     * At most one write per entry per window, across processes. A cache failure lets the write through.
+     * The window follows the application's clock (now()), like the cache entry's lifetime: in production that is the
+     * wall clock; a test that freezes the clock stays in one window (2026-12-17: the wall clock opened a new window
+     * in the middle of a frozen-clock query count).
+     */
     private function gate(string $key): bool
     {
         $window = max(1, (int) config('humiq.entitlements.shadow.window_seconds', 600));
         try {
-            return (bool) $this->cache->add('entitlements:shadow:'.sha1($key).':'.intdiv(time(), $window), true, $window);
+            return (bool) $this->cache->add('entitlements:shadow:'.sha1($key).':'.intdiv(now()->getTimestamp(), $window), true, $window);
         } catch (Throwable) {
             return true;
         }

@@ -144,6 +144,26 @@ it('aggregates observations: one row per day, capability, decision, reason and s
         'first_seen_at', 'last_seen_at', 'last_source', 'last_entitlement_id', 'last_override_id', 'last_assignment_id', 'last_commercial_status']); // SaaS.4: the plan assignment; SaaS.6: its commercial state
 });
 
+it('opens each write window on the application clock, not the wall clock', function () {
+    // 2026-12-17: the window followed the wall clock, so a test that froze the clock saw a new window (two more writes)
+    // when the wall clock passed a ten-minute mark mid-test. On the application clock a frozen test keeps one window.
+    $entitlements = app(Entitlements::class);
+    $calculated = fn () => shadowRows()->where('surface', 'payroll.run.calculate')->first()?->occurrences;
+    $this->travelTo('2027-01-04 09:09:59');
+    shadowRows();
+    $entitlements->observe(Capability::Payroll, 'payroll.run.calculate');
+    expect($calculated())->toBe(1);
+
+    // Two seconds later on the application clock a new window opens, though the first entry (ten minutes) has not expired.
+    $this->travelTo('2027-01-04 09:10:01');
+    $entitlements->observe(Capability::Payroll, 'payroll.run.calculate');
+    expect($calculated())->toBe(2);
+
+    // The clock stands still: the same window, no further write.
+    $entitlements->observe(Capability::Payroll, 'payroll.run.calculate');
+    expect(app(ShadowRecorder::class)->flush())->toBe(0);
+});
+
 it('observes the API and the module behind each scope, without changing the response', function () {
     $key = app(ApiKeys::class)->issue('Reader', ['employees.read', 'leave.read'])['plaintext'];
     actAsTenant(null);
