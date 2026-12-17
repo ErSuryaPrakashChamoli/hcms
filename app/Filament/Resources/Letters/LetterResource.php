@@ -144,7 +144,8 @@ class LetterResource extends Resource
 
         return [
             Action::make('approve')->label('Approve')->icon(Heroicon::OutlinedCheckBadge)->color('success')
-                ->visible(fn (Letter $record) => $record->status === 'pending_approval' && $issue())
+                // Separation of duties, as Letters::approve: the requester never sees Approve on their own letter.
+                ->visible(fn (Letter $record) => $record->status === 'pending_approval' && $issue() && (int) $record->requested_by !== (int) auth()->id())
                 ->schema([Textarea::make('note')->maxLength(500)])
                 ->action(fn (Letter $record, array $data) => ServiceDeskActions::run(fn () => app(Letters::class)->approve($record, auth()->user(), $data['note'] ?? null), 'Approved')),
             Action::make('reject')->label('Reject')->icon(Heroicon::OutlinedXMark)->color('danger')
