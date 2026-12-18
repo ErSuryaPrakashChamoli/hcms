@@ -36,8 +36,10 @@ use App\Domain\Experience\Imports\ShortcutImports;
 use App\Domain\Identity\Models\User;
 use App\Domain\Integration\Imports\JvCodeImports;
 use App\Domain\Leave\Imports\CompOffImports;
+use App\Domain\Leave\Imports\LeaveBalanceChangeImports;
 use App\Domain\Leave\Imports\LeaveBalanceImports;
 use App\Domain\Leave\Imports\LeaveHistoryImports;
+use App\Domain\Leave\Imports\LeaveOpeningBalanceImports;
 use App\Domain\Loans\Imports\LoanImports;
 use App\Domain\Organisation\Imports\BusinessRegionImports;
 use App\Domain\Organisation\Imports\BusinessUnitImports;
@@ -105,7 +107,9 @@ final class RowImportTypes
     public const TYPES = [
         // HROne parity TX-2: the narrower keys (leave.adjust, attendance.roster / override) are also granted by leave.manage /
         // attendance.manage, so every uploader keeps these uploads.
-        LeaveBalanceImports::TYPE => [LeaveBalanceImports::class, 'Leave balance upload', 'leave.adjust', 'time_office'],
+        LeaveBalanceImports::TYPE => [LeaveBalanceImports::class, 'Leave balance upload (a row per leave type)', 'leave.adjust', 'time_office'],
+        LeaveBalanceChangeImports::TYPE => [LeaveBalanceChangeImports::class, 'Leave balance upload', 'leave.adjust', 'time_office'],
+        LeaveOpeningBalanceImports::TYPE => [LeaveOpeningBalanceImports::class, 'Opening leave balance upload', 'leave.adjust', 'time_office'],
         LeaveHistoryImports::TYPE => [LeaveHistoryImports::class, 'Leave history upload', 'leave.manage', 'time_office'],
         ShiftRosterImports::TYPE => [ShiftRosterImports::class, 'Shift roster upload', 'attendance.roster', 'time_office'],
         GeoLocationImports::TYPE => [GeoLocationImports::class, 'Geo location upload', 'attendance.manage', 'time_office'],

@@ -109,9 +109,11 @@ final class ImportCatalogue
         'time_office.holiday_calendars' => ['head' => 'time_office', 'label' => 'Holiday calendars', 'type' => 'holiday_calendars', 'about' => 'Holiday calendars with their year and companies.'],
         'time_office.holidays' => ['head' => 'time_office', 'label' => 'Holidays', 'type' => 'holidays', 'about' => 'The holidays of each calendar.'],
         'time_office.geo_locations' => ['head' => 'time_office', 'label' => 'Geo work locations', 'type' => 'geo_locations', 'about' => 'Places employees may check in from.'],
-        'time_office.leave_balance' => ['head' => 'time_office', 'label' => 'Leave balance', 'type' => 'leave_balances', 'about' => 'Add or take away leave days.', 'defaults' => ['kind' => 'adjustment']],
+        // Owner, 2026-12-18: the same sheet as the opening balance, with the days to add or take away.
+        'time_office.leave_balance' => ['head' => 'time_office', 'label' => 'Leave balance', 'type' => 'leave_balance_changes', 'about' => 'Add or take away leave days: a column per leave type.'],
         'time_office.leave_requests' => ['head' => 'time_office', 'label' => 'Leave requests', 'type' => 'leave_history', 'about' => 'Leave already taken or approved.'],
-        'time_office.opening_balance' => ['head' => 'time_office', 'label' => 'Opening leave balance', 'type' => 'leave_balances', 'about' => 'Leave balances at the start of the year.', 'defaults' => ['kind' => 'opening']],
+        // Owner, 2026-12-18: one row per employee, a column per leave type, and the date the balances are on.
+        'time_office.opening_balance' => ['head' => 'time_office', 'label' => 'Opening leave balance', 'type' => 'leave_opening_balances', 'about' => 'Leave balances on a date: a column per leave type.'],
         'time_office.arrear_days' => ['head' => 'time_office', 'label' => 'Override arrear days', 'type' => 'attendance_arrears', 'about' => 'Earlier-month days to pay or recover in the next run.'],
         'time_office.overtime' => ['head' => 'time_office', 'label' => 'Override overtime', 'type' => 'overtime_hours', 'about' => 'Approved overtime by day.'],
         'time_office.paid_days' => ['head' => 'time_office', 'label' => 'Override paid days', 'type' => 'paid_day_adjustments', 'about' => 'Set or reduce the paid days of a month.'],

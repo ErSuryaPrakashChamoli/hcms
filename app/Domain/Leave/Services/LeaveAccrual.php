@@ -233,9 +233,17 @@ final class LeaveAccrual
         };
     }
 
-    /** @param  array<string, mixed>  $rule  HROne setup parity (TO-7): credits rounded, and never beyond the balance cap */
+    /**
+     * @param  array<string, mixed>  $rule  HROne setup parity (TO-7): credits rounded, and never beyond the balance cap.
+     *                                      A credit dated before an opening balance of the leave year is already in that
+     *                                      balance (LeaveAdjustments::openingOn), so it is not posted.
+     */
     private function credit(Employee $employee, LeaveType $type, int $period, float $days, string $key, Carbon $date, string $note, array $rule = []): int
     {
+        if (LeaveLedgerEntry::query()->where('employee_id', $employee->id)->where('leave_type_id', $type->id)->where('period_year', $period)
+            ->where('type', 'opening')->whereDate('entry_date', '>', $date->toDateString())->exists()) {
+            return 0;
+        }
         $days = match ($rule['credit_round_off'] ?? 'none') {
             'half' => round($days * 2) / 2, 'whole' => round($days), default => $days,
         };

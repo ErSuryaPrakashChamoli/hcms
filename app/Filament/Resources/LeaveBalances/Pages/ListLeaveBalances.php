@@ -61,7 +61,7 @@ class ListLeaveBalances extends PeopleListRecords
     {
         return [
             // HROne parity TX-1: views, report and the balance upload for the HR side; an employee's own balances are unchanged.
-            ...(TimeOfficeRegisters::hrSide('leave.view') ? [...$this->registerToolActions(), TimeOfficeRegisters::uploads(['leave_balances'])] : []),
+            ...(TimeOfficeRegisters::hrSide('leave.view') ? [...$this->registerToolActions(), TimeOfficeRegisters::uploads(['leave_opening_balances', 'leave_balances'])] : []),
             // HROne parity MS-12: the person's own leave year month by month (added / subtracted per leave type, from the ledger).
             Action::make('monthByMonth')->label('My month by month')->icon(Heroicon::OutlinedTableCells)->color('gray')
                 ->visible(fn () => $this->ownEmployee() !== null)

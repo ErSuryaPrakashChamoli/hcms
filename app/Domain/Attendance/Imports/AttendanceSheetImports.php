@@ -13,6 +13,7 @@ use App\Domain\Employment\Events\ImportEvent;
 use App\Domain\Employment\Imports\EmployeeImport;
 use App\Domain\Employment\Imports\EmployeeImportRow;
 use App\Domain\Employment\Imports\EmployeeImports;
+use App\Domain\Employment\Imports\EmployeeNames;
 use App\Domain\Employment\Imports\Workbooks\CheckProgress;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
@@ -637,8 +638,8 @@ final class AttendanceSheetImports
             $employee = $id ? Employee::query()->withoutGlobalScope(AccessScope::class)->with('person')->find($id) : null;
             if ($employee === null) {
                 $errors[] = "Employee code '{$r['employee_code']}' does not exist.";
-            } elseif (filled($r['employee_name'] ?? null) && ! self::sameName((string) $r['employee_name'], $employee)) {
-                $errors[] = "Employee name '{$r['employee_name']}' is not {$employee->employee_code} (".$employee->person?->full_name.'): check the code.';
+            } elseif (filled($r['employee_name'] ?? null) && ! EmployeeNames::matches((string) $r['employee_name'], $employee)) {
+                $errors[] = EmployeeNames::mismatch((string) $r['employee_name'], $employee);
             }
         }
 
@@ -898,28 +899,6 @@ final class AttendanceSheetImports
             ($undo['restored'] ?? 0) > 0 ? $undo['restored'].' back to the earlier upload' : null,
             ($undo['kept'] ?? 0) > 0 ? $undo['kept'].' locked by payroll, kept' : null,
         ]));
-    }
-
-    /**
-     * Whether a name in the file is the employee's: every word of the shorter of the two is in the other, ignoring case,
-     * accents, dots and extra spaces ("Tajassus Asfia" matches "tajassus  asfia"; an initial does not match a name).
-     */
-    private static function sameName(string $given, Employee $employee): bool
-    {
-        $words = fn (?string $name) => array_values(array_filter(preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower(Str::ascii((string) $name))) ?: []));
-        $given = $words($given);
-        foreach ([$employee->person?->full_name, $employee->person?->display_name] as $name) {
-            $theirs = $words($name);
-            if ($given === [] || $theirs === []) {
-                continue;
-            }
-            [$shorter, $longer] = count($given) <= count($theirs) ? [$given, $theirs] : [$theirs, $given];
-            if (array_diff($shorter, $longer) === []) {
-                return true;
-            }
-        }
-
-        return $given === [];
     }
 
     /**

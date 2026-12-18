@@ -8,8 +8,9 @@ use App\Domain\Attendance\Imports\GeoLocationImports;
 use App\Domain\Attendance\Imports\OvertimeImports;
 use App\Domain\Attendance\Imports\ShiftRosterImports;
 use App\Domain\Employment\Imports\RowImportTypes;
-use App\Domain\Leave\Imports\LeaveBalanceImports;
+use App\Domain\Leave\Imports\LeaveBalanceChangeImports;
 use App\Domain\Leave\Imports\LeaveHistoryImports;
+use App\Domain\Leave\Imports\LeaveOpeningBalanceImports;
 use App\Filament\Resources\AttendanceSheetImports\AttendanceSheetImportResource;
 use App\Filament\Resources\PunchImports\PunchImportResource;
 use App\Filament\Resources\TimeOfficeImports\TimeOfficeImportResource;
@@ -42,7 +43,8 @@ final class TimeOfficeRegisters
         'day_overrides' => ['Day override upload', DayOverrideImports::TYPE],
         'overtime' => ['Overtime upload', OvertimeImports::TYPE],
         'geo_locations' => ['Geo location upload', GeoLocationImports::TYPE],
-        'leave_balances' => ['Leave balance upload', LeaveBalanceImports::TYPE],
+        'leave_opening_balances' => ['Opening leave balance upload', LeaveOpeningBalanceImports::TYPE],
+        'leave_balances' => ['Leave balance upload', LeaveBalanceChangeImports::TYPE],
         'leave_history' => ['Leave history upload', LeaveHistoryImports::TYPE],
         'attendance_sheet' => ['Monthly attendance upload', AttendanceSheetImportResource::class],
         'punches' => ['Punch upload', PunchImportResource::class],

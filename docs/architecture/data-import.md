@@ -25,12 +25,12 @@ staged pipeline (`ImportTypes`) plus an optional preset:
 | Preset | Effect |
 |---|---|
 | `mode` | The intent is fixed (`new` for New hire, `update` for Personal details) instead of asked. |
-| `defaults` | Field values for blank cells, kept on the upload as `options.defaults` and read by `RowImports` (e.g. Opening leave balance: `kind = opening`). A required field with a default needs no column. |
+| `defaults` | Field values for blank cells, kept on the upload as `options.defaults` and read by `RowImports` (e.g. Restricted holiday balance: `kind = opening`, `leave_code = RH`). A required field with a default needs no column. |
 | `columns` | The fields its CSV format, sample file and format guide show, in order. The upload still accepts every field. |
 | `na` | HumIQ deliberately does not take this from a file; the page says why (Bonus slabs: rates come only from the verified Payment of Bonus rule). |
 
-Several processes share a type: Leave balance, Opening leave balance and Restricted holiday balance are all
-`leave_balances`; New hire, New hires (advance), Employee and Personal details are all `employees`; the JV mappings
+Several processes share a type (Opening leave balance and Leave balance have their own types since 2026-12-18, see
+below; Restricted holiday balance stays on `leave_balances`); New hire, New hires (advance), Employee and Personal details are all `employees`; the JV mappings
 are one `jv_mappings` type with a dimension per process. A process shows only when its type is registered and the
 person may run it (`ImportTypes::allowed`: the upload's own screen checks), or when it is `na`.
 
@@ -575,3 +575,34 @@ payroll amounts.
   starts it through `ImprovementPlans::activate`, so the PIP policy's approval, start checklist and letter apply exactly as on
   the plan's page (bulk initiation in Darwinbox / SuccessFactors also goes through the plan's workflow). Test: "starts
   uploaded plans at once when asked, and the PIP policy's approval still applies".
+
+## Leave balance sheets: one row per employee (owner, 2026-12-18)
+
+The Opening leave balance and Leave balance processes read one sheet (`App\Domain\Leave\Imports\LeaveSheetImports`):
+Employee code, Employee name (checked against the code, `EmployeeNames`, shared with the monthly attendance upload), a
+date, a column per active leave type (field `leave.<code>`, label = the type's name; unpaid and comp-off types have none:
+comp-off credits expire one by one and come in through the Compensatory off upload), Note. A blank leave cell is left
+alone. The upload picked is the kind, so the sheet has no Kind column. Both need `leave.adjust` and are on Leave balances →
+Upload.
+
+**Opening leave balance** is `leave_opening_balances` (`LeaveOpeningBalanceImports`); its date is **Balance as on**
+(required), the cells are the balances left on that date, and a row with no balance is skipped.
+
+The date picks the leave year and is the day the balance is on, at its start. `LeaveAdjustments::openingOn` posts the
+opening dated that day (once per employee, type and leave year, accrual key `opening-<year>`), then one adjustment
+(`opening-<year>-before`) taking back what the ledger already held for the year before the date (credits the daily
+accrual back-filled, a carry-forward, leave taken); `LeaveAccrual::credit` skips a credit dated before an opening of its
+leave year. So a balance uploaded as on 1 Dec is the balance on 1 Dec whether the accrual ran before or after the upload,
+and December's credit comes on top. A start-of-year opening (`LeaveBalanceImports`, kind opening, dated the leave year's
+first day) covers nothing before it, so the year's credits still add to it as before. Tests:
+`tests/Feature/Leave/OpeningLeaveBalanceUploadTest.php`.
+
+**Leave balance** is `leave_balance_changes` (`LeaveBalanceChangeImports`); its date is **Date** (blank = today, never
+later than today) and picks the leave year, and each cell is days to add, or to take away with a minus. Every non-zero cell
+is one `LeaveAdjustments::adjust` entry dated that day; a row that changes nothing is skipped; two rows for an employee are
+two changes. A date before an opening "as on" a later day of the same leave year is refused for that leave type (the
+opening already counts it). Tests: `tests/Feature/Leave/LeaveBalanceSheetUploadTest.php`.
+
+The one-row-per-leave-type upload (`leave_balances`, `LeaveBalanceImports`, now labelled "Leave balance upload (a row per
+leave type)") stays for the Restricted holiday balance process and uploads begun before.
+

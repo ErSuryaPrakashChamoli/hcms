@@ -81,15 +81,16 @@ it('gives every built process a CSV format and a sample file with example rows',
 });
 
 it('fills a process default into its sample and keeps the full upload columns', function () {
-    $opening = ImportCatalogue::find('time_office.opening_balance');
-    $sample = dataImportCsvRows(ImportCatalogue::csv($opening, true));
-    $kind = array_search('Kind (opening/adjustment)', $sample[0], true);
+    $dependents = ImportCatalogue::find('workforce.dependents');
+    $sample = dataImportCsvRows(ImportCatalogue::csv($dependents, true));
+    $dependent = array_search('Dependent', $sample[0], true);
 
-    expect($kind)->not->toBeFalse()
-        ->and(collect(array_slice($sample, 1))->pluck($kind)->unique()->all())->toBe(['opening'])
-        // Only rows written for an opening balance: an adjustment row forced to "opening" (-1 days) would not validate.
-        ->and(collect(array_slice($sample, 1))->pluck(array_search('Days', $sample[0], true))->every(fn ($days) => (float) $days >= 0))->toBeTrue()
-        ->and(ImportCatalogue::fileName($opening, true))->toBe('opening-leave-balance-sample.csv');
+    expect($dependent)->not->toBeFalse()
+        ->and(collect(array_slice($sample, 1))->pluck($dependent)->unique()->all())->toBe(['yes'])
+        ->and($sample[0])->toBe(dataImportCsvRows(ImportCatalogue::csv(ImportCatalogue::find('workforce.children'), false))[0])
+        // Owner, 2026-12-18: both leave balance samples are one row per employee with a column per leave type.
+        ->and(ImportCatalogue::fileName(ImportCatalogue::find('time_office.leave_balance'), true))->toBe('leave-balance-sample.csv')
+        ->and(ImportCatalogue::fileName(ImportCatalogue::find('time_office.opening_balance'), true))->toBe('opening-leave-balance-sample.csv');
 });
 
 it('lists the processes a person may run by module and finds them by name', function () {
@@ -114,10 +115,10 @@ it('refuses the page to people who may run no upload, and ignores a process they
 });
 
 it('runs an upload through the four steps with the process default for blank cells', function () {
-    leavePolicy(['EL' => ['days' => 0]]);
-    $file = UploadedFile::fake()->createWithContent('balances.csv', "Employee code,Leave code,Days,Leave year\nEMP1,EL,12,2026\nNOPE,EL,3,2026\n");
+    leavePolicy(['RH' => ['days' => 0]]);
+    $file = UploadedFile::fake()->createWithContent('balances.csv', "Employee code,Days,Leave year\nEMP1,2,2026\nNOPE,3,2026\n");
 
-    $page = Livewire::withQueryParams(['process' => 'time_office.opening_balance'])->test(DataImport::class)
+    $page = Livewire::withQueryParams(['process' => 'time_office.rh_balance'])->test(DataImport::class)
         ->assertSet('step', 2)->assertSee('What is this file for?')
         ->set('data.mode', 'both')
         ->call('toPrepare')->assertSet('step', 3)->assertSee('Download sample file')->assertSee('A blank Kind (opening/adjustment) cell is read as “opening”.')
@@ -126,28 +127,28 @@ it('runs an upload through the four steps with the process default for blank cel
 
     $import = EmployeeImport::query()->latest('id')->first();
     expect($import->type)->toBe('leave_balances')->and($import->status)->toBe('validated')
-        ->and($import->options['process'])->toBe('time_office.opening_balance')->and($import->options['defaults'])->toBe(['kind' => 'opening'])
+        ->and($import->options['process'])->toBe('time_office.rh_balance')->and($import->options['defaults'])->toBe(['kind' => 'opening', 'category' => 'restricted', 'leave_code' => 'RH'])
         ->and($import->create_count)->toBe(1)->and($import->error_count)->toBe(1);
     $page->assertSee('does not exist')->assertSee('Import 1 row(s)');
 
-    $page->fillForm(['reason' => 'Go-live balances'])->call('submit')->assertSee('Import finished');
+    $page->fillForm(['reason' => 'Balances carried over'])->call('submit')->assertSee('Import finished');
     expect($import->refresh()->status)->toBe('imported')
-        ->and(app(LeaveBalances::class)->balance($this->asha, LeaveType::query()->where('code', 'EL')->first(), 2026)->available())->toBe(12.0);
+        ->and(app(LeaveBalances::class)->balance($this->asha, LeaveType::query()->where('code', 'RH')->first(), 2026)->available())->toBe(2.0);
 
-    Livewire::test(RecentUploads::class)->assertSee('Opening leave balance');
+    Livewire::test(RecentUploads::class)->assertSee('Leave balance');
 });
 
 it('asks for the columns when they cannot be matched, then checks the file', function () {
     leavePolicy(['EL' => ['days' => 0]]);
-    $file = UploadedFile::fake()->createWithContent('balances.csv', "Staff,Type,Qty\nEMP1,EL,4\n");
+    $file = UploadedFile::fake()->createWithContent('balances.csv', "Staff,When,Qty\nEMP1,01-09-2026,4\n");
 
     $page = Livewire::withQueryParams(['process' => 'time_office.leave_balance'])->test(DataImport::class)
-        ->set('data.mode', 'both')->call('toPrepare')
+        ->call('toPrepare')
         ->fillForm(['file' => $file])->call('uploadAndCheck')
         ->assertSet('step', 4)->assertSee('Match the columns');
     expect($page->get('mappingError'))->toContain('Required fields are not mapped');
 
-    $page->set('mapping', ['0' => 'employee_code', '1' => 'leave_code', '2' => 'days'])->call('saveMapping')->assertSet('mappingError', null);
+    $page->set('mapping', ['0' => 'employee_code', '1' => 'date', '2' => 'leave.el'])->call('saveMapping')->assertSet('mappingError', null);
     expect(EmployeeImport::query()->latest('id')->first())->status->toBe('validated')->update_count->toBe(1);
 });
 

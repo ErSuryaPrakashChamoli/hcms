@@ -52,10 +52,10 @@ function urUpload(string $csv): EmployeeImport
 
 it('flags a column heading it does not recognise on the Data import page, instead of dropping it silently', function () {
     leavePolicy(['EL' => ['days' => 0]]);
-    $file = UploadedFile::fake()->createWithContent('balances.csv', "Employee code,Leave type,Days,Leave yr\nEMP1,EL,4,2026\n");
+    $file = UploadedFile::fake()->createWithContent('balances.csv', "Employee code,Earned leave,Leave yr\nEMP1,4,2026\n");
 
     Livewire::withQueryParams(['process' => 'time_office.leave_balance'])->test(DataImport::class)
-        ->set('data.mode', 'both')->call('toPrepare')
+        ->call('toPrepare')
         ->fillForm(['file' => $file])->call('uploadAndCheck')
         ->assertSet('step', 4)->assertSet('mappingError', null)
         ->assertSee('Columns in your file')->assertSee('Leave yr')->assertSee('Not recognised')->assertSee('1 column is not recognised');

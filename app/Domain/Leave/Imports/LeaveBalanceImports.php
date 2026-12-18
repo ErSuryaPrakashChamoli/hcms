@@ -16,7 +16,10 @@ use App\Support\Imports\ReferenceGuide;
 /**
  * HROne parity HP-1b: leave opening balances (go-live) and balance changes (comp-off or RH balances included, by
  * leave type, by name or code) from a file. Each row posts through LeaveAdjustments, so the ledger stays the only source of balances;
- * an opening balance is posted once per employee, leave type and year.
+ * an opening balance is posted once per employee, leave type and year. Since 2026-12-18 the Opening leave balance and
+ * Leave balance uploads take one row per employee with a column per leave type (LeaveOpeningBalanceImports,
+ * LeaveBalanceChangeImports); this upload keeps one row per leave type for the Restricted holiday balance process and
+ * for uploads begun before.
  */
 final class LeaveBalanceImports extends RowImports
 {
@@ -34,7 +37,7 @@ final class LeaveBalanceImports extends RowImports
 
     public function label(): string
     {
-        return 'Leave balance upload';
+        return 'Leave balance upload (a row per leave type)';
     }
 
     protected function module(): string
@@ -142,6 +145,7 @@ final class LeaveBalanceImports extends RowImports
             ],
             'notes' => [
                 'An opening balance is posted once, a second upload skips it.',
+                'A column per leave type: Opening leave balance upload, Leave balance upload.',
                 ReferenceGuide::NOTE,
             ],
         ];
@@ -152,7 +156,7 @@ final class LeaveBalanceImports extends RowImports
         $codes = Employee::query()->orderBy('id')->limit(2)->pluck('employee_code')->all() ?: ['EMP0001'];
         $year = app(LeaveYear::class)->periodFor(now());
         // Data import DI-35: both rows positive and for two employees (or two years), so the sample also validates where a
-        // process fills the kind or the leave code (Opening leave balance, Restricted holiday balance).
+        // process fills the kind or the leave code (Leave balance, Restricted holiday balance).
         $second = isset($codes[1]) ? [$codes[1], (string) $year] : [$codes[0], (string) ($year - 1)];
 
         // Names first: the leave types as people know them (their codes work too).
