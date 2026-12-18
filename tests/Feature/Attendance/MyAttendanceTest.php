@@ -5,6 +5,7 @@ use App\Domain\Attendance\Models\Holiday;
 use App\Domain\Attendance\Models\HolidayCalendar;
 use App\Domain\Attendance\Models\HolidayCalendarRule;
 use App\Domain\Attendance\Services\AttendanceProcessor;
+use App\Domain\Employment\Actions\HireEmployeeAction;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Experience\Services\ExperienceNavigation;
 use App\Domain\Leave\Models\LeaveRequest;
@@ -12,8 +13,12 @@ use App\Domain\Leave\Models\LeaveType;
 use App\Domain\Leave\Services\LeaveAccrual;
 use App\Domain\Leave\Services\LeaveBalances;
 use App\Domain\Lifecycle\Enums\LifecycleState;
+use App\Domain\Organisation\Models\Company;
+use App\Domain\Payroll\Models\PayrollPeriod;
+use App\Domain\Payroll\Services\PayCycle;
 use App\Filament\Pages\AttendanceCalendar;
 use Filament\Actions\Testing\TestAction;
+use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 
 require_once __DIR__.'/AttendanceTestHelpers.php';
@@ -309,4 +314,58 @@ it('shows the shift of each day, and marks the days with no shift assigned, for 
     assignSchedule($unassigned, $this->schedule, '2026-09-15');
     $hr = myMonth(['month' => '2026-09', 'employee' => $unassigned->id])->assertSee('General · 09:00–18:00')->assertSee('Shift not assigned on 14 days');
     expect($days($hr)['2026-09-14'])->no_shift->toBeTrue()->and($days($hr)['2026-09-15'])->shift->toBe('GEN')->no_shift->toBeFalse();
+});
+
+/*
+| Owner, 2026-12-18: with a pay cycle (25th to 24th) the page shows the calendar month or the payroll month, and in the
+| payroll month the totals, paid days, leave balance and counts follow its days.
+*/
+
+it('switches to the payroll month on a pay cycle, with totals, paid days, balance and counts for its days', function () {
+    app(PayCycle::class)->change(Carbon::parse('2026-08-25'), 'Payroll runs from the 25th'); // September = 25 Aug – 24 Sep
+    foreach (['2026-08-26', '2026-09-23'] as $day) {
+        punch($this->employee, "{$day} 09:00:00", 'in');
+        punch($this->employee, "{$day} 18:00:00", 'out');
+        app(AttendanceProcessor::class)->process($this->employee, $day);
+    }
+    $stat = fn ($page, string $label) => collect($page->instance()->calendar()['summary'])->firstWhere('label', $label)['value'];
+
+    $calendar = myMonth()->assertSet('cycle', 'month')->assertSee('Calendar month')->assertSee('Payroll month');
+    expect($calendar->instance()->calendar())->start->toDateString()->toBe('2026-09-01')
+        ->and($stat($calendar, 'Present'))->toBe(1)->and($stat($calendar, 'Paid days'))->toBe('1');
+
+    // Today (25 Sep) is in the October payroll month: the switch opens it.
+    $calendar->call('setCycle', 'payroll')->assertSet('cycle', 'payroll')->assertSet('month', '2026-10')
+        ->assertSee('payroll month 25 Sep – 24 Oct 2026');
+
+    // The choice is kept for the viewer; September is then 25 Aug – 24 Sep.
+    $payroll = myMonth()->assertSet('cycle', 'payroll')->assertSee('25 Aug – 24 Sep 2026')->assertSee('Holidays this payroll month');
+    $cal = $payroll->instance()->calendar();
+    $overview = $payroll->instance()->overview();
+    expect($cal['start']->toDateString())->toBe('2026-08-25')->and($cal['end']->toDateString())->toBe('2026-09-24')
+        ->and(count($cal['days']))->toBe(31)
+        ->and($cal['days'][0]['day_label'])->toBe('25 Aug')->and($cal['days'][7]['day_label'])->toBe('1 Sep')->and($cal['days'][8]['day_label'])->toBe('2')
+        ->and($stat($payroll, 'Present'))->toBe(2)->and($stat($payroll, 'Paid days'))->toBe('2')
+        ->and($overview['balances_on']->toDateString())->toBe('2026-09-24')
+        ->and($overview['periods']['month'])->toBe('25 Aug – 24 Sep');
+    $payroll->assertSee('As on 24 Sep 2026');
+
+    // Back to the calendar month, from the URL too.
+    myMonth(['month' => '2026-09', 'cycle' => 'month'])->assertSet('cycle', 'month')
+        ->call('setCycle', 'month')->assertSet('month', '2026-09');
+});
+
+it('follows the company\'s fixed payroll month when payroll has fixed its dates', function () {
+    app(PayCycle::class)->change(Carbon::parse('2026-08-25'));
+    $hired = app(HireEmployeeAction::class)->handle(['first_name' => 'Asha', 'last_name' => 'Rao'], ['joining_date' => '2025-01-01', 'employee_code' => 'EMP9'], ['company_id' => Company::factory()->create()->id]);
+    PayrollPeriod::query()->create(['company_id' => $hired->currentPosition->company_id, 'year' => 2026, 'month' => 9, 'start_date' => '2026-08-26', 'end_date' => '2026-09-25', 'status' => 'closed']);
+    $this->actingAs($this->hr);
+
+    $cal = myMonth(['month' => '2026-09', 'employee' => $hired->id, 'cycle' => 'payroll'])->instance()->calendar();
+    expect($cal['start']->toDateString())->toBe('2026-08-26')->and($cal['end']->toDateString())->toBe('2026-09-25');
+});
+
+it('offers no payroll month while payroll runs on calendar months', function () {
+    myMonth(['month' => '2026-09', 'cycle' => 'payroll'])->assertSet('cycle', 'month')->assertDontSee('Payroll month')
+        ->call('setCycle', 'payroll')->assertSet('cycle', 'month');
 });

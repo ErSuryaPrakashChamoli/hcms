@@ -3529,6 +3529,9 @@ a.pos-home-tile:focus-visible { outline: 2px solid var(--pos-focus); outline-off
 .pos-cal-pick-year { width: 6.5rem; }
 .pos-cal-pick select { font-weight: var(--pos-fw-semibold); color: var(--pos-text); }
 .pos-cal-printonly { display: none; }
+/* Calendar month / Payroll month (with a pay cycle), and the payroll month's dates beside it */
+.pos-cal-cycle { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pos-space-2); }
+.pos-cal-range { font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); font-weight: var(--pos-fw-medium); color: var(--pos-text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pos-cal-asof { margin: 2px 0 0; font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); color: var(--pos-text-secondary); }
 .pos-cal-pending { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 4px 10px; border-radius: var(--pos-radius-pill); font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); font-weight: var(--pos-fw-medium); color: var(--pos-warning); background: var(--pos-warning-soft); }
 .pos-cal-pending-icon { width: 16px; height: 16px; flex: none; }

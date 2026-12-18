@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Domain\Attendance\Contracts\AttendanceCycle;
 use App\Domain\Attendance\Models\AttendanceRecord;
 use App\Domain\Attendance\Models\AttendanceRegularisation;
 use App\Domain\Attendance\Models\EmployeeHolidayChange;
@@ -17,9 +18,13 @@ use App\Domain\Attendance\Services\Regularisations;
 use App\Domain\Attendance\Services\ShiftResolver;
 use App\Domain\Compliance\Services\FinancialYear;
 use App\Domain\Employment\Models\Employee;
+use App\Domain\Employment\Models\EmployeePosition;
 use App\Domain\Expense\Services\TravelCalendar;
 use App\Domain\Experience\Services\TimeAndLeaveSummary;
+use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Leave\Models\LeaveRequest;
+use App\Domain\Payroll\Contracts\PayCycleReader;
+use App\Domain\Payroll\Services\PayCycle;
 use App\Filament\Support\AttendanceActions;
 use App\Filament\Support\LeaveActions;
 use App\Filament\Support\RequestChrome;
@@ -68,6 +73,10 @@ use UnitEnum;
  * with plain days, the holidays of the calendar everyone follows (an active rule without conditions) and empty totals.
  * The month is picked with a month and a year list (or the arrows), from the employee's joining month to the last month of
  * the payroll year (the financial year, humiq.compliance.financial_year_start_month); the current month by default.
+ * Owner, 2026-12-18: with a pay cycle set (e.g. the 25th to the 24th, PayCycle), "Calendar month" / "Payroll month" switches
+ * the days shown: the payroll month is the employee's company's attendance month named after the month it ends in
+ * (AttendanceCycle: 25 Oct – 24 Nov for November), and the totals, paid days, leave balance (as on its last day) and the
+ * month's requests follow it. The choice is kept for the viewer's session and in the URL (?cycle=payroll).
  */
 class AttendanceCalendar extends Page
 {
@@ -94,6 +103,10 @@ class AttendanceCalendar extends Page
     #[Url]
     public ?int $employee = null;
 
+    /** The days shown: the calendar month ('month') or the payroll month named after it ('payroll'). */
+    #[Url]
+    public string $cycle = 'month';
+
     /** The month and year lists (1–12 and e.g. 2026); kept in step with $month. */
     public int $calMonth = 1;
 
@@ -110,6 +123,14 @@ class AttendanceCalendar extends Page
 
     /** @var array<string, array<string, mixed>|null> */
     private array $panels = [];
+
+    /** @var array<string, array{0: Carbon, 1: Carbon}> per request: the days on screen, by month, cycle and employee */
+    private array $windows = [];
+
+    private ?bool $payCycle = null;
+
+    /** Where the viewer's "Calendar month" / "Payroll month" choice is kept. */
+    private const CYCLE_SESSION = 'attendance-calendar.cycle';
 
     public const CODES = [
         'present' => 'P', 'half_day' => 'HD', 'absent' => 'A', 'incomplete' => 'MP', 'weekly_off' => 'WO', 'holiday' => 'HO', 'leave' => 'L',
@@ -142,11 +163,94 @@ class AttendanceCalendar extends Page
     public function mount(): void
     {
         abort_unless(static::canAccess(), 403);
-        $this->month = preg_match('/^\d{4}-\d{2}$/', $this->month) ? $this->month : now()->format('Y-m');
         if ($this->employee === null || ! $this->canSee($this->employee)) {
             $this->employee = Employee::query()->where('user_id', auth()->id())->value('id');
         }
-        $this->goToMonth(Carbon::parse($this->month.'-01'));
+        if (! request()->query->has('cycle')) {
+            $this->cycle = (string) session(self::CYCLE_SESSION, 'month');
+        }
+        $this->cycle = $this->cycle === 'payroll' && $this->hasPayCycle() ? 'payroll' : 'month';
+        $this->goToMonth(preg_match('/^\d{4}-\d{2}$/', $this->month) ? Carbon::parse($this->month.'-01') : $this->currentMonth());
+    }
+
+    /** Whether the organisation has a pay cycle other than calendar months (then both views are offered). */
+    public function hasPayCycle(): bool
+    {
+        return $this->payCycle ??= app(PayCycle::class)->changes() !== [];
+    }
+
+    /** "Calendar month" / "Payroll month": the month holding today stays on today's period; another keeps its name. */
+    public function setCycle(string $cycle): void
+    {
+        $cycle = $cycle === 'payroll' && $this->hasPayCycle() ? 'payroll' : 'month';
+        if ($cycle === $this->cycle) {
+            return;
+        }
+        [$start, $end] = $this->window();
+        $this->cycle = $cycle;
+        session([self::CYCLE_SESSION => $cycle]);
+        $this->goToMonth(today()->betweenIncluded($start, $end) ? $this->currentMonth() : Carbon::parse($this->month.'-01'));
+    }
+
+    /** A value set from the browser is held to the two views, like setCycle(). */
+    public function updatedCycle(): void
+    {
+        $this->cycle = $this->cycle === 'payroll' && $this->hasPayCycle() ? 'payroll' : 'month';
+    }
+
+    /**
+     * The days on screen: the calendar month, or in the payroll view the payroll month named after it (the employee's
+     * company's attendance month; with nobody picked, the organisation's pay cycle). A month the cycle cannot give falls
+     * back to the calendar month.
+     *
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    public function window(): array
+    {
+        $first = Carbon::parse($this->month.'-01')->startOfDay();
+
+        return $this->windows[$this->month.'|'.$this->cycle.'|'.$this->employee] ??= $this->payrollWindow($first) ?? [$first, $first->copy()->endOfMonth()->startOfDay()];
+    }
+
+    /** @return array{0: Carbon, 1: Carbon}|null */
+    private function payrollWindow(Carbon $first): ?array
+    {
+        if ($this->cycle !== 'payroll') {
+            return null;
+        }
+        try {
+            $company = $this->companyOn($first->copy()->endOfMonth());
+            [$start, $end] = $company !== null ? app(AttendanceCycle::class)->window($company, $first->year, $first->month) : app(PayCycleReader::class)->window($first->year, $first->month);
+        } catch (RuntimeException) {
+            return null;
+        }
+
+        return [Carbon::parse($start->toDateString())->startOfDay(), Carbon::parse($end->toDateString())->startOfDay()];
+    }
+
+    /** The first day of the month (calendar or payroll) holding today. */
+    private function currentMonth(): Carbon
+    {
+        if ($this->cycle !== 'payroll') {
+            return today()->startOfMonth();
+        }
+        $company = $this->companyOn(today());
+        [$year, $month] = $company !== null ? app(AttendanceCycle::class)->monthOf($company, today()) : app(PayCycleReader::class)->monthOf(today());
+
+        return Carbon::create($year, $month, 1)->startOfDay();
+    }
+
+    /** The company of the employee on screen on a day (else their latest), whose payroll months apply. */
+    private function companyOn(Carbon $day): ?int
+    {
+        if ($this->employee === null) {
+            return null;
+        }
+        // The viewer may see this employee (canSee); their placement is read whatever the viewer's own scope.
+        $positions = fn () => EmployeePosition::query()->withoutGlobalScope(AccessScope::class)->where('employee_id', $this->employee)->orderByDesc('effective_from')->orderByDesc('id');
+        $company = $positions()->effectiveOn($day)->value('company_id') ?? $positions()->value('company_id');
+
+        return $company === null ? null : (int) $company;
     }
 
     /** @return array<int, string> the employees matching what is typed in the search box (nothing until something is typed) */
@@ -222,7 +326,7 @@ class AttendanceCalendar extends Page
 
     public function thisMonth(): void
     {
-        $this->goToMonth(today());
+        $this->goToMonth($this->currentMonth());
     }
 
     public function updatedCalMonth(): void
@@ -237,13 +341,13 @@ class AttendanceCalendar extends Page
 
     /**
      * The months that can be picked: from the employee's joining month (five years back when it is not known) to the last
-     * month of the payroll year today is in.
+     * month of the payroll year today is in (or the payroll month holding today, when that is later).
      *
      * @return array{0: Carbon, 1: Carbon}
      */
     public function monthBounds(): array
     {
-        $last = FinancialYear::make()->end(today())->startOfMonth();
+        $last = FinancialYear::make()->end(today())->startOfMonth()->max($this->currentMonth());
         $joined = $this->employee ? Employee::query()->whereKey($this->employee)->value('joining_date') : null;
         $first = ($joined ? Carbon::parse($joined) : today()->subYears(5))->startOfMonth()->min($last);
 
@@ -280,11 +384,12 @@ class AttendanceCalendar extends Page
         return $this->shown;
     }
 
-    /** @return array{start: Carbon, end: Carbon, lead: int, trail: int, days: list<array<string, mixed>>, summary: list<array{label: string, value: int|float|string, tone: string}>, holidays: list<array<string, mixed>>, unprocessed: int} */
+    /** @return array{start: Carbon, end: Carbon, name: string, payroll: bool, range: string, lead: int, trail: int, days: list<array<string, mixed>>, summary: list<array{label: string, value: int|float|string, tone: string}>, holidays: list<array<string, mixed>>, unprocessed: int} */
     public function calendar(): array
     {
-        $start = Carbon::parse($this->month.'-01')->startOfDay();
-        $end = $start->copy()->endOfMonth();
+        [$start, $end] = $this->window();
+        // A payroll month crossing two calendar months marks its first day and each 1st with the month ("25 Oct", "1 Nov").
+        $crosses = ! $start->isSameMonth($end);
         $employee = $this->person();
         $trips = $employee ? app(TravelCalendar::class)->days($employee, $start, $end) : [];
         $records = $employee ? AttendanceRecord::query()->where('employee_id', $employee->id)->whereDate('date', '>=', $start->toDateString())->whereDate('date', '<=', $end->toDateString())->with('shift')->get()->keyBy(fn ($r) => $r->date->toDateString()) : collect();
@@ -314,7 +419,8 @@ class AttendanceCalendar extends Page
             // The day's shift: the one it was processed with, else the roster's (assignment, rule or shift override).
             $shift = $r ? $r->shift : ($roster[$date]['shift'] ?? null);
             $days[] = [
-                'date' => $d->copy(), 'status' => $status, 'tone' => $tone, 'planned' => $planned,
+                'date' => $d->copy(), 'day_label' => $crosses && ($d->day === 1 || $d->eq($start)) ? $d->format('j M') : (string) $d->day,
+                'status' => $status, 'tone' => $tone, 'planned' => $planned,
                 'code' => in_array($tone, ['upcoming', 'blank'], true) ? '' : (self::CODES[$tone] ?? strtoupper(substr($tone, 0, 2))),
                 'label' => $planned ? $label.' (planned, not processed yet)' : $label,
                 'in' => $r?->first_in?->setTimezone($r->timezone ?: config('app.timezone'))->format('H:i'), 'out' => $r?->last_out?->setTimezone($r->timezone ?: config('app.timezone'))->format('H:i'),
@@ -335,6 +441,8 @@ class AttendanceCalendar extends Page
 
         return [
             'start' => $start, 'end' => $end, 'lead' => $start->dayOfWeekIso - 1, 'trail' => 7 - $end->dayOfWeekIso, 'days' => $days,
+            'name' => Carbon::parse($this->month.'-01')->format('F Y'), 'payroll' => $this->cycle === 'payroll',
+            'range' => $start->format($start->year === $end->year ? 'j M' : 'j M Y').' – '.$end->format('j M Y'),
             // With no employee picked the totals keep their places, empty ("–"), until someone is picked.
             'summary' => array_map(fn (array $stat) => $employee ? $stat : [...$stat, 'value' => '–'], [
                 ['label' => 'Present', 'value' => $count('present'), 'tone' => 'present'],
@@ -466,10 +574,11 @@ class AttendanceCalendar extends Page
         }
         $summary = app(TimeAndLeaveSummary::class);
         $month = Carbon::parse($this->month.'-01');
-        $end = $month->copy()->endOfMonth()->startOfDay();
+        [$start, $end] = $this->window();
         $on = $end->lt(today()) ? $end : null;
 
-        return ['balances' => $summary->balances($employee, $on), 'balances_on' => $on, ...$summary->requests($employee, $month)];
+        return ['balances' => $summary->balances($employee, $on), 'balances_on' => $on,
+            ...$summary->requests($employee, $month, $this->cycle === 'payroll' ? [$start, $end] : null)];
     }
 
     /**

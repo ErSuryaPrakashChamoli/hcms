@@ -77,15 +77,17 @@ final class TimeAndLeaveSummary
     }
 
     /**
+     * @param  array{0: Carbon, 1: Carbon}|null  $days  the month's days when they are not the calendar month (a payroll month,
+     *                                                  25 Oct – 24 Nov for November): its column then counts those days
      * @return array{periods: array{month: string, year: string, all: string}, leave: array<string, array<string, int|float>>, regularisation: array<string, array<string, int>>}
      */
-    public function requests(Employee $employee, Carbon $month): array
+    public function requests(Employee $employee, Carbon $month, ?array $days = null): array
     {
         $fy = FinancialYear::make();
-        $end = $month->copy()->endOfMonth();
+        [$first, $end] = $days ?? [$month->copy()->startOfMonth(), $month->copy()->endOfMonth()];
         $past = $end->lt(today());
         $windows = [
-            'month' => [$month->copy()->startOfMonth(), $end],
+            'month' => [$first, $end],
             'year' => [$fy->start($month), $fy->end($month)->startOfDay()],
             // A past month: everything up to its end (as on that month); otherwise everything.
             'all' => $past ? [Carbon::create(1, 1, 1), $end] : null,
@@ -93,7 +95,8 @@ final class TimeAndLeaveSummary
         $leave = LeaveRequest::query()->where('employee_id', $employee->id)->get(['id', 'status', 'from_date', 'to_date', 'from_session', 'days', 'dates']);
         $regularisations = AttendanceRegularisation::query()->where('employee_id', $employee->id)->get(['id', 'status', 'date']);
 
-        $out = ['periods' => ['month' => $month->format('M Y'), 'year' => 'FY '.$fy->label($month), 'all' => $past ? 'Till '.$month->format('M Y') : 'Till date'], 'leave' => [], 'regularisation' => []];
+        $label = $days === null ? $month->format('M Y') : $first->format('j M').' – '.$end->format('j M');
+        $out = ['periods' => ['month' => $label, 'year' => 'FY '.$fy->label($month), 'all' => $past ? 'Till '.$end->format($days === null ? 'M Y' : 'j M Y') : 'Till date'], 'leave' => [], 'regularisation' => []];
         foreach ($windows as $key => $window) {
             $out['leave'][$key] = $this->leaveCounts($leave, $window);
             $out['regularisation'][$key] = $this->regularisationCounts($regularisations, $window);

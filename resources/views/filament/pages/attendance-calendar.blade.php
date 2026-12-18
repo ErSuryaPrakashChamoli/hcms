@@ -1,7 +1,7 @@
 <x-filament-panels::page>
     @php($cal = $this->calendar())
     @php($person = $this->person())
-    @php($monthLabel = $cal['start']->format('F Y'))
+    @php($monthLabel = $cal['name'])
     {{-- Each day opens the day panel (regularise, apply leave): one's own month, and for HR anyone's (their day drawer is in the panel). --}}
     @php($own = $person !== null && $this->isOwn())
     @php($canOpen = $person !== null && $this->subject() !== null)
@@ -14,7 +14,7 @@
                     <x-pos.avatar :name="$person->display_name" size="lg" />
                     <div class="min-w-0">
                         <h2 class="pos-cal-name">{{ $person->display_name }}</h2>
-                        <p class="pos-cal-sub">{{ $person->employee_code }} · Attendance for {{ $monthLabel }}</p>
+                        <p class="pos-cal-sub">{{ $person->employee_code }} · Attendance for {{ $monthLabel }}@if ($cal['payroll']) · payroll month {{ $cal['range'] }}@endif</p>
                         {{-- The shifts assigned this month, and a mark when days have none. --}}
                         <p class="pos-cal-shiftline">
                             @foreach ($cal['shifts']['assigned'] as $shift)
@@ -32,6 +32,9 @@
                     </div>
                 @else
                     <h2 class="pos-cal-name">Attendance for {{ $monthLabel }}</h2>
+                    @if ($cal['payroll'])
+                        <p class="pos-cal-sub">Payroll month {{ $cal['range'] }}</p>
+                    @endif
                 @endif
             </div>
             <div class="pos-cal-tools pos-cal-noprint">
@@ -78,7 +81,7 @@
                     <div class="pos-cal-nav">
                         <x-filament::icon-button class="pos-cal-noprint" color="gray" icon="heroicon-m-chevron-left" wire:click="shiftMonth(-1)" label="Previous month"
                             :tooltip="$cal['start']->lte($firstMonth) ? 'Joining month' : 'Previous month'" :disabled="$cal['start']->lte($firstMonth)" />
-                        <h3 class="pos-cal-month pos-cal-printonly">{{ $monthLabel }}</h3>
+                        <h3 class="pos-cal-month pos-cal-printonly">{{ $monthLabel }}@if ($cal['payroll']) · {{ $cal['range'] }}@endif</h3>
                         <div class="pos-cal-pick pos-cal-noprint">
                             <x-filament::input.wrapper class="pos-cal-pick-month">
                                 <x-filament::input.select wire:model.live="calMonth" aria-label="Month">
@@ -98,10 +101,22 @@
                         </div>
                         <x-filament::icon-button class="pos-cal-noprint" color="gray" icon="heroicon-m-chevron-right" wire:click="shiftMonth(1)" label="Next month"
                             :tooltip="$cal['start']->gte($lastMonth) ? 'Last month of the payroll year' : 'Next month'" :disabled="$cal['start']->gte($lastMonth)" />
-                        @unless ($cal['start']->isSameMonth(today()))
+                        @unless (today()->betweenIncluded($cal['start'], $cal['end']))
                             <x-filament::button class="pos-cal-noprint" color="gray" size="xs" wire:click="thisMonth">This month</x-filament::button>
                         @endunless
                     </div>
+                    {{-- With a pay cycle (e.g. the 25th to the 24th): the calendar month or the payroll month named after it. --}}
+                    @if ($this->hasPayCycle())
+                        <div class="pos-cal-cycle pos-cal-noprint">
+                            <div class="pos-segmented" role="group" aria-label="Days shown">
+                                <button type="button" wire:click="setCycle('month')" aria-pressed="{{ $cal['payroll'] ? 'false' : 'true' }}">Calendar month</button>
+                                <button type="button" wire:click="setCycle('payroll')" aria-pressed="{{ $cal['payroll'] ? 'true' : 'false' }}">Payroll month</button>
+                            </div>
+                            @if ($cal['payroll'])
+                                <span class="pos-cal-range">{{ $cal['range'] }}</span>
+                            @endif
+                        </div>
+                    @endif
                     @if ($hint = $this->dayHint())
                         <p class="pos-cal-hint pos-cal-noprint">
                             <x-filament::icon icon="heroicon-m-cursor-arrow-rays" :size="\Filament\Support\Enums\IconSize::Small" class="pos-cal-pending-icon" />
@@ -130,7 +145,7 @@
                             {{-- The date, then the day's shift (or the "No shift" mark) beside its status code: the top row always shows,
                                  however short the day is. --}}
                             <div class="pos-cal-day-top">
-                                <span class="pos-cal-date">{{ $day['date']->day }}</span>
+                                <span class="pos-cal-date">{{ $day['day_label'] }}</span>
                                 <span class="pos-cal-day-tags">
                                     @if ($day['shift'] && ! in_array($day['tone'], ['weekly_off', 'holiday'], true))
                                         <span class="pos-cal-shift" title="Shift: {{ $day['shift_title'] }}">{{ $day['shift'] }}</span>
@@ -268,9 +283,9 @@
         @endif
 
         <section class="pos-card pos-cal-card" aria-labelledby="pos-cal-holidays">
-            <h3 id="pos-cal-holidays" class="pos-cal-card-title">Holidays this month</h3>
+            <h3 id="pos-cal-holidays" class="pos-cal-card-title">{{ $cal['payroll'] ? 'Holidays this payroll month' : 'Holidays this month' }}</h3>
             @if ($cal['holidays'] === [])
-                <p class="pos-cal-empty">No holidays on the calendar this month.</p>
+                <p class="pos-cal-empty">No holidays on the calendar {{ $cal['payroll'] ? 'this payroll month' : 'this month' }}.</p>
             @else
                 <ul class="pos-cal-holidays">
                     @foreach ($cal['holidays'] as $holiday)
