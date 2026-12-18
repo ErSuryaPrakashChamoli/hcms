@@ -41,7 +41,7 @@ beforeEach(function () {
 it('renders leave pages and the 360 tab', function () {
     $this->get(LeaveTypeResource::getUrl('index'))->assertOk()->assertSee('Earned leave');
     $this->get(LeaveRequestResource::getUrl('index'))->assertOk()->assertSee('Trip');
-    $this->get(LeaveBalanceResource::getUrl('index'))->assertOk()->assertSee('24.0');
+    $this->get(LeaveBalanceResource::getUrl('index'))->assertOk()->assertSee('24')->assertDontSee('24.0');
     $this->get(LeaveEncashmentResource::getUrl('index'))->assertOk();
     $this->get(EmployeeResource::getUrl('view', ['record' => $this->employee]))->assertOk()->assertSee('Leave');
 });
@@ -51,7 +51,7 @@ it('lets the employee apply from the 360 and the manager approve from the regist
     $this->actingAs($this->employee->user);
 
     Livewire::test(LeaveRelationManager::class, ['ownerRecord' => $this->employee, 'pageClass' => ViewEmployee::class])
-        ->assertSee('EL 22.0')
+        ->assertSee('EL 22')->assertDontSee('EL 22.0')
         ->callTableAction('apply', data: ['leave_type_id' => $this->el->id, 'from_date' => '2026-09-28', 'to_date' => '2026-09-28', 'from_session' => 'full', 'to_session' => 'full', 'reason' => 'Errand'])
         ->assertHasNoTableActionErrors()
         ->assertNotified('Leave requested: 1.0 day(s)');

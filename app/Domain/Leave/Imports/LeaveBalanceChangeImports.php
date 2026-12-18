@@ -10,7 +10,9 @@ use App\Domain\Leave\Models\LeaveLedgerEntry;
 use App\Domain\Leave\Models\LeaveType;
 use App\Domain\Leave\Services\LeaveAdjustments;
 use App\Domain\Leave\Services\LeaveYear;
+use App\Domain\Leave\Services\OpeningBalances;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * Leave balance changes on the leave sheet (LeaveSheetImports; owner, 2026-12-18): Date, then per leave type the days to
@@ -18,6 +20,10 @@ use Illuminate\Support\Carbon;
  * in the leave year the date falls in; a blank date is today. A 0 or blank cell changes nothing, and a row that changes
  * nothing is skipped. A date before an opening balance "as on" a later day is refused for that leave type: the opening
  * already counts what happened before it. Two rows for one employee are two changes, as on the old upload.
+ *
+ * The same change twice (employee, leave type, date, days and note) is refused, whether it is already on file from an
+ * earlier upload or again further down the file (owner, 2026-12-18: minus balances uploaded again took the days off
+ * again); a different note posts it on purpose. A blank note is "Leave balance upload", so a file uploaded twice is caught.
  */
 final class LeaveBalanceChangeImports extends LeaveSheetImports
 {
@@ -44,12 +50,28 @@ final class LeaveBalanceChangeImports extends LeaveSheetImports
         $changes = array_filter($given, fn (array $cell) => $cell[1] != 0.0);
 
         if ($errors === [] && $changes !== []) {
-            $openings = LeaveLedgerEntry::query()->where('employee_id', $employeeId)->where('type', 'opening')
-                ->where('period_year', app(LeaveYear::class)->periodFor($on))->whereDate('entry_date', '>', $on->toDateString())
-                ->whereIn('leave_type_id', array_map(fn (array $cell) => $cell[0]->id, $changes))->pluck('entry_date', 'leave_type_id');
+            $note = $this->noteOf($r);
+            // Only what the balance is made of: a change the opening balance replaced may be given again.
+            $ledger = LeaveLedgerEntry::query()->where('employee_id', $employeeId)->where('period_year', app(LeaveYear::class)->periodFor($on))
+                ->whereIn('leave_type_id', array_map(fn (array $cell) => $cell[0]->id, $changes))->orderBy('id')
+                ->toBase()->get([...OpeningBalances::COLUMNS, 'note'])->groupBy('leave_type_id')
+                ->map(fn (Collection $entries) => OpeningBalances::split($entries));
+            foreach ($changes as [$type, $days]) {
+                $change = ($days > 0 ? '+' : '-').self::number(abs($days)).' on '.$on->format('j M Y');
+                $key = implode('|', [$employeeId, $type->id, $on->toDateString(), round($days, 2), mb_strtolower($note)]);
+                if (($ledger[$type->id]['current'] ?? collect())->contains(fn (object $e) => $e->type === 'adjustment' && abs((float) $e->days - $days) < 0.005
+                    && (string) $e->note === $note && substr((string) $e->entry_date, 0, 10) === $on->toDateString())) {
+                    $errors[] = "{$type->name}: {$change} is already on file. Change the note to post it again.";
+                } elseif (isset($context['seen'][$key])) {
+                    $errors[] = "{$type->name}: {$change} is also in row {$context['seen'][$key]}.";
+                } else {
+                    $context['seen'][$key] = $row->row_number;
+                }
+            }
             foreach ($changes as [$type]) {
-                if (isset($openings[$type->id])) {
-                    $errors[] = "{$type->name}: the opening balance as on ".Carbon::parse($openings[$type->id])->format('j M Y').' already counts this date.';
+                $opening = $ledger[$type->id]['opening'] ?? null;
+                if ($opening !== null && Carbon::parse($opening->entry_date)->startOfDay()->gt($on)) {
+                    $errors[] = "{$type->name}: the opening balance as on ".Carbon::parse($opening->entry_date)->format('j M Y').' already counts this date.';
                 }
             }
         }
@@ -68,7 +90,7 @@ final class LeaveBalanceChangeImports extends LeaveSheetImports
         $employee = Employee::query()->findOrFail($row->employee_id);
         $on = $this->on($r) ?? throw new \RuntimeException('Date is not a date.');
         $period = app(LeaveYear::class)->periodFor($on);
-        $note = $r['note'] ?? $this->label()." #{$import->getKey()}";
+        $note = $this->noteOf($r);
         $done = [];
         /** @var LeaveType $type */
         foreach ($this->cells($r)[0] as [$type, $days]) {
@@ -79,6 +101,12 @@ final class LeaveBalanceChangeImports extends LeaveSheetImports
         }
 
         return $on->format('j M Y').': '.implode(', ', $done);
+    }
+
+    /** The note the adjustments carry: the row's, else the upload's name (the same for every upload, so a repeat is found). */
+    private function noteOf(array $r): string
+    {
+        return $r['note'] ?? $this->label();
     }
 
     /** The row's date; today when blank. */
@@ -92,7 +120,7 @@ final class LeaveBalanceChangeImports extends LeaveSheetImports
         return $this->sheetFormat(
             ['The day the change counts from; it picks the leave year. Blank: today.', today()->format('d-m-Y')],
             '%s to add, or to take away with a minus (-1.5). Blank: no change.', '2', 'Why the balance changes.',
-            ['One row per employee, a column per leave type.', 'Every row adds to what is on file: upload a file once.'],
+            ['One row per employee, a column per leave type.', 'Every row adds to what is on file; the same change twice is refused.'],
         );
     }
 

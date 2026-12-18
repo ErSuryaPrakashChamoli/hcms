@@ -469,7 +469,7 @@ final class Leaves
             if ($available - $wanted < -(float) $rule['negative_balance_limit'] - 0.0001) {
                 throw new RuntimeException($type->isHourly()
                     ? sprintf('Insufficient %s balance: %s available, %s requested.', $type->name, LeaveType::hoursLabel($available), LeaveType::hoursLabel($wanted))
-                    : sprintf('Insufficient %s balance: %.1f available, %.1f requested.', $type->name, $available, $wanted));
+                    : sprintf('Insufficient %s balance: %s available, %s requested.', $type->name, LeaveType::figure($available), LeaveType::figure($wanted)));
             }
         }
     }

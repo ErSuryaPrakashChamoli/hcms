@@ -81,7 +81,7 @@ final class EmployeeAssistant implements Assistant
                 continue;
             }
             $balance = $this->balances->balance($employee, $type, $period);
-            $lines[] = sprintf('%s: %.1f available', $type->name, $balance->available());
+            $lines[] = sprintf('%s: %s available', $type->name, LeaveType::figure($balance->available()));
             $facts[$type->code] = $balance->available();
         }
         if ($lines === []) {

@@ -588,13 +588,12 @@ Upload.
 **Opening leave balance** is `leave_opening_balances` (`LeaveOpeningBalanceImports`); its date is **Balance as on**
 (required), the cells are the balances left on that date, and a row with no balance is skipped.
 
-The date picks the leave year and is the day the balance is on, at its start. `LeaveAdjustments::openingOn` posts the
-opening dated that day (once per employee, type and leave year, accrual key `opening-<year>`), then one adjustment
-(`opening-<year>-before`) taking back what the ledger already held for the year before the date (credits the daily
-accrual back-filled, a carry-forward, leave taken); `LeaveAccrual::credit` skips a credit dated before an opening of its
-leave year. So a balance uploaded as on 1 Dec is the balance on 1 Dec whether the accrual ran before or after the upload,
-and December's credit comes on top. A start-of-year opening (`LeaveBalanceImports`, kind opening, dated the leave year's
-first day) covers nothing before it, so the year's credits still add to it as before. Tests:
+The date picks the leave year and the balance is what is left at the close of that day. The upload posts through
+`OpeningBalances::set` like the Set opening balances screen: it replaces what was credited, adjusted or taken up to that
+day and that month's policy credit, and the policy credits again from the first of the next month. Uploading again
+replaces the balance, whatever the date; a row that is already exactly the balance on file is skipped. The whole rule is
+in `leave-architecture.md`, section 5. A start-of-year opening (`LeaveBalanceImports`, kind opening, dated the leave
+year's first day) still lets the year's credits add to it, and is refused once any opening is on file. Tests:
 `tests/Feature/Leave/OpeningLeaveBalanceUploadTest.php`.
 
 **Leave balance** is `leave_balance_changes` (`LeaveBalanceChangeImports`); its date is **Date** (blank = today, never
@@ -602,6 +601,10 @@ later than today) and picks the leave year, and each cell is days to add, or to 
 is one `LeaveAdjustments::adjust` entry dated that day; a row that changes nothing is skipped; two rows for an employee are
 two changes. A date before an opening "as on" a later day of the same leave year is refused for that leave type (the
 opening already counts it). Tests: `tests/Feature/Leave/LeaveBalanceSheetUploadTest.php`.
+
+The Leave balance upload refuses a change already on file (same employee, leave type, date, days and note; a blank note
+is "Leave balance upload", so a file uploaded twice is caught) or repeated in the file; a different note posts it on purpose.
+Changes an opening balance has since replaced do not count as on file. −5, –5 and (5) are read as minus 5.
 
 **Employee status (owner, 2026-12-18).** The employee upload takes Employee status (Probation, Confirmed, Active (no
 probation)) and Confirmation date; a date alone means Confirmed. A new hire starts in that state through

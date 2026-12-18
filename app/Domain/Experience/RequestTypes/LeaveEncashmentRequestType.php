@@ -118,7 +118,7 @@ final class LeaveEncashmentRequestType extends BaseRequestType
     {
         /** @var LeaveEncashment $record */
         return [
-            'title' => $this->join($record->leaveType?->name ?? 'Leave', rtrim(rtrim(number_format((float) $record->days, 1), '0'), '.').' day(s)', (string) $record->period_year),
+            'title' => $this->join($record->leaveType?->name ?? 'Leave', LeaveType::figure((float) $record->days).' day(s)', (string) $record->period_year),
             'detail' => $this->short($record->reason),
         ];
     }

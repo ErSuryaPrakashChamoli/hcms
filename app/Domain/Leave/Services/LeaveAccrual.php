@@ -36,12 +36,17 @@ final class LeaveAccrual
             return 0;
         }
 
+        // The newest opening balance of the leave year per leave type: credits it covers are not posted.
+        $openings = LeaveLedgerEntry::query()->where('employee_id', $employee->id)->where('period_year', $period)->where('type', 'opening')
+            ->orderBy('id')->toBase()->get(['id', 'leave_type_id', 'entry_date', 'accrual_key'])->keyBy('leave_type_id');
+
         foreach ($this->entitlements->for($employee, $asOf) as $code => $rule) {
             $type = LeaveType::query()->where('code', $code)->where('status', 'active')->first();
 
             if ($type === null || (float) $rule['days'] <= 0) {
                 continue;
             }
+            $rule['opening'] = $openings->get($type->id);
 
             $written += match ($rule['accrual_frequency']) {
                 'monthly' => $this->periodic($employee, $type, $rule, $period, $periodStart, $joined, $asOf, 12),
@@ -153,9 +158,11 @@ final class LeaveAccrual
                 continue;
             }
 
-            $entries = LeaveLedgerEntry::query()->where('employee_id', $employee->id)->where('leave_type_id', $type->id)->where('period_year', $period);
-            $carried = (float) (clone $entries)->where('type', 'carry_forward')->sum('days');
-            $usedBefore = -(float) (clone $entries)->whereIn('type', ['usage', 'reversal', 'encashment'])->whereDate('entry_date', '<', $expiresOn->toDateString())->sum('days');
+            // Carried days an opening balance replaced are part of that balance, and do not expire on their own.
+            $entries = OpeningBalances::split(LeaveLedgerEntry::query()->where('employee_id', $employee->id)->where('leave_type_id', $type->id)->where('period_year', $period)
+                ->toBase()->get(OpeningBalances::COLUMNS))['current'];
+            $carried = (float) $entries->where('type', 'carry_forward')->sum(fn (object $e) => (float) $e->days);
+            $usedBefore = -(float) $entries->whereIn('type', ['usage', 'reversal', 'encashment'])->filter(fn (object $e) => substr((string) $e->entry_date, 0, 10) < $expiresOn->toDateString())->sum(fn (object $e) => (float) $e->days);
             $expire = round(max(0, $carried - max(0, $usedBefore)), 2);
 
             if ($expire > 0 && ($entry = $this->balances->post($employee, $type, $period, 'expiry', -$expire, null, "Carried-forward days expired after {$months} month(s)", "cfexp-{$period}", $expiresOn->toDateString()))) {
@@ -188,14 +195,22 @@ final class LeaveAccrual
             }
         }
 
-        return $this->credit($employee, $type, $period, $days, "annual-{$period}", $start, 'Annual credit', $rule);
+        return $this->credit($employee, $type, $period, self::rounded($days, $rule), "annual-{$period}", $start, 'Annual credit', $rule);
     }
 
+    /**
+     * Monthly, quarterly or half-yearly credits, exactly the year's figure shared out (owner, 2026-12-18: 15 a year is 1.25
+     * a month and shows as 1.25). The policy's rounding is for a credit made once a year: rounding every month turned 1.25
+     * into 1.5 and 15 a year into 18. A figure that does not divide (10 a year) still adds up to the year: each slice is
+     * what is due to its end less what was due before it, to two places. Months credited rounded are put right once (correct()).
+     */
     private function periodic(Employee $employee, LeaveType $type, array $rule, int $period, Carbon $periodStart, Carbon $joined, Carbon $asOf, int $slices): int
     {
-        $perSlice = round((float) $rule['days'] / $slices, 2);
+        $perSlice = (float) $rule['days'] / $slices;
         $months = intdiv(12, $slices);
-        $written = 0;
+        $joiner = (string) ($rule['joiner_credit'] ?? 'full');
+        $due = 0.0;
+        $plan = [];
 
         for ($i = 0; $i < $slices; $i++) {
             $sliceStart = $periodStart->copy()->addMonths($i * $months);
@@ -210,12 +225,82 @@ final class LeaveAccrual
             }
 
             // The slice the employee joined in follows the policy's joiner rule (full credit unless configured).
-            $days = $joined->gt($sliceStart) ? $this->joinerShare($perSlice, (string) ($rule['joiner_credit'] ?? 'full'), $joined, $sliceStart, $sliceEnd) : $perSlice;
+            $joins = $joined->gt($sliceStart);
+            $share = $joins ? $this->joinerShare($perSlice, $joiner, $joined, $sliceStart, $sliceEnd) : $perSlice;
+            $before = round($due, 2);
+            $due += $share;
+            $oldShare = $joins ? $this->joinerShare(round($perSlice, 2), $joiner, $joined, $sliceStart, $sliceEnd) : round($perSlice, 2);
+            $plan["{$slices}-{$period}-{$i}"] = ['days' => round(round($due, 2) - $before, 2), 'old' => self::rounded($oldShare, $rule), 'date' => $sliceStart->max($joined)];
+        }
 
-            $written += $this->credit($employee, $type, $period, $days, "{$slices}-{$period}-{$i}", $sliceStart->max($joined), 'Periodic accrual', $rule);
+        $written = $this->correct($employee, $type, $period, $rule, $plan, $asOf, "rounding-{$slices}-{$period}");
+        foreach ($plan as $key => $slice) {
+            $written += $this->credit($employee, $type, $period, $slice['days'], $key, $slice['date'], 'Periodic accrual', $rule);
         }
 
         return $written;
+    }
+
+    /**
+     * Once per leave year and leave type: credits posted before 2026-12-18, when a rounding policy rounded every slice,
+     * brought to what the policy gives to date. Only when every slice on file is what that old way gave under the policy
+     * as it stands (so a changed policy, a capped credit or a hand-made change is never "corrected"), and only the slices
+     * the balance is made of (not those an opening balance replaced). An addition is left out where the policy caps the balance.
+     *
+     * @param  array<string, array{days: float, old: float, date: Carbon}>  $plan  accrual key => the slice
+     */
+    private function correct(Employee $employee, LeaveType $type, int $period, array $rule, array $plan, Carbon $asOf, string $key): int
+    {
+        if (! in_array($rule['credit_round_off'] ?? 'none', ['half', 'whole'], true) || $plan === []) {
+            return 0;
+        }
+        $entries = LeaveLedgerEntry::query()->where('employee_id', $employee->id)->where('leave_type_id', $type->id)->where('period_year', $period)
+            ->toBase()->get(OpeningBalances::COLUMNS);
+        $current = OpeningBalances::split($entries)['current'];
+        $isCorrection = fn (object $entry) => str_starts_with((string) $entry->accrual_key, $key);
+        if ($current->contains($isCorrection)) {
+            return 0;
+        }
+        $key .= ($earlier = $entries->filter($isCorrection)->count()) > 0 ? '-'.($earlier + 1) : '';
+        $posted = $current->where('type', 'accrual')->whereIn('accrual_key', array_keys($plan))
+            ->pluck('days', 'accrual_key')->map(fn ($days) => (float) $days)->all();
+        if ($posted === []) {
+            return 0;
+        }
+        foreach ($posted as $slice => $days) {
+            if (abs($days - $plan[$slice]['old']) >= 0.005) {
+                return 0;
+            }
+        }
+        $given = round(array_sum($posted), 2);
+        $due = round(array_sum(array_map(fn (string $slice) => $plan[$slice]['days'], array_keys($posted))), 2);
+        $change = round($due - $given, 2);
+        if (abs($change) < 0.01 || ($change > 0 && (float) ($rule['credit_cap'] ?? 0) > 0)) {
+            return 0;
+        }
+
+        $note = sprintf('Correction: %s credited with every month rounded; the policy gives %s to date', self::figure($given), self::figure($due));
+        $entry = $this->balances->post($employee, $type, $period, 'accrual', $change, null, $note, $key, $asOf->toDateString());
+        if ($entry === null) {
+            return 0;
+        }
+        $this->audit->record(AuditAction::LeaveBalanceAdjusted, 'leave', $entry, changes: [['field' => "{$type->code} credited ({$period})", 'before' => self::figure($given), 'after' => self::figure($due)]],
+            reason: $note, entityLabel: $employee->auditLabel().' · '.$type->code, metadata: ['employee_id' => $employee->id, 'entry_type' => 'accrual', 'correction' => 'rounding']);
+
+        return 1;
+    }
+
+    /** A credit rounded as the policy says (half or whole days), else to two places. */
+    private static function rounded(float $days, array $rule): float
+    {
+        return match ($rule['credit_round_off'] ?? 'none') {
+            'half' => round($days * 2) / 2, 'whole' => round($days), default => round($days, 2),
+        };
+    }
+
+    private static function figure(float $days): string
+    {
+        return rtrim(rtrim(number_format($days, 2, '.', ''), '0'), '.');
     }
 
     /**
@@ -234,19 +319,15 @@ final class LeaveAccrual
     }
 
     /**
-     * @param  array<string, mixed>  $rule  HROne setup parity (TO-7): credits rounded, and never beyond the balance cap.
-     *                                      A credit dated before an opening balance of the leave year is already in that
-     *                                      balance (LeaveAdjustments::openingOn), so it is not posted.
+     * @param  array<string, mixed>  $rule  HROne setup parity (TO-7): never beyond the balance cap (the caller rounds).
+     *                                      `opening`: the leave year's newest opening balance; a credit it already
+     *                                      covers is not posted (OpeningBalances::covers).
      */
     private function credit(Employee $employee, LeaveType $type, int $period, float $days, string $key, Carbon $date, string $note, array $rule = []): int
     {
-        if (LeaveLedgerEntry::query()->where('employee_id', $employee->id)->where('leave_type_id', $type->id)->where('period_year', $period)
-            ->where('type', 'opening')->whereDate('entry_date', '>', $date->toDateString())->exists()) {
+        if (isset($rule['opening']) && OpeningBalances::covers($rule['opening'], $date)) {
             return 0;
         }
-        $days = match ($rule['credit_round_off'] ?? 'none') {
-            'half' => round($days * 2) / 2, 'whole' => round($days), default => $days,
-        };
         $cap = (float) ($rule['credit_cap'] ?? 0);
         if ($cap > 0 && LeaveLedgerEntry::query()->where('employee_id', $employee->id)->where('leave_type_id', $type->id)->where('accrual_key', $key)->doesntExist()) {
             $days = min($days, max(0, $cap - (float) $this->balances->balance($employee, $type, $period)->available()));

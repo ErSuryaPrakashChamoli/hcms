@@ -106,7 +106,7 @@ final class LeaveBalanceImports extends RowImports
                 return ['action' => 'error', 'errors' => ['The same opening balance is in row '.$context['seen'][$key].'.'], 'employee_id' => $employeeId];
             }
             $context['seen'][$key] = $row->row_number;
-            if (LeaveLedgerEntry::query()->where('employee_id', $employeeId)->where('leave_type_id', $type->id)->where('accrual_key', "opening-{$year}")->exists()) {
+            if (LeaveLedgerEntry::query()->where('employee_id', $employeeId)->where('leave_type_id', $type->id)->where('period_year', $year)->where('type', 'opening')->exists()) {
                 return ['action' => 'skip', 'match' => ['reason' => "An opening balance for {$year} is already on file."], 'employee_id' => $employeeId];
             }
         }

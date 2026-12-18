@@ -65,7 +65,7 @@ class LeaveEncashmentResource extends Resource
                 TextColumn::make('employee.person.display_name')->label('Employee')->searchable(query: EmployeeFilters::search('employee'))->description(fn (LeaveEncashment $record) => $record->employee?->employee_code),
                 TextColumn::make('leaveType.name')->label('Type')->badge(),
                 TextColumn::make('period_year')->label('Year'),
-                TextColumn::make('days')->numeric(1),
+                TextColumn::make('days')->numeric(maxDecimalPlaces: 2),
                 TextColumn::make('reason')->placeholder('—')->wrap(),
                 self::filesColumn(),
                 TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {

@@ -57,9 +57,11 @@ final class LeaveBalances
 
     public function recompute(Employee $employee, LeaveType $type, int $period): LeaveBalance
     {
-        $sums = LeaveLedgerEntry::query()
+        // Without what the newest opening balance replaced (OpeningBalances): those entries add up to nothing.
+        $entries = LeaveLedgerEntry::query()
             ->where('employee_id', $employee->id)->where('leave_type_id', $type->id)->where('period_year', $period)
-            ->selectRaw('type, SUM(days) as total')->groupBy('type')->pluck('total', 'type');
+            ->toBase()->get(OpeningBalances::COLUMNS);
+        $sums = OpeningBalances::split($entries)['current']->groupBy('type')->map(fn ($rows) => round((float) $rows->sum(fn (object $e) => (float) $e->days), 2));
 
         $pending = (float) LeaveRequest::query()
             ->where('employee_id', $employee->id)->where('leave_type_id', $type->id)->where('status', 'pending')
@@ -94,7 +96,7 @@ final class LeaveBalances
         $used = -($get('usage') + $get('reversal'));
         $encashed = -$get('encashment');
         $lapsed = -($get('lapse') + $get('expiry'));
-        $closing = $opening + $accrued + $adjusted - $used - $encashed - $lapsed;
+        $closing = round($opening + $accrued + $adjusted - $used - $encashed - $lapsed, 2);
 
         return ['opening' => $opening, 'accrued' => $accrued, 'adjusted' => $adjusted, 'used' => $used, 'encashed' => $encashed, 'lapsed' => $lapsed, 'closing' => $closing];
     }

@@ -6,6 +6,7 @@ use App\Domain\Ai\Services\AiGateway;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Experience\Support\ApprovalItem;
 use App\Domain\Identity\Models\User;
+use App\Domain\Leave\Models\LeaveType;
 use App\Filament\Pages\Approvals;
 use App\Filament\Pages\WorkforceCommandCentre;
 use App\Filament\Resources\Employees\EmployeeResource;
@@ -121,7 +122,7 @@ final class ContextualIntelligence
 
         return array_values(array_filter(match ($home['experience'] ?? 'employee') {
             'employee' => [($b = collect($home['me']['balances'] ?? [])->sortByDesc('total')->first())
-                ? ['text' => 'You have '.rtrim(rtrim(number_format((float) $b['available'], 1), '0'), '.').' days of '.$b['name'].' left this year, of '.rtrim(rtrim(number_format((float) $b['total'], 1), '0'), '.').'.',
+                ? ['text' => 'You have '.LeaveType::figure($b['available']).' days of '.$b['name'].' left this year, of '.LeaveType::figure($b['total']).'.',
                     'source' => 'Your leave balances', 'tone' => 'info', 'action' => null] : null],
             'manager' => [($t = $first(array_values(array_filter($home['team_signals'] ?? [], fn ($s) => $s['key'] !== 'decisions'))))
                 ? ['text' => ucfirst($count($t)).'.', 'source' => 'Your team (current reports)', 'tone' => $t['severity'] === 'danger' ? 'warning' : 'info', 'action' => $t['url'] ? ['label' => 'Open', 'url' => $t['url']] : null] : null],

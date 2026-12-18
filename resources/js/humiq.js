@@ -604,6 +604,8 @@ components.posFormReview = (mode = 'edit', scope = 'changes') => ({
             if (w.closest('[x-cloak]') || w.parentElement?.closest('.fi-fo-field, .fi-in-entry')) return;
             // A record list inside a step (Edit employee: addresses, bank accounts …) saves its own entries; not this form's.
             if (w.closest('.pos-wizard-list')) return;
+            // A field the wizard's own review card already lists (a grid of balances) is not listed twice.
+            if (w.closest('[data-pos-review-skip]')) return;
             // Fields hidden in the browser (client-side visibility) are not part of what is saved.
             if (w.closest('fieldset.fi-sc-visibility-fieldset[disabled]')) return;
             if (this.ownStep && w.closest('.fi-sc-wizard-step') === this.ownStep) return;
@@ -618,9 +620,10 @@ components.posFormReview = (mode = 'edit', scope = 'changes') => ({
             }
             const label = this.labelOf(w);
             if (!label) return;
+            // A choice left empty that means something says so (data-pos-review-blank="Everyone"), not "Not filled in".
             // Keyed by the field itself, so fields that appear or go as the form changes do not shift the others.
             const id = w.querySelector('label[for]')?.getAttribute('for') ?? w.querySelector('[id]')?.id ?? i;
-            out.set(`${id}:${label}`, { label, value: String(this.fieldValue(w) ?? ''), secret: this.secret(w), group, section: this.sectionLabel(w, group) });
+            out.set(`${id}:${label}`, { label, value: String(this.fieldValue(w) || w.dataset.posReviewBlank || ''), secret: this.secret(w), group, section: this.sectionLabel(w, group) });
         });
         return out;
     },

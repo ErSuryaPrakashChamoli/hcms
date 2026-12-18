@@ -5,6 +5,7 @@ namespace App\Filament\Resources\LeaveBalances;
 use App\Domain\Leave\Models\LeaveBalance;
 use App\Domain\Leave\Models\LeaveType;
 use App\Domain\Leave\Services\LeaveAdjustments;
+use App\Domain\Leave\Services\LeaveBalanceHistory;
 use App\Domain\Leave\Services\LeaveYear;
 use App\Filament\Resources\LeaveBalances\Pages\ListLeaveBalances;
 use App\Filament\Support\EmployeeFilters;
@@ -77,6 +78,11 @@ class LeaveBalanceResource extends Resource
             ])
             ->defaultSort('id', 'desc')
             ->recordActions([
+                // Owner, 2026-12-18: every credit and debit behind the row, with the balance after each and the policy rule.
+                Action::make('history')->label('History')->icon('heroicon-m-queue-list')->color('gray')
+                    ->modalHeading(fn (LeaveBalance $record) => "{$record->leaveType?->name} · {$record->employee?->person?->display_name} · {$record->period_year}")
+                    ->modalContent(fn (LeaveBalance $record) => view('filament.leave.balance-history', app(LeaveBalanceHistory::class)->of($record)))
+                    ->modalSubmitAction(false)->modalCancelActionLabel('Close')->slideOver()->modalWidth('4xl'),
                 // HROne parity TX-2: leave.adjust on the balance (leave.manage also grants it).
                 Action::make('adjust')->label('Adjust')->icon('heroicon-m-adjustments-horizontal')
                     ->authorize(fn (LeaveBalance $record) => auth()->user()->can('adjust', $record))
@@ -116,7 +122,7 @@ class LeaveBalanceResource extends Resource
         return ['index' => ListLeaveBalances::route('/')];
     }
 
-    /** HCM programme: an hourly type's balance is in hours (up to two places: quarter hours). */
+    /** HCM programme: an hourly type's balance is in hours. Every balance shows up to two places (1.25 a month; quarter hours). */
     public static function unit(LeaveBalance $record): ?string
     {
         return $record->leaveType?->isHourly() ? ' h' : null;
@@ -124,12 +130,12 @@ class LeaveBalanceResource extends Resource
 
     public static function places(LeaveBalance $record): ?int
     {
-        return $record->leaveType?->isHourly() ? null : 1;
+        return null;
     }
 
     public static function maxPlaces(LeaveBalance $record): ?int
     {
-        return $record->leaveType?->isHourly() ? 2 : null;
+        return 2;
     }
 
     /** Unused directly; keeps the type import meaningful for IDEs. */

@@ -6,12 +6,17 @@ use App\Domain\Employment\Imports\EmployeeImports;
 use App\Domain\Employment\Imports\ImportCatalogue;
 use App\Domain\Employment\Imports\ImportTypes;
 use App\Domain\Leave\Imports\LeaveBalanceChangeImports;
+use App\Domain\Leave\Models\LeaveBalance;
 use App\Domain\Leave\Models\LeaveLedgerEntry;
 use App\Domain\Leave\Models\LeaveType;
+use App\Domain\Leave\Services\LeaveAccrual;
 use App\Domain\Leave\Services\LeaveAdjustments;
+use App\Domain\Leave\Services\LeaveBalanceHistory;
 use App\Domain\Leave\Services\LeaveBalances;
+use App\Domain\Leave\Services\OpeningBalances;
 use App\Domain\Organisation\Models\Company;
 use App\Filament\Pages\DataImport;
+use App\Filament\Resources\LeaveBalances\Pages\ListLeaveBalances;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use League\Csv\Reader;
@@ -99,7 +104,7 @@ it('adds and takes away the days of each column on the date given', function () 
 });
 
 it('refuses a change dated before an opening balance as on a later day, which already counts it', function () {
-    app(LeaveAdjustments::class)->openingOn($this->asha, $this->el, 5, now()->setDate(2026, 9, 15), 'Go-live');
+    app(OpeningBalances::class)->set($this->asha, [$this->el->id => 5], '2026-09-15', 'Go-live');
     app(LeaveAdjustments::class)->opening($this->asha, $this->cl, 3, 2026, 'Carried from the old system');
 
     $import = changeUpload("Employee code,Date,EL,CL\nEMP1,10-09-2026,1,1\nEMP1,15-09-2026,1,\n");
@@ -122,4 +127,44 @@ it('runs as the Leave balance process of Data import', function () {
         ->fillForm(['reason' => 'Corrections'])->call('submit')->assertSee('Import finished');
 
     expect(app(LeaveBalances::class)->balance($this->asha, $this->el, 2026)->available())->toBe(3.0);
+});
+
+it('refuses the same change again, from an earlier upload or further down the file', function () {
+    changeRun(changeUpload("Employee code,Date,Sick leave\nEMP1,10-09-2026,-2\n"));
+
+    $again = changeUpload("Employee code,Date,Sick leave,Note\nEMP1,10-09-2026,-2,\nEMP2,10-09-2026,-1,\nEMP2,10-09-2026,-1,\nEMP1,10-09-2026,-2,Second correction\n");
+    $rows = $again->rows()->orderBy('row_number')->get();
+    expect($rows[0]->errors)->toBe(['Sick leave: -2 on 10 Sep 2026 is already on file. Change the note to post it again.'])
+        ->and($rows[1]->action)->toBe('update')
+        ->and($rows[2]->errors)->toBe(['Sick leave: -1 on 10 Sep 2026 is also in row 2.'])
+        ->and($rows[3]->action)->toBe('update');
+});
+
+it('shows every credit and debit of a balance row with the balance after each and the policy rule', function () {
+    leavePolicy(['EL' => ['days' => 15, 'accrual_frequency' => 'monthly', 'credit_round_off' => 'half']]);
+    app(LeaveAccrual::class)->accrue($this->asha, '2026-02-10');
+    app(LeaveAdjustments::class)->adjust($this->asha, $this->el, -0.5, 'Correction');
+    $balance = LeaveBalance::query()->where('employee_id', $this->asha->id)->where('leave_type_id', $this->el->id)->firstOrFail();
+
+    $history = app(LeaveBalanceHistory::class)->of($balance);
+    expect($history['policy'])->toBe('Standard leave: 15 days a year, credited monthly (1.25 a month).')
+        ->and(array_map(fn (array $e) => [$e['movement'], $e['change'], $e['balance']], $history['entries']))->toBe([['Credit', 1.25, 1.25], ['Credit', 1.25, 2.5], ['Taken off', -0.5, 2.0]])
+        ->and($history['totals'])->toBe(['credited' => 2.5, 'taken off' => -0.5, 'balance' => 2.0]);
+
+    Livewire::test(ListLeaveBalances::class)->assertTableActionVisible('history', $balance)->mountTableAction('history', $balance)->assertSet('mountedActions.0.name', 'history');
+    $html = view('filament.leave.balance-history', $history)->render();
+    expect($html)->toContain('Standard leave: 15 days a year')->toContain('Taken off')->toContain('Correction')->toContain('+1.25');
+    expect(app(LeaveBalanceHistory::class)->of(LeaveBalance::query()->where('employee_id', $this->asha->id)->where('leave_type_id', $this->cl->id)->firstOrNew(['employee_id' => $this->asha->id, 'leave_type_id' => $this->cl->id, 'period_year' => 2026]))['policy'])
+        ->toBe('Standard leave: Casual leave is not credited.');
+});
+
+it('offers both leave sheets under Upload on Leave balances', function () {
+    Livewire::test(ListLeaveBalances::class)->assertSee('Opening leave balance upload')->assertSee('Leave balance upload');
+});
+
+it('reads a minus as Word or Excel may write it, and an accounting negative', function () {
+    app(LeaveAdjustments::class)->adjust($this->asha, $this->cl, 4, 'Start');
+    changeRun(changeUpload("Employee code,Date,Casual leave,Note\nEMP1,10-09-2026,−1,Typographic minus\nEMP1,10-09-2026,(0.5),Accounting negative\n"));
+
+    expect(app(LeaveBalances::class)->balance($this->asha, $this->cl, 2026)->available())->toBe(2.5);
 });

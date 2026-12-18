@@ -36,6 +36,8 @@ use App\Filament\Resources\Employees\Schemas\EmployeeForm;
 use App\Filament\Support\AuditReasonField;
 use App\Filament\Support\FormWizard;
 use App\Filament\Support\HireWizardSections;
+use App\Filament\Support\LeaveCreditAction;
+use App\Filament\Support\OpeningBalanceAction;
 use App\Filament\Support\Pages\PeopleCreateRecord;
 use App\Support\Masters\ActiveMasters;
 use Closure;
@@ -290,6 +292,12 @@ class CreateEmployee extends PeopleCreateRecord
                 ->description('Optional')
                 ->visible(fn () => self::allows('employee.update') && HireWizardSections::hasCustomFields())
                 ->schema(HireWizardSections::customFields()),
+            // Owner, 2026-12-18: the leave balance they start with, instead of what the policy gives for the month of joining.
+            Step::make('Leave balance')
+                ->description('Optional')
+                ->columns(3)
+                ->visible(fn () => LeaveCreditAction::allowed(auth()->user()))
+                ->schema(fn () => OpeningBalanceAction::hireFields()),
             // HROne parity WO-3 (§23.2.3 #18): WO-16's invitation for this one person, off by default.
             Step::make('Sign-in')
                 ->description('Optional')
@@ -554,6 +562,7 @@ class CreateEmployee extends PeopleCreateRecord
             'family' => $rows('family'),
             'bank' => ! empty($data['add_bank']) && is_array($data['bank'] ?? null) ? $data['bank'] : null,
             'experiences' => empty($data['is_fresher']) ? $rows('experiences') : [],
+            'opening_leave' => LeaveCreditAction::allowed(auth()->user()) ? OpeningBalanceAction::fromHire($data) : [],
             'custom_fields' => ! empty($data['fill_custom_fields']) ? (array) ($data['hire_custom_fields'] ?? []) : null,
             // The roles field shows only to people who may give roles; unseen, the WO-16 default applies (the Employee role, if allowed).
             'invite' => ! empty($data['invite_user']) ? ['roles' => is_array($data['invite_roles'] ?? null) ? array_map('intval', $data['invite_roles'])

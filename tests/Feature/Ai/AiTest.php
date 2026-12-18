@@ -47,7 +47,7 @@ it('gates assistants by permission and feature, logs every interaction, and take
     expect(fn () => $this->gateway->ask($this->employee->user, 'employee', ''))->toThrow(RuntimeException::class, 'up to 1000');
 
     $interaction = $this->gateway->ask($this->employee->user, 'employee', 'How many leaves do I have?');
-    expect($interaction->intent)->toBe('leave_balance')->and($interaction->answer)->toContain('Earned leave: 24.0 available')->and($interaction->provider)->toBe('deterministic')
+    expect($interaction->intent)->toBe('leave_balance')->and($interaction->answer)->toContain('Earned leave: 24 available')->and($interaction->provider)->toBe('deterministic')
         ->and(collect($interaction->sources)->pluck('label')->all())->toContain('Leave ledger')
         ->and(AiInteraction::query()->where('user_id', $this->employee->user_id)->count())->toBe(1);
     $this->gateway->feedback($interaction, 'up');
@@ -144,5 +144,5 @@ it('uses the language model only when enabled and falls back when it fails', fun
     Http::assertSent(fn ($request) => str_contains($request->body(), 'balances') && ! str_contains($request->body(), $this->employee->employee_code) && $request->hasHeader('x-api-key', 'test-key'));
 
     $fallback = $gateway->ask($this->employee->user, 'employee', 'How many leaves do I have?');
-    expect($fallback->provider)->toBe('deterministic')->and($fallback->answer)->toContain('Earned leave: 24.0 available');
+    expect($fallback->provider)->toBe('deterministic')->and($fallback->answer)->toContain('Earned leave: 24 available');
 });

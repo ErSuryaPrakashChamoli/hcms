@@ -183,7 +183,7 @@ class LeaveRequestResource extends Resource
         if ($balance === null) {
             return null;
         }
-        $available = rtrim(rtrim(number_format($balance->available(), 1), '0'), '.');
+        $available = LeaveType::figure($balance->available());
 
         if ($request->leaveType->isHourly()) {
             $available = LeaveType::hoursLabel($balance->available());

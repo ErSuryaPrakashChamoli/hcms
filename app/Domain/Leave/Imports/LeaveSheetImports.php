@@ -145,8 +145,11 @@ abstract class LeaveSheetImports extends RowImports
             if (! isset($r[$field])) {
                 continue;
             }
-            if (is_numeric($r[$field])) {
-                $given[$field] = [$type, (float) $r[$field]];
+            // A minus as Word or Excel may write it (−2, –2) or an accounting negative ((2)) reads as -2.
+            $value = str_replace(['−', '–', ' '], ['-', '-', ''], (string) $r[$field]);
+            $value = preg_match('/^\((.+)\)$/', $value, $m) === 1 ? '-'.$m[1] : $value;
+            if (is_numeric($value)) {
+                $given[$field] = [$type, (float) $value];
             } else {
                 $errors[] = "{$type->name} must be a number.";
             }

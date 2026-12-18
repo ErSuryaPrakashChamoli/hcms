@@ -29,7 +29,7 @@ class EncashmentsRelationManager extends RelationManager
             ->modifyQueryUsing(fn ($query) => $query->with(['employee.person', 'reviewer']))
             ->columns([
                 TextColumn::make('employee.person.display_name')->label('Employee')->searchable(query: EmployeeFilters::search('employee'))->description(fn (LeaveEncashment $record) => $record->employee?->employee_code),
-                TextColumn::make('days')->numeric(1),
+                TextColumn::make('days')->numeric(maxDecimalPlaces: 2),
                 TextColumn::make('pay_month')->label('Pay month')->state(fn (LeaveEncashment $record) => PayMonth::label($record->pay_month)),
                 TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => LeaveEncashment::STATUSES[$state] ?? $state)->color(fn (string $state) => match ($state) {
                     'approved', 'paid' => 'success', 'rejected' => 'danger', 'cancelled' => 'gray', default => 'warning',

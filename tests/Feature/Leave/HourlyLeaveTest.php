@@ -167,7 +167,7 @@ it('shows hours in approvals, My work, the request form and the balances', funct
     expect($bank->from_session)->toBe('hours')->and($bank->to_date->toDateString())->toBe('2026-10-13')->and((float) $bank->days)->toBe(2.0);
 
     $this->leaves->approve($request, 'Fine', $this->hr);
-    Livewire::test(ListLeaveBalances::class)->assertSee('14 h')->assertSee('24.0');
+    Livewire::test(ListLeaveBalances::class)->assertSee('14 h')->assertSee('24')->assertDontSee('24.0');
 });
 
 it('excuses approved hourly leave in attendance like short leave, and leaves days without it alone', function () {

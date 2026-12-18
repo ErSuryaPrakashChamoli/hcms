@@ -11,9 +11,7 @@ use App\Domain\Leave\Models\LeaveLedgerEntry;
 use App\Domain\Leave\Models\LeaveType;
 use App\Domain\Leave\Support\PayMonth;
 use App\Support\Storage\FileSafety;
-use Carbon\CarbonInterface;
 use Illuminate\Contracts\Filesystem\Filesystem;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -53,8 +51,8 @@ final class LeaveAdjustments
     }
 
     /**
-     * Opening balance for a period (go-live or migration), idempotent per employee/type/period:
-     * a second call returns null instead of doubling the balance.
+     * Opening balance at the start of a leave year, with the year's credits on top; idempotent per employee/type/period:
+     * a second call returns null instead of doubling the balance. A balance as on a date is OpeningBalances::set().
      */
     public function opening(Employee $employee, LeaveType $type, float $days, int $period, string $note): ?LeaveLedgerEntry
     {
@@ -62,51 +60,21 @@ final class LeaveAdjustments
             throw new RuntimeException('An opening balance cannot be negative; use an adjustment.');
         }
 
-        $entry = $this->balances->post($employee, $type, $period, 'opening', $days, null, $note, "opening-{$period}", $this->years->start($period)->toDateString());
+        $entry = DB::transaction(function () use ($employee, $type, $days, $period, $note) {
+            $this->balances->lockEmployee($employee);
+            // Also when the opening on file is one as on a date (OpeningBalances), which has a key of its own.
+            if (LeaveLedgerEntry::query()->where('employee_id', $employee->id)->where('leave_type_id', $type->id)->where('period_year', $period)->where('type', 'opening')->exists()) {
+                return null;
+            }
+
+            return $this->balances->post($employee, $type, $period, 'opening', $days, null, $note, "opening-{$period}", $this->years->start($period)->toDateString());
+        });
 
         if ($entry !== null) {
             $this->audit->record(AuditAction::LeaveBalanceAdjusted, 'leave', $entry, changes: [['field' => "{$type->code} opening ({$period})", 'before' => null, 'after' => sprintf('%.2f', $days)]], reason: $note, entityLabel: $employee->auditLabel().' · '.$type->code, metadata: ['employee_id' => $employee->id, 'entry_type' => 'opening']);
         }
 
         return $entry;
-    }
-
-    /**
-     * Opening balance as on a date (go-live part-way through a leave year): the balance at the start of $on is $days.
-     * Posted once per employee, leave type and leave year (the leave year $on falls in), like opening(); null when one is
-     * already on file. What the ledger already holds for that leave year before $on (credits back-filled by the daily
-     * accrual, a carry-forward, leave taken) is taken back by one adjustment on the same day, because the balance given
-     * already counts it; credits due before $on are not posted later either (LeaveAccrual::credit). Credits and leave from
-     * $on on are added or taken off as usual.
-     *
-     * @return array{opening: LeaveLedgerEntry, before: ?LeaveLedgerEntry}|null
-     */
-    public function openingOn(Employee $employee, LeaveType $type, float $days, CarbonInterface $on, string $note): ?array
-    {
-        if ($days < 0) {
-            throw new RuntimeException('An opening balance cannot be negative; use an adjustment.');
-        }
-        $period = $this->years->periodFor($on->toDateString());
-        $date = $on->toDateString();
-
-        return DB::transaction(function () use ($employee, $type, $days, $period, $date, $note) {
-            $opening = $this->balances->post($employee, $type, $period, 'opening', $days, null, $note, "opening-{$period}", $date);
-            if ($opening === null) {
-                return null;
-            }
-            // Read under the employee lock post() took, so nothing is posted in between.
-            $held = round((float) LeaveLedgerEntry::query()->where('employee_id', $employee->id)->where('leave_type_id', $type->id)
-                ->where('period_year', $period)->whereDate('entry_date', '<', $date)->sum('days'), 2);
-            $before = $held == 0.0 ? null : $this->balances->post($employee, $type, $period, 'adjustment', -$held, null,
-                'Before '.Carbon::parse($date)->format('j M Y').': counted in the opening balance', "opening-{$period}-before", $date);
-
-            $this->audit->record(AuditAction::LeaveBalanceAdjusted, 'leave', $opening, changes: array_values(array_filter([
-                ['field' => "{$type->code} opening ({$period}) as on {$date}", 'before' => null, 'after' => sprintf('%.2f', $days)],
-                $before ? ['field' => "{$type->code} balance before {$date}", 'before' => sprintf('%.2f', $held), 'after' => '0.00'] : null,
-            ])), reason: $note, entityLabel: $employee->auditLabel().' · '.$type->code, metadata: ['employee_id' => $employee->id, 'entry_type' => 'opening', 'as_on' => $date]);
-
-            return ['opening' => $opening, 'before' => $before];
-        });
     }
 
     public function creditCompOff(Employee $employee, float $days, string $note): LeaveLedgerEntry

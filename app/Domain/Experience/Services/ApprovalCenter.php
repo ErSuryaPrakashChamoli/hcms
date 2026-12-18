@@ -692,7 +692,7 @@ final class ApprovalCenter
     {
         $d = (float) $days;
 
-        return rtrim(rtrim(number_format($d, 1), '0'), '.').' '.(abs($d) === 1.0 ? 'day' : 'days');
+        return LeaveType::figure($d).' '.(abs($d) === 1.0 ? 'day' : 'days');
     }
 
     private function range(?CarbonInterface $from, ?CarbonInterface $to): ?string

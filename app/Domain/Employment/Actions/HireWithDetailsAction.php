@@ -11,6 +11,7 @@ use App\Domain\Employment\Services\ReturningEmployees;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Services\BulkInvitations;
 use App\Domain\Identity\Support\PermissionName;
+use App\Domain\Leave\Services\OpeningBalances;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\People\Actions\ChangeAddressAction;
 use App\Domain\People\Actions\ChangeExperienceAction;
@@ -32,6 +33,8 @@ use Throwable;
  * - PAN / Aadhaar reference: ChangeStatutoryIdentityAction (`employee.sensitive.update`);
  * - addresses, family members, previous employment: the People change actions (`employee.create` to add);
  * - bank account: ChangeBankAccountAction (`employee.sensitive.update`);
+ * - opening leave balance (`leave.adjust`): OpeningBalances::set as on the day they join (today for someone who joined in an
+ *   earlier month), so the leave policy credits from the next month (owner, 2026-12-18);
  * - other details (custom fields): CustomFields::store, as the edit form (the employee's `update` policy).
  * The hire and these parts are one transaction: a refusal by any of them leaves nothing behind. With nothing optional
  * given, this is exactly HireEmployeeAction (same records, same order).
@@ -57,6 +60,7 @@ final class HireWithDetailsAction
         private readonly CustomFields $customFields,
         private readonly ReturningEmployees $returning,
         private readonly BulkInvitations $invitations,
+        private readonly OpeningBalances $openingBalances,
         private readonly AuditRecorder $audit,
     ) {}
 
@@ -64,7 +68,7 @@ final class HireWithDetailsAction
      * @param  array<string, mixed>  $person  as HireEmployeeAction (attributes, or ['id' => existing person])
      * @param  array<string, mixed>  $employee  as HireEmployeeAction
      * @param  array<string, mixed>  $position  dimension ids, optionally position_id (a seat)
-     * @param  array{start_state?: ?string, confirmation_date?: ?string, functional_manager_id?: ?int, hrbp_id?: ?int, statutory?: array<string, ?string>, identity_documents?: list<array<string, mixed>>, returning_confirmation?: ?string, addresses?: list<array<string, mixed>>, family?: list<array<string, mixed>>, bank?: ?array<string, mixed>, experiences?: list<array<string, mixed>>, custom_fields?: ?array<string, mixed>, invite?: ?array{roles?: list<int>}}  $details
+     * @param  array{start_state?: ?string, confirmation_date?: ?string, functional_manager_id?: ?int, hrbp_id?: ?int, statutory?: array<string, ?string>, identity_documents?: list<array<string, mixed>>, returning_confirmation?: ?string, addresses?: list<array<string, mixed>>, family?: list<array<string, mixed>>, bank?: ?array<string, mixed>, experiences?: list<array<string, mixed>>, custom_fields?: ?array<string, mixed>, opening_leave?: array<int, float>, invite?: ?array{roles?: list<int>}}  $details
      * @return array{employee: Employee, created: list<string>, skipped: list<string>, invitation: ?string, invitation_refused: ?string}
      */
     public function handle(User $actor, array $person, array $employee, array $position, ?int $managerId = null, ?string $reason = null, array $details = []): array
@@ -127,6 +131,13 @@ final class HireWithDetailsAction
             $this->section(($details['family'] ?? []) !== [], 'Family member', $created, $skipped, fn () => collect($details['family'])->each(fn (array $row) => $this->family->add($record, $row, $actor, $reason)), count($details['family'] ?? []));
             $this->section(filled($details['bank'] ?? null), 'Bank account', $created, $skipped, fn () => $this->bank->add($record, (array) $details['bank'], $actor, $reason));
             $this->section(($details['experiences'] ?? []) !== [], 'Previous employment', $created, $skipped, fn () => collect($details['experiences'])->each(fn (array $row) => $this->experiences->add($record, $row, $actor, $reason)), count($details['experiences'] ?? []));
+            $this->section(($details['opening_leave'] ?? []) !== [], 'Opening leave balance', $created, $skipped, function () use ($record, $actor, $details, $joining) {
+                if (! $actor->can('leave.adjust')) {
+                    throw new ProfileChangeRefused('Setting an opening leave balance needs '.PermissionName::phrase('leave.adjust').'.');
+                }
+                $on = $joining !== null && $joining->gte(today()->startOfMonth()) ? $joining : today();
+                $this->openingBalances->set($record, $details['opening_leave'], $on, 'Opening balance at hire');
+            });
             $this->section(($details['custom_fields'] ?? null) !== null, 'Other details', $created, $skipped, function () use ($record, $actor, $details, $reason) {
                 if (Gate::forUser($actor)->denies('update', $record)) {
                     throw new ProfileChangeRefused(('Other details need '.PermissionName::phrase('employee.update').'.'));

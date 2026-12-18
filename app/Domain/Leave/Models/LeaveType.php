@@ -39,6 +39,12 @@ class LeaveType extends Model
         return $this->unit === 'hours';
     }
 
+    /** Days (or any balance) as screens show them: "12", "1.25"; never rounded to one place. */
+    public static function figure(float|string|null $days): string
+    {
+        return rtrim(rtrim(number_format((float) $days, 2, '.', ''), '0'), '.') ?: '0';
+    }
+
     /** A quantity of hours as screens show it: "2.5 h". */
     public static function hoursLabel(float|string|null $hours): string
     {

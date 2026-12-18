@@ -2223,7 +2223,7 @@ return [
                     ['key' => 'not_clubbed_with', 'label' => 'Cannot be taken next to these leave types', 'type' => 'multiselect', 'options_from' => 'leave_types'],
                     ['key' => 'carry_forward_mode', 'label' => 'Carry forward to next year', 'type' => 'select', 'options' => ['specific' => 'Up to the limit', 'all' => 'All of it', 'zero' => 'None']],
                     ['key' => 'credit_cap', 'label' => 'Do not credit beyond a balance of (days, 0 = no cap)', 'type' => 'number'],
-                    ['key' => 'credit_round_off', 'label' => 'Round credits to', 'type' => 'select', 'options' => ['none' => 'No rounding', 'half' => 'Nearest half day', 'whole' => 'Nearest whole day']],
+                    ['key' => 'credit_round_off', 'label' => 'Round the yearly credit to (monthly, quarterly and half-yearly credits are exact)', 'type' => 'select', 'options' => ['none' => 'No rounding', 'half' => 'Nearest half day', 'whole' => 'Nearest whole day']],
                     ['key' => 'max_encash_per_request', 'label' => 'Most days per encashment request (0 = no limit)', 'type' => 'number'],
                     ['key' => 'min_balance_after_encash', 'label' => 'Balance to keep after encashment (days)', 'type' => 'number'],
                     // HROne parity RQ-4: the encashment form asks for a supporting file (off = optional, as before).

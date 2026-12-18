@@ -38,7 +38,7 @@ class LeaveRelationManager extends RelationManager
             ->map(fn (string $code) => LeaveType::query()->where('code', $code)->first())
             ->filter()
             ->map(fn (LeaveType $type) => $type->isHourly() ? $type->code.' '.LeaveType::hoursLabel(app(LeaveBalances::class)->balance($employee, $type, $period)->available())
-                : sprintf('%s %.1f', $type->code, app(LeaveBalances::class)->balance($employee, $type, $period)->available()))
+                : $type->code.' '.LeaveType::figure(app(LeaveBalances::class)->balance($employee, $type, $period)->available()))
             ->implode(' · ');
 
         return $table

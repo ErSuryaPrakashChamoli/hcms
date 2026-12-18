@@ -117,7 +117,7 @@ class LeaveEncashmentBatchResource extends Resource
                 TextColumn::make('encash')->label('Leave encash')->state(fn (LeaveEncashmentBatch $record) => $record->encashLabel()),
                 TextColumn::make('pay_month')->label('Pay month')->state(fn (LeaveEncashmentBatch $record) => $record->payMonthLabel())->sortable(query: fn (Builder $q, string $direction) => $q->orderBy('pay_month', $direction)),
                 TextColumn::make('employee_count')->label('No of employees')->numeric(),
-                TextColumn::make('encashed_days')->label('Days encashed')->numeric(1)->toggleable(),
+                TextColumn::make('encashed_days')->label('Days encashed')->numeric(maxDecimalPlaces: 2)->toggleable(),
                 TextColumn::make('creator.name')->label('Leave encash by')->placeholder('—'),
                 TextColumn::make('processed_at')->label('Leave encashment date')->date()->placeholder('—')->sortable(),
                 TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => LeaveEncashmentBatch::STATUSES[$state] ?? $state)->color(fn (string $state) => self::statusColor($state)),

@@ -6,6 +6,7 @@ use App\Domain\Employment\Models\Employee;
 use App\Domain\Leave\Models\LeaveLedgerEntry;
 use App\Domain\Leave\Models\LeaveType;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * HROne parity MS-12 (My space → Leave balance: "Leave month name", "Balance added", "Balance subtracted"): an
@@ -33,7 +34,9 @@ final class LeaveMonthMovements
         $last = array_key_last($months);
 
         $entries = LeaveLedgerEntry::query()->where('employee_id', $employee->getKey())->where('period_year', $periodYear)
-            ->orderBy('entry_date')->orderBy('id')->get(['leave_type_id', 'entry_date', 'days']);
+            ->orderBy('entry_date')->orderBy('id')->toBase()->get(OpeningBalances::COLUMNS)
+            // Without what a newer opening balance replaced (it adds up to nothing), as the balance's own figures.
+            ->groupBy('leave_type_id')->flatMap(fn (Collection $rows) => OpeningBalances::split($rows)['current']);
         $names = LeaveType::query()->whereIn('id', $entries->pluck('leave_type_id')->unique()->all())->pluck('name', 'id');
 
         $types = [];

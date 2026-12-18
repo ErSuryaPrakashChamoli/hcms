@@ -90,7 +90,7 @@ it('sends only policy-cleared facts to the provider, marks the text AI-generated
     $local = app(AiGateway::class)->ask($this->employee->user, 'employee', 'How many leaves do I have?');
     Http::assertNothingSent();
     expect($local->ai_generated)->toBeFalse()->and($local->provider)->toBe('deterministic')->and($local->data_policy)->toMatchArray(['policy' => 'none', 'sent' => false])
-        ->and($local->answer)->toContain('Earned leave: 24.0 available');
+        ->and($local->answer)->toContain('Earned leave: 24 available');
 });
 
 it('rate-limits each user and keeps suggested actions as confirm-on-screen proposals', function () {

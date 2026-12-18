@@ -11,6 +11,7 @@ use App\Domain\Leave\Models\LeaveRequest;
 use App\Domain\Leave\Models\LeaveType;
 use App\Domain\Leave\Services\LeaveEntitlements;
 use App\Domain\Leave\Services\LeaveYear;
+use App\Domain\Leave\Services\OpeningBalances;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -66,14 +67,22 @@ final class TimeAndLeaveSummary
      */
     private function balancesOn(Employee $employee, int $period, Carbon $on): Collection
     {
-        return LeaveLedgerEntry::query()->where('employee_id', $employee->id)->where('period_year', $period)->whereDate('entry_date', '<=', $on->toDateString())
-            ->selectRaw('leave_type_id, type, SUM(days) as total')->groupBy('leave_type_id', 'type')->get()
-            ->groupBy('leave_type_id')
-            ->map(fn (Collection $sums) => [
-                'available' => (float) $sums->sum('total'),
-                'used' => -(float) $sums->whereIn('type', ['usage', 'reversal'])->sum('total'),
-                'pending' => 0.0,
-            ]);
+        $date = $on->toDateString();
+
+        return LeaveLedgerEntry::query()->where('employee_id', $employee->id)->where('period_year', $period)->orderBy('id')
+            ->toBase()->get(OpeningBalances::COLUMNS)->groupBy('leave_type_id')
+            ->map(function (Collection $entries) use ($date) {
+                $upTo = fn (Collection $rows) => $rows->filter(fn (object $e) => substr((string) $e->entry_date, 0, 10) <= $date);
+                // From the newest opening balance's date on, what it replaced is left out; before it, the ledger as it stood.
+                ['opening' => $opening, 'current' => $current] = OpeningBalances::split($entries);
+                $rows = $upTo($opening !== null && substr((string) $opening->entry_date, 0, 10) <= $date ? $current : $entries);
+
+                return $rows->isEmpty() ? null : [
+                    'available' => round((float) $rows->sum(fn (object $e) => (float) $e->days), 2),
+                    'used' => -round((float) $rows->whereIn('type', ['usage', 'reversal'])->sum(fn (object $e) => (float) $e->days), 2),
+                    'pending' => 0.0,
+                ];
+            })->filter();
     }
 
     /**

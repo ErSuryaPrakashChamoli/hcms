@@ -232,7 +232,7 @@ final class LeaveActions
             return sprintf('%s (%s) · %s available', $type->name, $type->code, LeaveType::hoursLabel($balance->available()));
         }
 
-        return sprintf('%s (%s) · %.1f available', $type->name, $type->code, $balance->available());
+        return sprintf('%s (%s) · %s available', $type->name, $type->code, LeaveType::figure($balance->available()));
     }
 
     private static function run(callable $callback, string $success): void

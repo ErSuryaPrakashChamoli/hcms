@@ -11,6 +11,7 @@ use App\Domain\Leave\Models\LeaveType;
 use App\Domain\Leave\Services\LeaveAccrual;
 use App\Domain\Leave\Services\LeaveAdjustments;
 use App\Domain\Leave\Services\LeaveBalances;
+use App\Domain\Leave\Services\OpeningBalances;
 use App\Domain\Organisation\Models\Company;
 use App\Filament\Pages\DataImport;
 use Illuminate\Http\UploadedFile;
@@ -95,13 +96,13 @@ it('posts the balances of a row on the date given, leaving blank leave types alo
         ->and(LeaveLedgerEntry::query()->where('employee_id', $this->asha->id)->where('type', 'opening')->pluck('entry_date')->map->toDateString()->unique()->all())->toBe(['2026-09-01'])
         ->and($import->rows()->where('row_number', 1)->value('result'))->toBe('Opening as on 1 Sep 2026: Earned leave 12, Casual leave 4.5');
 
-    // A second file keeps what is on file and adds only what is new.
-    $again = openingUpload("Employee code,Balance as on,EL,SL\nEMP1,01-09-2026,20,2\nEMP1,15/09/2026,20,\n");
-    expect($again->rows()->where('row_number', 1)->first()->match['reason'])->toBe('Already on file for 2026, kept: Earned leave.')
+    // A second file keeps what is on file exactly and replaces the rest.
+    $again = openingUpload("Employee code,Balance as on,EL,CL,SL\nEMP1,01-09-2026,12,6,2\nEMP1,15/09/2026,20,,\n");
+    expect($again->rows()->where('row_number', 1)->first()->match['reason'])->toBe('Replaces the balance as on 1 Sep 2026: Casual leave. Already on file as on 1 Sep 2026, kept: Earned leave.')
         ->and($again->rows()->where('row_number', 2)->first()->errors[0])->toContain('also in row 1');
 });
 
-it('replaces what the accrual already credited before the date, and credits from the date on', function () {
+it('replaces what the accrual credited up to the month of the date, and the policy credits from the next month', function () {
     leavePolicy(['EL' => ['days' => 12, 'accrual_frequency' => 'monthly']]);
     app(LeaveAccrual::class)->accrue($this->asha, '2026-09-25');
     app(LeaveAccrual::class)->accrue($this->ravi, '2026-09-25');
@@ -110,21 +111,22 @@ it('replaces what the accrual already credited before the date, and credits from
 
     openingRun(openingUpload("Employee code,Balance as on,Earned leave\nEMP1,01-09-2026,5\n"));
 
-    // Five on 1 September, and September's credit on top; the eight credits before are counted in the five.
-    expect($balances->balance($this->asha, $this->el, 2026)->available())->toBe(6.0)
-        ->and(LeaveLedgerEntry::query()->where('employee_id', $this->asha->id)->where('accrual_key', 'opening-2026-before')->value('days'))->toBe('-8.00');
+    // Five as on 1 September: all nine credits, September's too, are counted in the five and gone from the figures.
+    $balance = $balances->balance($this->asha, $this->el, 2026);
+    expect($balance->available())->toBe(5.0)->and((float) $balance->opening)->toBe(5.0)->and((float) $balance->accrued)->toBe(0.0)->and((float) $balance->adjusted)->toBe(0.0)
+        ->and(LeaveLedgerEntry::query()->where('employee_id', $this->asha->id)->where('accrual_key', 'opening-2026-on-1-before')->value('days'))->toBe('-9.00');
 
-    // The daily accrual adds nothing for the months before, and goes on from the date.
+    // The daily accrual adds nothing until October.
     app(LeaveAccrual::class)->accrue($this->asha, '2026-09-25');
-    expect($balances->balance($this->asha, $this->el, 2026)->available())->toBe(6.0);
+    expect($balances->balance($this->asha, $this->el, 2026)->available())->toBe(5.0);
     app(LeaveAccrual::class)->accrue($this->asha, '2026-10-02');
-    expect($balances->balance($this->asha, $this->el, 2026)->available())->toBe(7.0);
+    expect($balances->balance($this->asha, $this->el, 2026)->available())->toBe(6.0);
 
     // Uploaded before any accrual ran: the back-fill skips the months before the date.
     $fresh = app(HireEmployeeAction::class)->handle(['first_name' => 'Meena', 'last_name' => 'Iyer'], ['joining_date' => '2025-01-01', 'employee_code' => 'EMP3'], ['company_id' => $this->asha->currentPosition->company_id]);
-    app(LeaveAdjustments::class)->openingOn($fresh, $this->el, 5, now()->setDate(2026, 9, 1), 'Go-live');
+    app(OpeningBalances::class)->set($fresh, [$this->el->id => 5], '2026-09-01', 'Go-live');
     app(LeaveAccrual::class)->accrue($fresh, '2026-09-25');
-    expect($balances->balance($fresh, $this->el, 2026)->available())->toBe(6.0);
+    expect($balances->balance($fresh, $this->el, 2026)->available())->toBe(5.0);
 });
 
 it('keeps a start-of-year opening on top of the credits of the year, as before', function () {
@@ -149,4 +151,28 @@ it('runs as the Opening leave balance process of Data import', function () {
         ->fillForm(['reason' => 'Go-live balances'])->call('submit')->assertSee('Import finished');
 
     expect(app(LeaveBalances::class)->balance($this->asha, $this->el, 2026)->available())->toBe(10.0);
+});
+
+it('sets a wrong balance right when it is given again, whatever its date', function () {
+    // As on the live server: an opening at the start of the year, monthly credits, and minus adjustments posted twice.
+    leavePolicy(['SL' => ['days' => 15, 'accrual_frequency' => 'monthly']]);
+    $sl = LeaveType::query()->where('code', 'SL')->firstOrFail();
+    app(LeaveAdjustments::class)->opening($this->asha, $sl, 0.8, 2026, 'Old system');
+    app(LeaveAccrual::class)->accrue($this->asha, '2026-09-25');
+    app(LeaveAdjustments::class)->adjust($this->asha, $sl, -10, 'Correction', 2026, entryDate: '2026-09-10');
+    app(LeaveAdjustments::class)->adjust($this->asha, $sl, -10, 'Correction', 2026, entryDate: '2026-09-10');
+    $balances = app(LeaveBalances::class);
+    expect($balances->balance($this->asha, $sl, 2026)->available())->toBe(-7.95);
+
+    $import = openingUpload("Employee code,Balance as on,Sick leave\nEMP1,20-09-2026,9\n");
+    expect($import->create_count)->toBe(1)
+        ->and($import->rows()->first()->match['reason'])->toBe('Replaces the balance as on 1 Jan 2026: Sick leave.');
+    openingRun($import);
+    expect($balances->balance($this->asha, $sl, 2026)->available())->toBe(9.0);
+
+    // The accrual adds nothing for the months before. A balance given again replaces it, on an earlier date too.
+    app(LeaveAccrual::class)->accrue($this->asha, '2026-09-25');
+    expect($balances->balance($this->asha, $sl, 2026)->available())->toBe(9.0);
+    openingRun(openingUpload("Employee code,Balance as on,Sick leave\nEMP1,01-09-2026,7\n"));
+    expect($balances->balance($this->asha, $sl, 2026)->available())->toBe(7.0);
 });

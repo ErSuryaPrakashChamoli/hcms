@@ -87,7 +87,7 @@ class LeaveRequest extends Model
             return implode(' · ', array_filter([LeaveType::hoursLabel($this->days), $this->timesLabel()]));
         }
 
-        return rtrim(rtrim(number_format((float) $this->days, 1), '0'), '.').' day(s)';
+        return LeaveType::figure($this->days).' day(s)';
     }
 
     public function employee(): BelongsTo

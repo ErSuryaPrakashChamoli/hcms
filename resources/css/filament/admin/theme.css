@@ -6336,3 +6336,23 @@ a.pos-folder-file-name:hover { text-decoration: underline; }
 .pos-palette[data-palette='iris'] .pos-palette-swatch { background: linear-gradient(135deg, var(--pos-swatch-iris-a) 50%, var(--pos-swatch-iris-b) 50%); }
 .pos-palette[data-palette='navy_teal'] .pos-palette-swatch { background: linear-gradient(135deg, var(--pos-swatch-navy-a) 50%, var(--pos-swatch-navy-b) 50%); }
 .pos-palette.fi-active .pos-palette-swatch { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25), 0 0 0 2px var(--pos-surface), 0 0 0 3px var(--pos-primary); }
+
+/* ------------------------------------------------------------------ AC. Opening balances grid (2026-12-18)
+ * "Set opening balances" on Leave balances: employees down, leave types across, typed straight into. The employee column
+ * and the two header rows stay in view.
+ */
+.pos-obg { display: grid; gap: var(--pos-space-3); font-size: var(--pos-fs-body); color: var(--pos-text); }
+.pos-obg input { width: 100%; min-width: 76px; padding: 7px 10px; border: 0; border-radius: var(--pos-radius-md); font: inherit; text-align: end; font-variant-numeric: tabular-nums;
+    color: var(--pos-text); background: var(--pos-surface); box-shadow: inset 0 0 0 1px var(--pos-border); outline: none; }
+.pos-obg input:focus { box-shadow: var(--pos-focus-ring); }
+.pos-obg .pos-obg-find { max-width: 320px; text-align: start; }
+.pos-obg-scroll { max-height: min(56vh, 560px); overflow: auto; border-radius: var(--pos-radius-lg); box-shadow: inset 0 0 0 1px var(--pos-border); }
+.pos-obg-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.pos-obg-table th, .pos-obg-table td { padding: 8px 10px; border-bottom: 1px solid var(--pos-border); text-align: start; background: var(--pos-surface); }
+.pos-obg-table thead { position: sticky; top: 0; z-index: 2; }
+.pos-obg-table thead tr:first-child th { font-size: var(--pos-fs-caption); font-weight: var(--pos-fw-semibold); color: var(--pos-text-muted); background: var(--pos-surface-muted); vertical-align: bottom; }
+.pos-obg-table tr > :first-child { position: sticky; inset-inline-start: 0; z-index: 1; min-width: 190px; font-weight: var(--pos-fw-medium); }
+.pos-obg-table tr > :first-child small { display: block; font-size: var(--pos-fs-caption); font-weight: var(--pos-fw-regular); color: var(--pos-text-muted); }
+.pos-obg-table .pos-obg-all > * { background: var(--pos-surface-muted); }
+.pos-obg-table tbody tr:last-child > * { border-bottom: 0; }
+@media (max-width: 640px) { .pos-obg-table tr > :first-child { min-width: 128px; } }
