@@ -15,6 +15,8 @@ use App\Domain\Employment\Requirements\PositionRequirements;
 use App\Domain\Employment\Requirements\RequirementsResult;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Lifecycle\Enums\LifecycleState;
+use App\Domain\Lifecycle\Services\LifecycleEngine;
 use App\Domain\Organisation\Models\BusinessUnit;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\CostCentre;
@@ -91,7 +93,13 @@ final class EmployeeImports
         // celebrates when it differs from the date of birth, and the wedding anniversary (day and month; appended, as above).
         'person.blood_group' => ['Blood group', false], 'person.birthday' => ['Birthday celebrated on', false],
         'person.wedding_anniversary' => ['Wedding anniversary', false],
+        // Owner, 2026-12-18 (uploaded staff all showed Probation): the status they are in, and the day they were confirmed.
+        'employee.status' => ['Employee status', false], 'employee.confirmation_date' => ['Confirmation date', false],
     ];
+
+    /** Employee status as written in a file => the state an upload puts someone in (Probation is where a hire starts). */
+    private const STATUSES = ['probation' => 'probation', 'on probation' => 'probation', 'confirmed' => 'confirmed',
+        'active' => 'active', 'active (no probation)' => 'active', 'no probation' => 'active'];
 
     /** What a file can be for: mode => [label, description]. */
     public const MODES = [
@@ -307,6 +315,8 @@ final class EmployeeImports
             'person.blood_group' => ['One of: '.implode(', ', (array) config('humiq.people.blood_groups', [])).'.', 'B+'],
             'person.birthday' => ['Day and month only (14-05 or 14 May), when the birthday the person celebrates differs from the date of birth on official papers. Blank: the date of birth.', ''],
             'person.wedding_anniversary' => ['Day and month only (14-05 or 14 May).', ''],
+            'employee.status' => ['Probation, Confirmed or Active (no probation). Blank: a new hire starts on probation. Updating: confirms someone on probation.', 'Confirmed'],
+            'employee.confirmation_date' => ['YYYY-MM-DD. The day they were confirmed; a date alone means Confirmed.', '2023-07-01'],
             'manager_code' => [ReferenceGuide::person('reporting manager', 'A manager added in the same file is named by their employee code.'), 'EMP0002'],
         ];
         foreach ($where as $field => [$record, $place, $example]) {
@@ -356,7 +366,12 @@ final class EmployeeImports
                     'person' => in_array($key, ['birthday', 'wedding_anniversary'], true)
                         ? (($month = $employee->person?->getAttribute($key.'_month')) && ($day = $employee->person?->getAttribute($key.'_day')) ? sprintf('%02d-%02d', $day, $month) : null)
                         : $value($employee->person, $key),
-                    'employee' => $value($employee, $key),
+                    'employee' => match ($key) {
+                        'status' => self::exportedStatus($employee),
+                        // Not beside Active or Probation: the upload reads a confirmation date as Confirmed.
+                        'confirmation_date' => in_array($employee->lifecycle_state, [LifecycleState::Active, LifecycleState::Probation], true) ? null : $value($employee, $key),
+                        default => $value($employee, $key),
+                    },
                     'position' => $labels[$key][$employee->currentPosition?->getAttribute(self::ORGANISATION[$key][0])] ?? null,
                     default => $employee->currentManager?->manager?->employee_code,
                 };
@@ -367,6 +382,17 @@ final class EmployeeImports
         $this->audit->record(AuditAction::Export, 'employment', null, [], null, actor: $user, metadata: ['export' => 'employees_import_format', 'rows' => $count]);
 
         return $csv->toString();
+    }
+
+    /** The status column as the upload reads it back; blank for a status an upload does not set (on leave, notice, left …). */
+    private static function exportedStatus(Employee $employee): ?string
+    {
+        return match ($employee->lifecycle_state) {
+            LifecycleState::Probation => 'Probation',
+            LifecycleState::Confirmed => $employee->confirmation_date === null ? null : 'Confirmed',
+            LifecycleState::Active => 'Active',
+            default => null,
+        };
     }
 
     /**
@@ -860,7 +886,7 @@ final class EmployeeImports
             }
         }
 
-        foreach (['person' => ['date_of_birth'], 'employee' => ['joining_date', 'probation_end_date']] as $group => $dates) {
+        foreach (['person' => ['date_of_birth'], 'employee' => ['joining_date', 'probation_end_date', 'confirmation_date']] as $group => $dates) {
             foreach ($dates as $key) {
                 if (isset($record[$group][$key])) {
                     try {
@@ -896,7 +922,54 @@ final class EmployeeImports
             $errors[] = 'Employee code may only contain letters, digits, dashes and underscores.';
         }
 
-        return [...$errors, ...$this->additionErrors($record)];
+        return [...$errors, ...$this->statusErrors($record['employee']), ...$this->additionErrors($record)];
+    }
+
+    /**
+     * The status a row asks for: probation, confirmed or active (no probation); a confirmation date alone means confirmed.
+     * Null when the row says nothing (a new hire starts on probation; an update leaves the status as it is).
+     */
+    private static function statusOf(array $employee): ?string
+    {
+        $given = mb_strtolower(trim((string) ($employee['status'] ?? '')));
+        if ($given === '') {
+            return filled($employee['confirmation_date'] ?? null) ? 'confirmed' : null;
+        }
+
+        return self::STATUSES[$given] ?? $given;
+    }
+
+    /** @return list<string> */
+    private function statusErrors(array $employee): array
+    {
+        $status = self::statusOf($employee);
+        if ($status === null) {
+            return [];
+        }
+        if (! in_array($status, self::STATUSES, true)) {
+            return ['Employee status must be Probation, Confirmed or Active (no probation).'];
+        }
+        $confirmed = $employee['confirmation_date'] ?? null;
+        if ($status !== 'confirmed') {
+            return filled($confirmed) ? ['A confirmation date is only for a confirmed employee.'] : [];
+        }
+        if (blank($confirmed)) {
+            return ['Confirmation date is required for a confirmed employee.'];
+        }
+        try {
+            $on = Carbon::parse($confirmed)->startOfDay();
+        } catch (\Throwable) {
+            return []; // reported as not a valid date
+        }
+        if ($on->isFuture()) {
+            return ['Confirmation date cannot be in the future.'];
+        }
+        $joined = $employee['joining_date'] ?? null;
+        if (filled($joined) && rescue(fn () => $on->lt(Carbon::parse($joined)->startOfDay()), false, false)) {
+            return ['Confirmation date cannot be before the joining date.'];
+        }
+
+        return [];
     }
 
     /**
@@ -1024,7 +1097,9 @@ final class EmployeeImports
     {
         $position = app(OrganisationCodes::class)->resolvePosition($record['position']);
         $managerId = $record['manager_code'] ? Employee::query()->where('employee_code', $record['manager_code'])->value('id') : null;
-        $employee = $this->hire->handle($record['person'], array_intersect_key($record['employee'], array_flip(['joining_date', 'probation_end_date', 'employee_code', 'work_email', 'work_phone', 'work_phone_country_code', 'device_user_id'])), $position, $managerId, "Import #{$import->getKey()}");
+        $status = self::statusOf($record['employee']);
+        $employee = $this->hire->handle($record['person'], array_intersect_key($record['employee'], array_flip(['joining_date', 'probation_end_date', 'employee_code', 'work_email', 'work_phone', 'work_phone_country_code', 'device_user_id'])), $position, $managerId, "Import #{$import->getKey()}",
+            in_array($status, ['confirmed', 'active'], true) ? LifecycleState::from($status) : null, $status === 'confirmed' ? $record['employee']['confirmation_date'] : null);
         $employee->withAuditReason("Import #{$import->getKey()}")->update(['source' => 'import', 'external_reference' => $record['employee']['external_reference'] ?? $employee->external_reference]);
 
         return $employee;
@@ -1038,8 +1113,39 @@ final class EmployeeImports
         if ($employeeFields !== []) {
             $employee->withAuditReason("Import #{$import->getKey()}")->update($employeeFields);
         }
+        $this->updateStatus($employee, $record['employee'], "Import #{$import->getKey()}");
 
         return $employee->refresh();
+    }
+
+    /**
+     * Owner, 2026-12-18: an update confirms someone still on probation (on the confirmation date, which also ends the
+     * probation), or takes them off probation (Active). Anyone already past probation keeps their status; an upload never
+     * puts someone back on probation.
+     */
+    private function updateStatus(Employee $employee, array $given, string $reason): void
+    {
+        $status = self::statusOf($given);
+        if (! in_array($status, ['confirmed', 'active'], true) || ! in_array($employee->lifecycle_state, [LifecycleState::Joined, LifecycleState::Probation], true)) {
+            return;
+        }
+        $engine = app(LifecycleEngine::class);
+        if ($status === 'active') {
+            $engine->transition($employee, LifecycleState::Active, $employee->joining_date, $reason, ['start_state' => 'active']);
+
+            return;
+        }
+        $on = Carbon::parse($given['confirmation_date'])->startOfDay();
+        if ($employee->joining_date !== null && $on->lt($employee->joining_date->copy()->startOfDay())) {
+            throw new RuntimeException('Confirmation date cannot be before the joining date ('.$employee->joining_date->format('d M Y').').');
+        }
+        if ($employee->lifecycle_state === LifecycleState::Joined) {
+            $engine->transition($employee, LifecycleState::Probation, $employee->joining_date, $reason);
+        }
+        if ($employee->probation_end_date === null || $employee->probation_end_date->gt($on)) {
+            $employee->withAuditReason($reason)->update(['probation_end_date' => $on]);
+        }
+        $engine->transition($employee, LifecycleState::Confirmed, $on, $reason, ['start_state' => 'confirmed']);
     }
 
     private function assertEnabled(): void

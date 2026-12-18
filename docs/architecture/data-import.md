@@ -603,6 +603,14 @@ is one `LeaveAdjustments::adjust` entry dated that day; a row that changes nothi
 two changes. A date before an opening "as on" a later day of the same leave year is refused for that leave type (the
 opening already counts it). Tests: `tests/Feature/Leave/LeaveBalanceSheetUploadTest.php`.
 
+**Employee status (owner, 2026-12-18).** The employee upload takes Employee status (Probation, Confirmed, Active (no
+probation)) and Confirmation date; a date alone means Confirmed. A new hire starts in that state through
+`HireEmployeeAction` (as the New hire wizard does); an update confirms someone still on probation on the date (probation
+ends then) or moves them to Active, and never puts anyone back on probation. Employment type (Full time, Permanent …) is a
+separate column and never sets the status. New hire and Employee processes show both columns.
+Employees → Export writes both back as the upload reads them: blank for a status an upload does not set (on leave, notice,
+left), and no date beside Active or Probation, so an exported file comes back without changing anyone.
+
 The one-row-per-leave-type upload (`leave_balances`, `LeaveBalanceImports`, now labelled "Leave balance upload (a row per
 leave type)") stays for the Restricted holiday balance process and uploads begun before.
 
