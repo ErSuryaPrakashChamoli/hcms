@@ -24,6 +24,7 @@ use App\Domain\Organisation\Models\Company;
 use App\Filament\Resources\Employees\EmployeeResource;
 use App\Filament\Resources\IntegrationSystems\IntegrationSystemResource;
 use App\Filament\Support\ServiceDeskActions;
+use App\Filament\Support\UpcomingJoinerActions;
 use App\Support\Http\SafeHttp;
 use App\Support\Tenancy\TenantContext;
 use BackedEnum;
@@ -127,7 +128,7 @@ class RecruitmentConnection extends Page implements HasTable
     /** @return Collection<int, RecruitmentHandOver> */
     public function handOvers(): Collection
     {
-        return RecruitmentHandOver::query()->where('integration_system_id', $this->system)->with('employee:id,employee_code')
+        return RecruitmentHandOver::query()->where('integration_system_id', $this->system)->with('employee')
             ->latest('updated_at')->limit(20)->get();
     }
 
@@ -358,6 +359,21 @@ class RecruitmentConnection extends Page implements HasTable
         }
 
         return implode(' ', $notes);
+    }
+
+    /** Everything handed over about one joiner (the same as on the upcoming joiners register). */
+    public function handOverDetailsAction(): Action
+    {
+        return Action::make('handOverDetails')->label('Details')->icon('heroicon-m-identification')->size('sm')->link()
+            ->visible(fn (array $arguments) => $this->seesDetails($this->handOver($arguments)))
+            ->modalHeading(fn (array $arguments) => 'Details from recruitment: '.$this->handOver($arguments)?->employee?->person?->display_name)
+            ->modalWidth('5xl')->modalSubmitAction(false)->modalCancelActionLabel('Close')
+            ->modalContent(fn (array $arguments) => UpcomingJoinerActions::recruitmentDetails($this->handOver($arguments)));
+    }
+
+    public function seesDetails(?RecruitmentHandOver $handOver): bool
+    {
+        return $handOver?->employee !== null && UpcomingJoinerActions::seesRecruitmentDetails($handOver->employee);
     }
 
     public function retryDocumentsAction(): Action

@@ -93,6 +93,34 @@ abstract class ChangePersonRecordAction
         });
     }
 
+    /**
+     * RMS integration: a person's whole list of these records as a recruitment system handed it over, written by HumIQ itself with
+     * nobody to authorise (RecruitmentProfiles decides whether the list is still the sender's). The same rules apply; the
+     * records given are updated in place, in order, then missing ones are added and surplus ones removed, each audited. No
+     * timeline entry or event per record: the hand-over records one for everything it files.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @param  list<Model>  $current  the person's records now, in the order the rows replace them
+     */
+    public function fileAsSystem(Employee $employee, array $rows, array $current, string $reason): void
+    {
+        array_map(fn (Model $record) => $this->assertBelongs($employee, $record), $current);
+        $rules = $this->rules();
+        $clean = array_map(fn (array $row) => $this->validated($row, $rules), $rows);
+
+        DB::transaction(function () use ($employee, $clean, $current, $reason) {
+            $employee = $this->lockEmployee($employee);
+            $class = $this->model();
+            foreach ($clean as $i => $row) {
+                $record = $current[$i] ?? new $class(['person_id' => $employee->person_id]);
+                $record->fill($row)->withAuditReason($reason)->save();
+            }
+            foreach (array_slice($current, count($clean)) as $surplus) {
+                $surplus->withAuditReason($reason)->delete();
+            }
+        });
+    }
+
     private function assertBelongs(Employee $employee, Model $record): void
     {
         if (! $record instanceof ($this->model()) || (int) $record->getAttribute('person_id') !== (int) $employee->person_id) {

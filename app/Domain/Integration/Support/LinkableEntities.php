@@ -2,18 +2,24 @@
 
 namespace App\Domain\Integration\Support;
 
+use App\Domain\Attendance\Models\Shift;
 use App\Domain\Compensation\Models\SalaryStructure;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Integration\Exceptions\IntegrationRejected;
 use App\Domain\Organisation\Models\BusinessUnit;
 use App\Domain\Organisation\Models\Company;
+use App\Domain\Organisation\Models\CostCentre;
 use App\Domain\Organisation\Models\Department;
 use App\Domain\Organisation\Models\Designation;
+use App\Domain\Organisation\Models\Division;
+use App\Domain\Organisation\Models\EmployeeCategory;
 use App\Domain\Organisation\Models\EmploymentType;
 use App\Domain\Organisation\Models\Grade;
 use App\Domain\Organisation\Models\Level;
 use App\Domain\Organisation\Models\Location;
+use App\Domain\Organisation\Models\Team;
+use App\Domain\Organisation\Models\WorkMode;
 use App\Domain\People\Models\Person;
 use App\Domain\Workforce\Models\Position;
 use Illuminate\Database\Eloquent\Model;
@@ -40,6 +46,13 @@ final class LinkableEntities
         // RMS integration: recruitment values may also map to levels and salary structures.
         'level' => [Level::class, 'code'],
         'salary_structure' => [SalaryStructure::class, 'code'],
+        // Hand-over contract 1.3: the rest of the planned position, and the shift.
+        'division' => [Division::class, 'code'],
+        'team' => [Team::class, 'code'],
+        'employee_category' => [EmployeeCategory::class, 'code'],
+        'work_mode' => [WorkMode::class, 'code'],
+        'cost_centre' => [CostCentre::class, 'code'],
+        'shift' => [Shift::class, 'code'],
     ];
 
     public function classFor(string $alias): string

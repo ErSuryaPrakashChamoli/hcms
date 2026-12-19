@@ -26,22 +26,28 @@ final class ChangeStatutoryIdentityAction
 
     public function __construct(private readonly ProfileChangeGuard $guard) {}
 
-    /** @param  array<string, mixed>  $data  any of FIELDS */
-    public function handle(Employee $employee, array $data, User $actor, ?string $reason = null, ?ChangeOrigin $origin = null): EmployeeStatutoryDetail
+    /** @return array<string, list<string>> */
+    public static function rules(): array
     {
-        $this->guard->authorize($actor, $employee, 'employee.sensitive.update');
-        $data = array_intersect_key($data, array_flip(self::FIELDS));
-        $clean = $this->validated($data, [
+        return [
             'pan' => ['nullable', 'string', 'size:10', 'regex:/^[A-Z]{5}[0-9]{4}[A-Z]$/'],
             'aadhaar_reference' => ['nullable', 'string', 'max:16'],
             'uan' => ['nullable', 'string', 'max:12'],
             'pf_number' => ['nullable', 'string', 'max:32'],
             'esic_number' => ['nullable', 'string', 'max:32'],
-        ]);
+        ];
+    }
+
+    /** @param  array<string, mixed>  $data  any of FIELDS */
+    public function handle(Employee $employee, array $data, User $actor, ?string $reason = null, ?ChangeOrigin $origin = null): EmployeeStatutoryDetail
+    {
+        $this->guard->authorize($actor, $employee, 'employee.sensitive.update');
+        $data = array_intersect_key($data, array_flip(self::FIELDS));
+        $clean = $this->validated($data, self::rules());
 
         return DB::transaction(function () use ($employee, $clean, $reason, $origin) {
             $employee = $this->lockEmployee($employee);
-            $detail = EmployeeStatutoryDetail::query()->withoutGlobalScope(AccessScope::class)->where('employee_id', $employee->id)->lockForUpdate()->first() ?? new EmployeeStatutoryDetail(['employee_id' => $employee->id, 'pf_applicable' => true, 'pt_applicable' => true]);
+            $detail = $this->detail($employee);
             $operation = $detail->exists ? 'updated' : 'added';
             // HROne setup parity CA-4: PAN, Aadhaar and UAN may need the matching document on file.
             foreach (['pan' => 'statutory.pan', 'aadhaar_reference' => 'statutory.aadhaar', 'uan' => 'statutory.uan'] as $column => $field) {
@@ -54,5 +60,30 @@ final class ChangeStatutoryIdentityAction
 
             return $detail;
         });
+    }
+
+    /**
+     * RMS integration: the numbers a recruitment system handed over for an upcoming joiner, written by HumIQ itself with nobody to
+     * authorise (RecruitmentProfiles). The same rules and audit; the matching document is not asked for first (those of a
+     * hand-over arrive after it) and the hand-over records one timeline entry for everything it files.
+     *
+     * @param  array<string, mixed>  $data  any of FIELDS
+     */
+    public function fileAsSystem(Employee $employee, array $data, string $reason): EmployeeStatutoryDetail
+    {
+        $clean = $this->validated(array_intersect_key($data, array_flip(self::FIELDS)), self::rules());
+
+        return DB::transaction(function () use ($employee, $clean, $reason) {
+            $detail = $this->detail($this->lockEmployee($employee));
+            $detail->fill($clean)->withAuditReason($reason)->save();
+
+            return $detail;
+        });
+    }
+
+    private function detail(Employee $employee): EmployeeStatutoryDetail
+    {
+        return EmployeeStatutoryDetail::query()->withoutGlobalScope(AccessScope::class)->where('employee_id', $employee->id)->lockForUpdate()->first()
+            ?? new EmployeeStatutoryDetail(['employee_id' => $employee->id, 'pf_applicable' => true, 'pt_applicable' => true]);
     }
 }

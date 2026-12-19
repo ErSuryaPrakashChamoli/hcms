@@ -38,11 +38,16 @@ use RuntimeException;
  *   is created at once, or on acceptance when the connection says so. The offer is recorded as released, not accepted.
  * - offer.accepted: the acceptance is recorded once (creates the joiner when the connection waits for acceptance).
  * - offer.revised: position, manager and joining date follow on the upcoming joiner (never a second employee).
+ * - candidate.handed_over: the formal hand-over; creates the joiner whatever the connection waits for, or brings them up to
+ *   date, and tells HR with everything received (RecruitmentHandOverNotices).
  * - offer.withdrawn / offer.declined: the upcoming joiner is marked as not joining with the matching reason; someone who has
  *   joined is never touched (refused, already_joined).
  * - joining.date_changed: through UpcomingJoiners::changeJoiningDate (onboarding moves with it).
  * - candidate.updated: the person's name, date of birth, gender, personal e-mail and phone, before joining only; a field the
  *   recruitment system leaves out or sends empty never clears a HumIQ value.
+ * - `onboarding` (contract 1.3: the candidate's personal, address, family, education, earlier employment and statutory
+ *   details) is filed on the upcoming joiner's profile with any of these but joining.date_changed (RecruitmentProfiles).
+ * - The shift is a note for HR until the joining day, when it becomes their work schedule (RecruitmentSchedules).
  *
  * Order: an event waits while an earlier event of the same application is unfinished, and each field keeps the time of the
  * RMS event that last set it, so an older event never overwrites a newer value. Values HumIQ cannot place (an unmapped
@@ -68,7 +73,8 @@ final class RecruitmentHandOvers
     ];
 
     /** Pre-joining position columns a revision may correct on the planned hire row. */
-    private const POSITION_COLUMNS = ['company_id', 'location_id', 'department_id', 'designation_id', 'grade_id', 'level_id', 'employment_type_id'];
+    private const POSITION_COLUMNS = ['company_id', 'location_id', 'department_id', 'designation_id', 'grade_id', 'level_id', 'employment_type_id',
+        'business_unit_id', 'division_id', 'team_id', 'employee_category_id', 'work_mode_id', 'cost_centre_id'];
 
     /** What HR drafts the joiner's salary from: a change after the joiner exists is put on their timeline (never the amounts). */
     private const PAY_FIELDS = ['offered_ctc', 'offered_variable_pay', 'offered_joining_bonus', 'offer_currency', 'salary_template'];
@@ -83,6 +89,8 @@ final class RecruitmentHandOvers
         private readonly Timeline $timeline,
         private readonly AuditRecorder $audit,
         private readonly RecruitmentDocuments $documents,
+        private readonly RecruitmentProfiles $profiles,
+        private readonly RecruitmentHandOverNotices $notices,
     ) {}
 
     /**
@@ -295,33 +303,17 @@ final class RecruitmentHandOvers
         }
         $employee = $this->employee($handOver);
         $state = $employee->lifecycle_state;
-        if ($handOver->returning || $state === LifecycleState::NotJoined) {
-            // An earlier employee's record (and a closed joiner's) keeps the details HumIQ holds.
+        if ($state === LifecycleState::NotJoined || ($handOver->returning && ! in_array($state, [LifecycleState::Exited, LifecycleState::Alumni], true))) {
+            // A closed joiner's record (and a rejoined employee's) keeps the details HumIQ holds.
             return $this->result($handOver, ['employee_id' => (int) $employee->id, 'changed' => []]);
         }
-        $this->assertBeforeJoining($employee);
+        $handOver->returning || $this->assertBeforeJoining($employee);
 
-        $person = Person::query()->findOrFail($employee->person_id);
-        $versions = (array) ($handOver->field_versions ?? []);
-        $update = [];
-        foreach ($offer->candidate as $field => $value) {
-            $key = 'candidate.'.$field;
-            if (isset($versions[$key]) && Carbon::parse($versions[$key])->gt($at)) {
-                continue;
-            }
-            $versions[$key] = self::stamp($at);
-            $current = $person->getAttribute($field);
-            $current = $current instanceof \DateTimeInterface ? $current->format('Y-m-d') : ($current instanceof \BackedEnum ? $current->value : $current);
-            if ((string) $current !== (string) $value) {
-                $update[$field] = $value;
-            }
-        }
-        if ($update !== []) {
-            $person->withAuditReason("Candidate details updated in {$system->name}")->update($update);
-        }
-        $handOver->forceFill(['field_versions' => $versions, 'last_inbound_event_id' => $event->id])->save();
+        $handOver->last_inbound_event_id = $event->id;
+        // An earlier employee's record is never changed: the details are kept beside it for HR to compare.
+        $received = $this->profiles->receive($handOver, $employee, $system, $offer, $at, candidateWins: true);
 
-        return $this->result($handOver, ['employee_id' => (int) $employee->id, 'changed' => array_keys($update)]);
+        return $this->result($handOver, ['employee_id' => (int) $employee->id, 'changed' => $received['candidate']] + $this->details($received));
     }
 
     /**
@@ -366,7 +358,7 @@ final class RecruitmentHandOvers
 
         // 3. Anyone on record with the same details: HR decides (an e-mail or phone alone does not prove who someone is).
         if ($questions === []) {
-            $rows = collect($this->returning->matches(null, $person))->filter(fn (array $m) => $m['employee_id'] !== null);
+            $rows = collect($this->returning->matches(null, $person, [], array_intersect_key($offer->onboarding['statutory'] ?? [], ['pan' => true, 'aadhaar_reference' => true])))->filter(fn (array $m) => $m['employee_id'] !== null);
             $states = AccessScope::withoutScoping(fn () => Employee::query()->whereKey($rows->pluck('employee_id')->all())->get(['id', 'person_id', 'lifecycle_state'])->keyBy('id'));
             $rows = $rows->filter(function (array $m) use ($states, $skipPersonIds) {
                 $e = $states->get($m['employee_id']);
@@ -430,7 +422,7 @@ final class RecruitmentHandOvers
         $this->linkReferences($system, $handOver, $employee);
         $handOver->forceFill([
             'employee_id' => $employee->id, 'person_id' => $employee->person_id, 'returning' => false,
-            'position_ids' => $resolved['position'] + ($resolved['manager_id'] !== null ? ['manager_id' => $resolved['manager_id']] : []),
+            'position_ids' => $resolved['position'] + array_filter(['manager_id' => $resolved['manager_id'], 'shift_id' => $resolved['shift_id']]),
             'salary_structure_id' => $resolved['salary_structure_id'], 'last_inbound_event_id' => $event->id,
         ]);
         $this->setStatus($handOver, 'upcoming', $at);
@@ -441,12 +433,15 @@ final class RecruitmentHandOvers
             ['integration' => $system->code, 'application' => $handOver->application_reference, 'offer' => $handOver->offer_reference]);
         $this->audit->record(AuditAction::RecruitmentHandOverLinked, 'integration', $handOver, [], null,
             metadata: ['system' => $system->code, 'employee_id' => $employee->id, 'how' => 'created', 'event_id' => $event->id]);
+        $received = $this->profiles->receive($handOver, $employee, $system, $offer, $at);
 
         // employee.created goes out after the references are linked, so the webhook carries them back (WebhookEventBridge).
         EmploymentEvent::dispatch('employee.created', $employee, $employee, ['employee_code' => $employee->employee_code, 'expected_joining_date' => $date->toDateString(), 'source' => 'rms']);
 
+        $this->notices->received($handOver, $employee, $system, $event, true, $received, $resolved['notes']);
+
         return $this->result($handOver, ['employee_id' => (int) $employee->id, 'employee_code' => $employee->employee_code, 'notes' => $resolved['notes'],
-            'requirement_warnings' => $employee->requirementWarnings ?? []]);
+            'requirement_warnings' => $employee->requirementWarnings ?? []] + $this->details($received));
     }
 
     /**
@@ -475,7 +470,7 @@ final class RecruitmentHandOvers
         $this->linkReferences($system, $handOver, $employee);
         $handOver->forceFill([
             'employee_id' => $employee->id, 'person_id' => $employee->person_id, 'returning' => true,
-            'position_ids' => $resolved['position'] + ($resolved['manager_id'] !== null ? ['manager_id' => $resolved['manager_id']] : []),
+            'position_ids' => $resolved['position'] + array_filter(['manager_id' => $resolved['manager_id'], 'shift_id' => $resolved['shift_id']]),
             'salary_structure_id' => $resolved['salary_structure_id'], 'last_inbound_event_id' => $event->id,
         ]);
         $this->setStatus($handOver, 'upcoming', $at);
@@ -487,6 +482,8 @@ final class RecruitmentHandOvers
             $handOver, ['integration' => $system->code, 'application' => $handOver->application_reference, 'how' => $how]);
         $this->audit->record(AuditAction::RecruitmentHandOverLinked, 'integration', $handOver, [], null,
             metadata: ['system' => $system->code, 'employee_id' => $employee->id, 'how' => $how, 'returning' => true, 'event_id' => $event->id]);
+        $received = $this->profiles->receive($handOver, $employee, $system, $offer, $at); // kept on the hand-over only
+        $this->notices->received($handOver, $employee, $system, $event, true, $received, $resolved['notes']);
 
         // Only the recruitment system hears of it: for everyone else this employee already exists.
         app(Webhooks::class)->publish('employee.created', ['employee_id' => $employee->id, 'employee_code' => $employee->employee_code,
@@ -509,7 +506,13 @@ final class RecruitmentHandOvers
 
         if ($handOver->returning) {
             if (in_array($state, [LifecycleState::Exited, LifecycleState::Alumni], true)) {
-                return $this->result($handOver, $base + ['returning' => true, 'changed' => $changed]); // kept for the re-employment
+                // Kept for the re-employment.
+                $received = $this->profiles->receive($handOver, $employee, $system, $offer, $at);
+                if ($event->event_type === 'candidate.handed_over') {
+                    $this->notices->received($handOver, $employee, $system, $event, in_array('handover_reference', $changed, true), $received);
+                }
+
+                return $this->result($handOver, $base + ['returning' => true, 'changed' => $changed]);
             }
             if ($acceptance) {
                 return $this->result($handOver, $base + ['unchanged' => true]);
@@ -533,10 +536,12 @@ final class RecruitmentHandOvers
             $applied[] = 'offer_accepted_at';
         }
 
-        $positionChanged = array_values(array_filter($changed, fn (string $f) => str_starts_with($f, 'position.')));
+        $notes = [];
+        $shiftChanged = in_array('position.shift', $changed, true);
+        $positionChanged = array_values(array_filter($changed, fn (string $f) => str_starts_with($f, 'position.') && $f !== 'position.shift'));
         $managerChanged = in_array('manager', $changed, true);
         $payChanged = array_values(array_intersect(self::PAY_FIELDS, $changed));
-        if ($positionChanged !== [] || $managerChanged || in_array('salary_template', $payChanged, true)) {
+        if ($positionChanged !== [] || $managerChanged || $shiftChanged || in_array('salary_template', $payChanged, true)) {
             $snapshot = $offer->withSnapshot((array) ($handOver->position ?? []), $handOver->manager, $handOver->salary_template);
             $resolved = $this->masters->resolve($system, $snapshot, $answers);
             $companyChanged = in_array('position.company', $positionChanged, true);
@@ -571,8 +576,13 @@ final class RecruitmentHandOvers
                 $handOver->position_ids = array_replace((array) ($handOver->position_ids ?? []), ['manager_id' => $resolved['manager_id']]);
                 $applied[] = 'manager';
             }
+            if ($shiftChanged || $companyChanged) {
+                $handOver->position_ids = array_replace((array) ($handOver->position_ids ?? []), ['shift_id' => $resolved['shift_id']]);
+                $shiftChanged && $applied[] = 'shift';
+            }
             $handOver->salary_structure_id = $resolved['salary_structure_id'];
             $handOver->save();
+            $notes = $resolved['notes'];
         }
 
         if ($payChanged !== []) {
@@ -591,8 +601,12 @@ final class RecruitmentHandOvers
         }
 
         $this->documents->queue($handOver, $event, $offer);
+        $received = $this->profiles->receive($handOver, $employee, $system, $offer, $at);
+        if ($event->event_type === 'candidate.handed_over') {
+            $this->notices->received($handOver, $employee, $system, $event, in_array('handover_reference', $changed, true), $received, $notes);
+        }
 
-        return $this->result($handOver, $base + ['changed' => $applied]);
+        return $this->result($handOver, $base + ['changed' => [...$applied, ...$received['candidate']]] + $this->details($received));
     }
 
     /** True when the date moved. Refuses a date already past (the recruitment system must send a current one). */
@@ -685,7 +699,7 @@ final class RecruitmentHandOvers
             if ($value === null || (isset($versions[$field]) && Carbon::parse($versions[$field])->gt($at))) {
                 continue;
             }
-            $versions[$field] = self::stamp($at);
+            $versions[$field] = RecruitmentHandOver::stamp($at);
             if (str_starts_with($field, 'position.')) {
                 $key = substr($field, 9);
                 $code = $offer->codes[$key] ?? null;
@@ -747,7 +761,7 @@ final class RecruitmentHandOvers
     private function setStatus(RecruitmentHandOver $handOver, string $status, Carbon $at, ?string $reason = null): void
     {
         $versions = (array) ($handOver->field_versions ?? []);
-        $versions['status'] = self::stamp($at);
+        $versions['status'] = RecruitmentHandOver::stamp($at);
         $handOver->forceFill(['status' => $status, 'field_versions' => $versions] + ($reason !== null ? ['not_joined_reason' => mb_substr($reason, 0, 64)] : []))->save();
     }
 
@@ -846,16 +860,22 @@ final class RecruitmentHandOvers
         return ($handOver !== null ? $this->result($handOver) : ['entity' => 'recruitment_hand_over']) + ['stale' => true, 'note' => $note];
     }
 
+    /**
+     * What happened to the candidate's own details, for the event's result: section keys, never a value.
+     *
+     * @param  array{candidate: list<string>, filed: list<string>, kept: list<string>}  $received
+     * @return array<string, list<string>>
+     */
+    private function details(array $received): array
+    {
+        return array_filter(['details_filed' => $received['filed'], 'details_kept' => $received['kept']]);
+    }
+
     /** @param  array<string, mixed>  $extra */
     private function result(RecruitmentHandOver $handOver, array $extra = []): array
     {
         return ['entity' => 'recruitment_hand_over', 'hand_over_id' => (int) $handOver->id, 'application' => $handOver->application_reference, 'status' => $handOver->status]
             + ($handOver->employee_id !== null ? ['employee_id' => (int) $handOver->employee_id] : []) + $extra;
-    }
-
-    private static function stamp(Carbon $at): string
-    {
-        return $at->copy()->utc()->format('Y-m-d\TH:i:s.u\Z');
     }
 
     private static function same(mixed $current, mixed $value): bool

@@ -80,6 +80,7 @@
                                     @endif
                                 </td>
                                 <td class="whitespace-nowrap">
+                                    @if ($this->seesDetails($h)){{ ($this->handOverDetailsAction)(['handOver' => $h->id]) }}@endif
                                     @if ($h->employee && $h->status === 'upcoming' && ! $h->returning && $h->offered_ctc !== null)
                                         {{ ($this->draftSalaryAction)(['handOver' => $h->id]) }}
                                     @endif

@@ -2,15 +2,23 @@
 
 namespace App\Domain\Employment\Services;
 
+use App\Domain\Attendance\Models\Shift;
 use App\Domain\Compensation\Models\SalaryStructure;
 use App\Domain\Compensation\Models\SalaryStructureVersion;
 use App\Domain\Configuration\Applicability\EntityApplicability;
+use App\Domain\Configuration\Services\OptionLists;
+use App\Domain\Employment\Requirements\EmploymentRequirements;
+use App\Domain\Employment\Requirements\PositionRequirements;
+use App\Domain\Employment\Support\OnboardingDetails;
 use App\Domain\Employment\Support\RecruitmentOffer;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Integration\Models\IntegrationMapping;
 use App\Domain\Integration\Models\IntegrationSystem;
 use App\Domain\Integration\Support\LinkableEntities;
 use App\Domain\Organisation\Models\Company;
+use App\Domain\People\Models\Qualification;
+use App\Domain\Platform\Services\SettingsRepository;
+use App\Support\Geography\Countries;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
@@ -25,16 +33,21 @@ use Illuminate\Support\Collection;
  * Salary structures are those HR would assign from a yearly CTC: active, with an approved version in force or to come that
  * splits a CTC (not one that works the CTC out from component amounts) and is not only for the employees it names. Each
  * version says from when to when, in which currency and for which codes it applies (`applies_to`); `other_conditions` names
- * the HumIQ-only details (business unit, team, …) it is also narrowed by, which a recruitment system cannot send. No
- * component, formula, parameter or amount is given out.
+ * the other details (business unit, team, …) it is also narrowed by, which HR checks. No component, formula, parameter or
+ * amount is given out.
+ *
+ * Contract 1.3: also the rest of the planned position, the shifts in use (with their timings) and `onboarding` — which of
+ * the joiner's own details HumIQ needs before they may join, which position fields a hire must name, and the values its
+ * lists take — so the recruitment system can complete a candidate before handing them over.
  */
 final class RecruitmentCatalogue
 {
     private const PER_LIST = 5000;
 
-    public function __construct(private readonly EntityApplicability $applicability, private readonly LinkableEntities $entities) {}
+    public function __construct(private readonly EntityApplicability $applicability, private readonly LinkableEntities $entities, private readonly PositionRequirements $requirements,
+        private readonly SettingsRepository $settings, private readonly OptionLists $options) {}
 
-    /** @return array<string, list<array<string, mixed>>> company, each RecruitmentMasters dimension, salary_structure */
+    /** @return array<string, array<array-key, mixed>> company, each RecruitmentMasters dimension, shift, salary_structure, onboarding */
     public function for(IntegrationSystem $system): array
     {
         return AccessScope::withoutScoping(function () use ($system) {
@@ -48,7 +61,9 @@ final class RecruitmentCatalogue
                 $lists[$dimension] = $this->entities->classFor($dimension)::query()->where('status', 'active')->orderBy('name')->limit(self::PER_LIST)->get()
                     ->map(fn (Model $record) => $this->entry($record, $codes, $aliases[$dimension] ?? []))->filter()->values()->all();
             }
+            $lists['shift'] = $this->shifts($codes, $aliases['shift'] ?? []);
             $lists['salary_structure'] = $this->structures($codes, $aliases['salary_structure'] ?? []);
+            $lists['onboarding'] = ['required' => $this->requiredSections(), 'required_position' => $this->requiredPosition(array_keys($codes)), 'options' => $this->optionValues()];
 
             return $lists;
         });
@@ -65,6 +80,67 @@ final class RecruitmentCatalogue
 
         return $applies === [] ? null : ['code' => (string) $record->getAttribute('code'), 'name' => (string) $record->getAttribute('name'),
             'companies' => $applies, 'aliases' => $aliases[(int) $record->getKey()] ?? []];
+    }
+
+    /**
+     * The shifts in use. A shift reaches the joiner as a work schedule on the day they join.
+     *
+     * @param  array<int, string>  $companies
+     * @param  array<int, list<string>>  $aliases
+     * @return list<array<string, mixed>>
+     */
+    private function shifts(array $companies, array $aliases): array
+    {
+        $time = fn (?string $value) => $value !== null ? substr($value, 0, 5) : null;
+
+        return Shift::query()->where('status', 'active')->where(fn ($q) => $q->whereNull('effective_to')->orWhere('effective_to', '>=', today()->toDateString()))
+            ->orderBy('name')->limit(self::PER_LIST)->get()
+            ->map(function (Shift $shift) use ($companies, $aliases, $time) {
+                $entry = $this->entry($shift, $companies, $aliases);
+
+                return $entry === null ? null : $entry + ['type' => (string) $shift->type, 'start_time' => $time($shift->start_time), 'end_time' => $time($shift->end_time),
+                    'full_day_minutes' => (int) $shift->full_day_minutes];
+            })->filter()->values()->all();
+    }
+
+    /** @return list<string> the joiner's details HumIQ needs before they may join (JoiningReadiness); the bank account is collected here */
+    private function requiredSections(): array
+    {
+        return array_values(array_intersect(OnboardingDetails::SECTIONS, array_map('strval', (array) $this->settings->get(JoiningReadiness::SETTING_SECTIONS, []))));
+    }
+
+    /**
+     * @param  list<int>  $companyIds
+     * @return list<string> the position fields the employment data requirements ask for on a hire into any of the companies
+     */
+    private function requiredPosition(array $companyIds): array
+    {
+        $columns = [];
+        foreach ($companyIds as $id) {
+            $version = $this->requirements->policyFor(['company_id' => $id]);
+            $settings = $version !== null ? EmploymentRequirements::normalise((array) $version->settings) : null;
+            if ($settings !== null && $settings['required_mode'] !== EmploymentRequirements::OFF) {
+                $columns = [...$columns, ...$settings['required_on_hire']];
+            }
+        }
+
+        return array_keys(array_filter(RecruitmentMasters::DIMENSIONS, fn (array $d) => in_array($d[1], $columns, true)));
+    }
+
+    /** @return array<string, array<array-key, string>> the values the fields of `onboarding` and candidate.gender take */
+    private function optionValues(): array
+    {
+        return [
+            'salutation' => $this->options->options('salutations'),
+            'gender' => (array) config('humiq.people.genders', []),
+            'marital_status' => (array) config('humiq.people.marital_statuses', []),
+            'family_relation' => $this->options->options('family_relations'),
+            'qualification_mode' => $this->options->options('qualification_modes'),
+            'state' => (array) config('humiq.compliance.states', []),
+            'country' => Countries::all(),
+            'blood_group' => array_values((array) config('humiq.people.blood_groups', [])),
+            'qualification' => Qualification::query()->where('status', 'active')->orderBy('name')->limit(self::PER_LIST)->pluck('name')->map(fn ($name) => (string) $name)->all(),
+        ];
     }
 
     /**
@@ -111,15 +187,14 @@ final class RecruitmentCatalogue
     {
         $appliesTo = [];
         $other = [];
-        $columns = array_column(RecruitmentMasters::DIMENSIONS, 1);
+        $dimensions = self::structureDimensions();
         foreach ($version->restrictions() as $column => $ids) {
-            $at = array_search($column, $columns, true);
-            if ($at === false) {
+            $dimension = $dimensions[$column] ?? null;
+            if ($dimension === null) {
                 $other[] = SalaryStructureVersion::dimensions()[$column];
 
                 continue;
             }
-            $dimension = array_keys(RecruitmentMasters::DIMENSIONS)[$at];
             $appliesTo[$dimension] = array_values(array_intersect_key($dimensionCodes[$dimension] ?? [], array_flip($ids)));
         }
 
@@ -137,12 +212,18 @@ final class RecruitmentCatalogue
     private function codesFor(Collection $versions): array
     {
         $codes = [];
-        foreach (RecruitmentMasters::DIMENSIONS as $dimension => [, $column]) {
+        foreach (self::structureDimensions() as $column => $dimension) {
             $ids = $versions->flatMap(fn (SalaryStructureVersion $v) => $v->restrictions()[$column] ?? [])->unique()->values()->all();
             $codes[$dimension] = $ids === [] ? [] : $this->entities->classFor($dimension)::query()->whereKey($ids)->pluck('code', 'id')->map(fn ($code) => (string) $code)->all();
         }
 
         return $codes;
+    }
+
+    /** @return array<string, string> position column => dimension, of what a version says it applies to */
+    private static function structureDimensions(): array
+    {
+        return array_column(array_map(fn (string $d) => [$d, RecruitmentMasters::DIMENSIONS[$d][1]], RecruitmentMasters::STRUCTURE_DIMENSIONS), 0, 1);
     }
 
     /** @return array<string, array<int, list<string>>> dimension => record id => the recruitment system's own values for it */

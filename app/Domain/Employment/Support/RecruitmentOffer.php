@@ -15,8 +15,10 @@ use Throwable;
  *   candidate {id, first_name, middle_name, last_name, date_of_birth, gender, personal_email, personal_phone},
  *   application_id, requisition_id,
  *   offer {id, status, released_at, accepted_at, expected_joining_date, ctc, variable_pay, joining_bonus, currency, salary_template},
- *   position {company, location, department, designation, grade, level, employment_type, codes {the same fields}},
- *   manager {employee_code, email} | null, documents [{type, file_name, url, sha256}], reason? (not-joined reason code)
+ *   position {company, location, department, designation, grade, level, employment_type, business_unit, division, team,
+ *     employee_category, work_mode, cost_centre, shift, codes {the same fields}},
+ *   manager {employee_code, email} | null, documents [{type, file_name, url, sha256}], reason? (not-joined reason code),
+ *   onboarding {the joiner's own details: OnboardingDetails}
  *
  * offer.ctc is the CTC of one year; offer.variable_pay the part of it that is variable (never more than it);
  * offer.joining_bonus is paid once and is not in it. position.codes are HumIQ's own codes, chosen in the recruitment
@@ -24,7 +26,9 @@ use Throwable;
  */
 final class RecruitmentOffer
 {
-    public const POSITION_FIELDS = ['company', 'location', 'department', 'designation', 'grade', 'level', 'employment_type'];
+    /** Every one but `shift` is a column of the planned position; the shift becomes a work schedule on joining day. */
+    public const POSITION_FIELDS = ['company', 'location', 'department', 'designation', 'grade', 'level', 'employment_type',
+        'business_unit', 'division', 'team', 'employee_category', 'work_mode', 'cost_centre', 'shift'];
 
     public const CANDIDATE_FIELDS = ['first_name', 'middle_name', 'last_name', 'date_of_birth', 'gender', 'personal_email', 'personal_phone'];
 
@@ -40,6 +44,7 @@ final class RecruitmentOffer
      * @param  list<array{type: string, file_name: string, url: string, sha256: string}>  $documents
      * @param  list<array{type: string, problem: string}>  $documentProblems
      * @param  array<string, string>  $codes  position field => HumIQ code, only the fields sent with one
+     * @param  array<string, mixed>|null  $onboarding  the sections sent with something in them (OnboardingDetails)
      */
     public function __construct(
         public readonly string $candidateReference,
@@ -64,6 +69,7 @@ final class RecruitmentOffer
         public readonly ?string $variablePay = null,
         public readonly ?string $joiningBonus = null,
         public readonly array $codes = [],
+        public readonly ?array $onboarding = null,
     ) {}
 
     /** The application reference an event is about (the hub stores it at receipt), or null when it has none. */
@@ -168,6 +174,7 @@ final class RecruitmentOffer
             variablePay: $variablePay,
             joiningBonus: $joiningBonus,
             codes: $codes,
+            onboarding: OnboardingDetails::from($data['onboarding'] ?? null),
         );
     }
 
@@ -198,7 +205,7 @@ final class RecruitmentOffer
             $this->offerStatus, $this->releasedAt, $this->acceptedAt, $this->expectedJoiningDate, $this->ctc, $this->currency, $salaryTemplate,
             array_replace(array_fill_keys(self::POSITION_FIELDS, null), array_intersect_key($position, array_flip(self::POSITION_FIELDS))), $manager,
             $this->documents, $this->documentProblems, $this->reason, $this->handover, $this->variablePay, $this->joiningBonus,
-            array_intersect_key(array_filter((array) ($position['codes'] ?? []), 'is_string'), array_flip(self::POSITION_FIELDS)));
+            array_intersect_key(array_filter((array) ($position['codes'] ?? []), 'is_string'), array_flip(self::POSITION_FIELDS)), $this->onboarding);
     }
 
     /** The person attributes a new joiner gets (first name required). @return array<string, string> */

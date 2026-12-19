@@ -6,6 +6,7 @@ use App\Domain\Configuration\Services\PolicyResolver;
 use App\Domain\Employment\Events\EmploymentEvent;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Services\EmployeeCodeGenerator;
+use App\Domain\Employment\Services\RecruitmentMasters;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Lifecycle\Services\LifecycleEngine;
 use App\Domain\Organisation\Models\Company;
@@ -109,7 +110,7 @@ final class CreatePreEmployeeAction
      */
     private function checkedIds(array $ids): array
     {
-        $position = array_map('intval', array_filter(array_intersect_key($ids, array_flip(['company_id', 'location_id', 'department_id', 'designation_id', 'level_id', 'grade_id', 'employment_type_id'])), fn ($v) => $v !== null && $v !== ''));
+        $position = array_map('intval', array_filter(array_intersect_key($ids, array_flip(['company_id', ...array_column(RecruitmentMasters::DIMENSIONS, 1)])), fn ($v) => $v !== null && $v !== ''));
         if (empty($position['company_id'])) {
             throw new InvalidArgumentException('A company is required.');
         }

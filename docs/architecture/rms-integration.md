@@ -33,7 +33,9 @@ integration row, key, secrets and receiver); the API key decides the organisatio
 | Handler | `Integration\Handlers\RecruitmentEventHandler` | the 7 recruitment events; `RestrictsSystemKinds` (recruitment only), `ReferencesSubject` (application) |
 | Hand-over | `Employment\Services\RecruitmentHandOvers`, model `RecruitmentHandOver` | one row per (connection, application): RMS references, the offer as RMS sent it, the joiner |
 | Payload | `Employment\Support\RecruitmentOffer` | reads and checks `data` once; explicit field presence |
-| Masters | `Employment\Services\RecruitmentMasters` | company / organisation values / manager / salary structure via `IntegrationMappings` then `MasterResolver` |
+| Masters | `Employment\Services\RecruitmentMasters` | company / organisation values / manager / salary structure / shift via `IntegrationMappings` then `MasterResolver` |
+| Candidate's details | `Employment\Support\OnboardingDetails`, `Employment\Services\RecruitmentProfiles` | checks the `onboarding` block; files it on the upcoming joiner's profile (§13) |
+| HR | `Employment\Services\RecruitmentHandOverNotices`, `RecruitmentDetails` | the notice of a hand-over; "Details from recruitment" (§13) |
 | Documents | `Employment\Services\RecruitmentDocuments`, job `TransferRecruitmentDocuments` | queued pull through `SafeHttp`, size / type / SHA-256 checks, `Documents::store` (pending) |
 | Follow-up | `Employment\Listeners\SyncRecruitmentHandOver` | HR's joined / not joining / re-employ → hand-over status (+ `employee.joined` for a rehire) |
 | Kit | `Integration\Support\RecruitmentConnectionKit` | the Markdown kit (page download, docs) |
@@ -53,7 +55,7 @@ and `connection.test`.
 | `offer.withdrawn` | `markNotJoining(offer_withdrawn)` (note says lapsed when `offer.status` is expired/lapsed). Pending: hand-over `closed`. Joined: refused. Already not joined: no-op. |
 | `offer.declined` | `markNotJoining(data.reason if HumIQ offers it, else candidate_declined)`; a reason the organisation hid falls back to `other` with a note. |
 | `joining.date_changed` | Through `UpcomingJoiners` (system actor). Past date: refused `invalid_joining_date`. Same date: no-op. |
-| `candidate.updated` | Person fields present with a value, each only if no newer event set it; before joining only. Returning or not-joined: no change. |
+| `candidate.updated` | Person fields and `onboarding` sections present with a value, each only if no newer event set it; before joining only. Returning: kept on the hand-over only. Not joined: no change. |
 
 Every event first records what it carries on the hand-over (`observe`), each field with the `occurred_at` of the event
 that set it (`field_versions`): an older event never overwrites a newer value, whatever order they arrive in. Which fields
@@ -67,7 +69,7 @@ an event may record is fixed per type (a `candidate.updated` never moves the joi
 
 | Kind | Answer |
 |---|---|
-| `mapping` (company, location, department, designation, grade, level, employment type, manager) | map to a record (saved as an `IntegrationMapping` for every later event) or leave an optional value blank (`skip.<dimension>`, `manager=none`); `company=<id>` when RMS named none |
+| `mapping` (company, any other position value except the shift, manager) | map to a record (saved as an `IntegrationMapping` for every later event) or leave an optional value blank (`skip.<dimension>`, `manager=none`); `company=<id>` when RMS named none |
 | `returning_employee` | `returning=link:<id>` (rehire) or `new` |
 | `possible_duplicate` | `duplicate=new` (a different person) — or close the event |
 | `missing` | `expected_joining_date` (no date, or one already past) |
@@ -144,7 +146,7 @@ Inbound events keep `employee_id` as a plain reference; the monitoring page read
 
 ## 9. RMS-side limits (RecruitmentEdge as checked 2026-12-08)
 
-- R1: RMS sends `date_of_birth` and `gender` as null (HumIQ keeps what it has). Since contract 1.2 (2026-12-18) it sends `grade`, `level`, `salary_template`, `position.codes`, `variable_pay` and `joining_bonus`, chosen from HumIQ's own lists (§12).
+- R1: until contract 1.3 (2026-12-19) RMS sent `date_of_birth` and `gender` as null (HumIQ keeps what it has); from 1.3 they and the candidate's other details arrive with the formal hand-over (§13). Since contract 1.2 (2026-12-18) it sends `grade`, `level`, `salary_template`, `position.codes`, `variable_pay` and `joining_bonus`, chosen from HumIQ's own lists (§12).
 - R2: after not joined, RMS refuses a re-link on the same application (HumIQ refuses `not_joined` too; a new application works).
 - R3: RMS treats a 422 `unsupported_event_type` on its probe as connected; HumIQ now answers 200 `connected` instead.
 - R4: RMS's `employee.joined` handling needs an RMS joining record.
@@ -229,3 +231,41 @@ and the variable pay again, which is where the two systems could end up with dif
 | Revisions | A revised structure or position updates `salary_structure_id`. Pay that changes after the joiner exists is put on their timeline (never the amounts). |
 
 Tests: `tests/Feature/Integration/RecruitmentMastersTest.php`.
+
+## 13. Everything HR needs to onboard the candidate (contract 1.3, 2026-12-19)
+
+Why: the owner wants every detail HR needs to onboard a selected candidate to be complete in the recruitment system before the
+hand-over, and HumIQ's HR to be told all of it at that moment. Until 1.3 a hand-over carried a name, a contact, the offer and seven
+position values; HR asked the candidate and the recruiter for the rest again.
+
+| Piece | Change |
+|---|---|
+| Position | `business_unit`, `division`, `team`, `employee_category`, `work_mode`, `cost_centre` are dimensions like the others (`RecruitmentMasters::DIMENSIONS`): resolved by code, mapping, name; parked when unknown; corrected on a revision. `STRUCTURE_DIMENSIONS` keeps `applies_to` of a salary structure to the 1.2 ones (a condition on a newer one stays in `other_conditions`). |
+| Shift | `position.shift` is resolved but never holds a joiner (a note when unknown), kept as `position_ids.shift_id`. On joining day `RecruitmentSchedules` assigns the only work schedule in use for the company that works that shift and no other; nothing when HR already assigned one or the schedule rules already give it; otherwise a timeline entry asks HR. A failure there is reported and never stops the joining. |
+| `onboarding` | `OnboardingDetails` reads it under the rules of HR's own forms and refuses a malformed value by its path, without the value. |
+| Filing | `RecruitmentProfiles` (below), through the profile actions HR's own changes use (their `fileAsSystem()`: same rules and audit, no actor). Columns `recruitment_hand_overs.onboarding` (encrypted, masked in the audit trail) and `onboarding_records` — migration `2027_03_16_100001`. |
+| Identity check | A new joiner's PAN and Aadhaar reference (when sent) also count in `ReturningEmployees::matches`: an earlier or current employee with the same one parks the event. The question names what matched, never the number. |
+| Masters list | The new lists, `shift`, and `onboarding`: the sections required before joining, the position fields the employment data requirements ask for on a hire, and the values the fields take. |
+| Notice | `RecruitmentHandOverNotices::received`: in-app and e-mail to the holders of `employee.lifecycle` whose access scope holds the joiner, on every applied `candidate.handed_over` and when an offer event creates the joiner. `parked`: a formal hand-over waiting for an answer, to the holders of `integration.manage`. Section names and organisation values only. |
+| Screens | "Details from recruitment" (`RecruitmentDetails`) on the upcoming joiners register, the employee page and the connection page, for people who run joiners and may open that one. Statutory numbers: last four characters, with `employee.sensitive.view`, and the view is audited. Offered pay: `compensation.view`. |
+| Fresher | `ProfileSections`: previous employment counts as filled for a person marked as a fresher. |
+
+Who wins, HR or RMS (`RecruitmentProfiles`):
+
+- The hand-over keeps the last values received, so a repeat is told from a change. A single value is written when RMS changed it
+  since it last sent it, or when HumIQ has none; HR's correction therefore survives any number of repeats.
+- A list is followed as a whole while its records are exactly as they were filed (`onboarding_records` holds a keyed fingerprint
+  of each). Once HR adds, edits, verifies or removes one, the list is HR's.
+- Each section and candidate field has its own time in `field_versions`: an older event never overwrites a newer one. Absent
+  clears nothing.
+- A returning employee's record is never touched: the copy stays on the hand-over for HR to compare. Otherwise the copy is dropped when
+  the hire ends (joined, not joined, closed).
+
+| Decision | Why |
+|---|---|
+| The details are filed at once, unverified | HR would otherwise type them; verification stays HumIQ's (§11) |
+| Filing does not wait for "the matching document first" | The documents of a hand-over arrive after it; HR verifies both |
+| The shift is not a question | It decides nothing before the joining day, and a joiner must not wait for it |
+| Bank details are not taken | Owner's rule since the first version; the joiner or HR enters them in HumIQ |
+
+Tests: `tests/Feature/Integration/RecruitmentOnboardingDetailsTest.php`, `RecruitmentMastersTest.php`.

@@ -6,10 +6,14 @@ use App\Domain\Documents\Models\DocumentType;
 use App\Domain\Documents\Services\DocumentRules;
 use App\Domain\Documents\Services\EmployeeDocumentDownloads;
 use App\Domain\Employment\Models\Employee;
+use App\Domain\Employment\Models\RecruitmentHandOver;
 use App\Domain\Employment\Services\ProfileCompletionMails;
+use App\Domain\Employment\Services\RecruitmentDetails;
+use App\Domain\Employment\Services\SensitiveAccessAuditor;
 use App\Domain\Employment\Services\UpcomingJoiners;
 use App\Domain\Identity\Services\BulkInvitations;
 use App\Domain\Onboarding\Support\ProfileSections;
+use App\Filament\Pages\UpcomingJoiners as UpcomingJoinersPage;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
@@ -19,6 +23,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Wizard\Step;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\View\View;
 
 /**
  * HROne parity WO-4: the upcoming-joiner actions, on the Upcoming joiners register (each row) and on the Employee 360 (Action
@@ -29,7 +34,40 @@ final class UpcomingJoinerActions
     /** @return list<Action> */
     public static function all(): array
     {
-        return [self::changeJoiningDate(), self::markNotJoining(), self::downloadDocuments(), self::profileCompletionMail(), self::inviteToPreboarding()];
+        return [self::detailsFromRecruitment(), self::changeJoiningDate(), self::markNotJoining(), self::downloadDocuments(), self::profileCompletionMail(), self::inviteToPreboarding()];
+    }
+
+    /**
+     * RMS integration, contract 1.3: everything the recruitment system handed over, in one place, for the people who bring
+     * joiners in. Also on someone who has joined (or is being re-employed) through a hand-over.
+     */
+    public static function detailsFromRecruitment(): Action
+    {
+        return Action::make('detailsFromRecruitment')->label('Details from recruitment')->icon(Heroicon::OutlinedIdentification)->color('gray')
+            ->visible(fn (?Employee $record) => $record !== null && (! self::isJoiner($record) || $record->source === 'rms') && self::seesRecruitmentDetails($record)
+                && RecruitmentHandOver::forEmployee($record) !== null)
+            ->modalHeading(fn (Employee $record) => 'Details from recruitment: '.$record->person?->display_name)
+            ->modalWidth('5xl')->modalSubmitAction(false)->modalCancelActionLabel('Close')
+            ->modalContent(fn (Employee $record) => self::recruitmentDetails(RecruitmentHandOver::forEmployee($record)));
+    }
+
+    /** Whoever runs joiners and may open this one. */
+    public static function seesRecruitmentDetails(Employee $employee): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && collect(UpcomingJoinersPage::JOINER_PERMISSIONS)->contains(fn (string $p) => $user->hasPermission($p)) && $user->can('view', $employee);
+    }
+
+    /** The hand-over in words; seeing the (masked) statutory numbers on it is itself audited. */
+    public static function recruitmentDetails(RecruitmentHandOver $handOver): View
+    {
+        $details = app(RecruitmentDetails::class);
+        if ($handOver->employee !== null && $details->showsStatutory($handOver, auth()->user())) {
+            app(SensitiveAccessAuditor::class)->recordView($handOver->employee, 'statutory', 'recruitment_details');
+        }
+
+        return view('filament.employees.recruitment-details', ['sections' => $details->sections($handOver, auth()->user())]);
     }
 
     /**

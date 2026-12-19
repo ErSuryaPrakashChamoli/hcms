@@ -4,18 +4,23 @@ namespace App\Domain\Employment\Listeners;
 
 use App\Domain\Employment\Models\RecruitmentHandOver;
 use App\Domain\Employment\Services\RecruitmentHandOvers;
+use App\Domain\Employment\Services\RecruitmentSchedules;
 use App\Domain\Employment\Services\UpcomingJoiners;
 use App\Domain\Enterprise\Services\Webhooks;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Lifecycle\Events\EmployeeLifecycleChanged;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * RMS integration: keeps an open recruitment hand-over in step with what HR does to the joiner in HumIQ.
  *
  * - Marked as not joining (by HR or from the recruitment system) → not_joined, with the reason code.
  * - Marked as joined (Joined, Probation, Confirmed, Active from a pre-joining state) → joined. The webhook employee.joined
- *   is the lifecycle event itself (WebhookEventBridge).
+ *   is the lifecycle event itself (WebhookEventBridge). The shift handed over becomes their work schedule then
+ *   (RecruitmentSchedules).
  * - A returning employee re-employed (Exited / Alumni → Active) → joined, and employee.joined goes to the recruitment
  *   system that handed them over (for everyone else it is a rehire, employee.active / employee.rehired).
  */
@@ -46,6 +51,11 @@ final class SyncRecruitmentHandOver
             return;
         }
         $handOver->forceFill(['status' => 'joined', 'field_versions' => $versions])->save();
+        try {
+            DB::transaction(fn () => app(RecruitmentSchedules::class)->onJoining($handOver, $event->employee, Carbon::parse($event->effectiveDate)));
+        } catch (Throwable $e) {
+            report($e); // a schedule HR can assign never stops someone from joining
+        }
 
         if ($rejoined) {
             $employee = $event->employee;

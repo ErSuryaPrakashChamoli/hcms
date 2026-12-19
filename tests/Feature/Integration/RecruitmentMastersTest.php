@@ -1,18 +1,26 @@
 <?php
 
+use App\Domain\Attendance\Models\Shift;
 use App\Domain\Audit\Models\AuditEvent;
 use App\Domain\Compensation\Models\CompensationChange;
 use App\Domain\Compensation\Models\SalaryStructure;
+use App\Domain\Configuration\Models\Policy;
+use App\Domain\Configuration\Models\PolicyAssignmentRule;
+use App\Domain\Configuration\Services\Policies;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\RecruitmentHandOver;
+use App\Domain\Employment\Requirements\EmploymentRequirements;
+use App\Domain\Employment\Services\JoiningReadiness;
 use App\Domain\Integration\Models\InboundEvent;
 use App\Domain\Integration\Services\ApiKeys;
 use App\Domain\Integration\Services\IntegrationMappings;
 use App\Domain\Lifecycle\Models\EmployeeTimelineEntry;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\Department;
+use App\Domain\Organisation\Models\EmployeeCategory;
 use App\Domain\Organisation\Models\Grade;
 use App\Domain\Organisation\Models\Location;
+use App\Domain\Platform\Services\SettingsRepository;
 use App\Filament\Pages\RecruitmentConnection;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -20,7 +28,7 @@ use Livewire\Livewire;
 require_once __DIR__.'/RecruitmentTestHelpers.php';
 
 /*
- * Hand-over contract 1.2 (docs/api/rms-handover-contract.md §4, §7a): the recruitment system reads the codes it may send,
+ * Hand-over contract 1.2 and 1.3 (docs/api/rms-handover-contract.md §4, §7a): the recruitment system reads the codes it may send,
  * sends them with the offer (and the variable pay and joining bonus), and HR's salary draft starts from exactly those.
  */
 
@@ -97,6 +105,44 @@ it('lists the salary structures a yearly CTC can be split by, with what they app
     $set(['company_id' => null]);
     $this->structure->update(['status' => 'inactive']);
     expect($listed())->toBeFalse();
+});
+
+it('gives the rest of the position, the shifts in use, and what HumIQ needs before someone joins', function () {
+    EmployeeCategory::factory()->create(['code' => 'STAFF', 'name' => 'Staff']);
+    $shift = ['type' => 'fixed', 'start_time' => '09:00:00', 'end_time' => '18:00:00', 'break_minutes' => 60, 'full_day_minutes' => 480, 'half_day_minutes' => 240];
+    Shift::create(['name' => 'General', 'code' => 'GEN'] + $shift);
+    Shift::create(['name' => 'Flexible', 'code' => 'FLX', 'type' => 'flexible', 'start_time' => null, 'end_time' => null] + $shift);
+    Shift::create(['name' => 'Ended', 'code' => 'END', 'effective_to' => '2026-12-17'] + $shift);
+    Shift::create(['name' => 'Retired', 'code' => 'RET', 'status' => 'inactive'] + $shift);
+    app(SettingsRepository::class)->set(JoiningReadiness::SETTING_SECTIONS, ['personal', 'statutory', 'bank'], 'Before joining');
+
+    $data = ($this->masters)()->assertOk()->json('data');
+
+    expect($data)->toHaveKeys(['business_unit', 'division', 'team', 'employee_category', 'work_mode', 'cost_centre'])
+        ->and(collect($data['employee_category'])->firstWhere('code', 'STAFF'))->toBe(['code' => 'STAFF', 'name' => 'Staff', 'companies' => null, 'aliases' => []])
+        ->and(collect($data['shift'])->keyBy('code')->only(['GEN', 'FLX', 'END', 'RET'])->all())->toEqual([
+            'GEN' => ['code' => 'GEN', 'name' => 'General', 'companies' => null, 'aliases' => [], 'type' => 'fixed', 'start_time' => '09:00', 'end_time' => '18:00', 'full_day_minutes' => 480],
+            'FLX' => ['code' => 'FLX', 'name' => 'Flexible', 'companies' => null, 'aliases' => [], 'type' => 'flexible', 'start_time' => null, 'end_time' => null, 'full_day_minutes' => 480]])
+        ->and($data['onboarding']['required'])->toBe(['personal', 'statutory'])
+        ->and($data['onboarding']['required_position'])->toBe([])
+        ->and($data['onboarding']['options'])->toHaveKeys(['salutation', 'gender', 'marital_status', 'family_relation', 'qualification_mode', 'state', 'country', 'blood_group', 'qualification'])
+        ->and($data['onboarding']['options']['state']['KA'])->toBe('Karnataka')->and($data['onboarding']['options']['country']['IN'])->toBe('India')
+        ->and($data['onboarding']['options']['blood_group'])->toContain('O+');
+
+    // The employment data requirements of a hire, as position fields of the hand-over.
+    $policy = Policy::query()->create(['type' => EmploymentRequirements::TYPE, 'name' => 'Hire rules', 'code' => 'EDR']);
+    app(Policies::class)->draft($policy, ['required_on_hire' => ['employee_category_id', 'grade_id'], 'required_mode' => 'warn']);
+    app(Policies::class)->publish($policy, '2026-01-01');
+    PolicyAssignmentRule::query()->create(['policy_type' => EmploymentRequirements::TYPE, 'policy_id' => $policy->id, 'name' => 'Everyone', 'priority' => 100, 'conditions' => []]);
+    expect(($this->masters)()->json('data.onboarding.required_position'))->toEqualCanonicalizing(['employee_category', 'grade']);
+});
+
+it('keeps a salary structure\'s condition on a newer list by name, as a 1.2 sender reads it', function () {
+    $category = EmployeeCategory::factory()->create(['code' => 'STAFF', 'name' => 'Staff']);
+    approveStructureVersion('STANDARD', '2027-01-01', attributes: ['applicability' => ['employee_category_id' => [$category->id]]]);
+
+    $versions = collect(($this->masters)()->json('data.salary_structure'))->firstWhere('code', 'STANDARD')['versions'];
+    expect($versions[1]['applies_to'])->toBe([])->and($versions[1]['other_conditions'])->toHaveCount(1);
 });
 
 it('answers the lists to the connection\'s own key only', function () {

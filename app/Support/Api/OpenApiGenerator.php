@@ -5,6 +5,7 @@ namespace App\Support\Api;
 use App\Domain\Employment\Requirements\EmploymentRequirements;
 use App\Domain\Employment\Services\RecruitmentDocuments;
 use App\Domain\Employment\Services\RecruitmentHandOvers;
+use App\Domain\Employment\Support\OnboardingDetails;
 use App\Domain\Employment\Support\RecruitmentOffer;
 use App\Domain\Integration\Models\InboundEvent;
 use App\Domain\Integration\Services\RecruitmentConnections;
@@ -205,7 +206,7 @@ final class OpenApiGenerator
             in_array($name, self::HIRES, true) => [
                 '201' => ['description' => 'Created. When the employment data requirements found gaps on Warn, `meta` lists them; without warnings there is no `meta`.', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/RecordWithRequirementWarnings']]]],
             ] + ($name === 'api.v1.pre-employees.store' ? ['200' => ['description' => 'An idempotent replay of the same offer.external_reference', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/RecordWithRequirementWarnings']]]]] : []),
-            $name === 'api.v1.integrations.masters.show' => ['200' => ['description' => 'The codes the connection may send (hand-over contract 1.2)', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/RecruitmentMasters']]]]],
+            $name === 'api.v1.integrations.masters.show' => ['200' => ['description' => 'The codes the connection may send, and the details HumIQ needs (hand-over contract 1.3)', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/RecruitmentMasters']]]]],
             ($name !== '' && isset(self::UNPAGED[$name])) => ['200' => ['description' => self::UNPAGED[$name] === 'list' ? 'A list (not paged)' : 'OK', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/'.(self::UNPAGED[$name] === 'list' ? 'List' : 'Record')]]]]],
             $name === 'api.v1.integrations.events.store' => [
                 '202' => ['description' => 'Received; applied asynchronously (read the outcome at events.show)', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/InboundEventStatus']]]],
@@ -328,7 +329,7 @@ final class OpenApiGenerator
                     'integration' => ['type' => 'object', 'properties' => ['code' => ['type' => 'string'], 'name' => ['type' => 'string'], 'kind' => ['type' => 'string'], 'status' => ['type' => 'string']]],
                     'checked_at' => ['type' => 'string', 'format' => 'date-time'],
                 ]]]],
-                'RecruitmentOffer' => ['type' => 'object', 'description' => 'RMS integration: the `data` of a recruitment event. References are the recruitment system\'s business codes. An absent or null candidate field never clears a HumIQ value. Position values are names or codes as the recruitment system shows them (mapped by HumIQ; an unknown value is parked for HR).',
+                'RecruitmentOffer' => ['type' => 'object', 'description' => 'RMS integration: the `data` of a recruitment event. References are the recruitment system\'s business codes. An absent or null candidate field never clears a HumIQ value. Position values are names or codes as the recruitment system shows them (mapped by HumIQ; an unknown value is parked for HR, except a shift).',
                     'required' => ['candidate', 'application_id'], 'properties' => [
                         'candidate' => ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => ['type' => 'string'], 'first_name' => ['type' => ['string', 'null']], 'middle_name' => ['type' => ['string', 'null']], 'last_name' => ['type' => ['string', 'null']],
                             'date_of_birth' => ['type' => ['string', 'null'], 'format' => 'date'], 'gender' => ['type' => ['string', 'null']], 'personal_email' => ['type' => ['string', 'null'], 'format' => 'email'], 'personal_phone' => ['type' => ['string', 'null']]]],
@@ -343,16 +344,31 @@ final class OpenApiGenerator
                         'manager' => ['type' => ['object', 'null'], 'properties' => ['employee_code' => ['type' => ['string', 'null']], 'email' => ['type' => ['string', 'null']]]],
                         'documents' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['type', 'file_name', 'url', 'sha256'], 'properties' => ['type' => ['type' => 'string', 'enum' => array_keys(RecruitmentDocuments::TYPES)],
                             'file_name' => ['type' => 'string'], 'url' => ['type' => 'string', 'format' => 'uri'], 'sha256' => ['type' => 'string', 'pattern' => '^[a-f0-9]{64}$']]]],
+                        'onboarding' => ['type' => ['object', 'null'], 'description' => 'The candidate\'s own details (hand-over contract 1.3 §4a): filed on the joiner\'s profile, unverified. Absent clears nothing; bank details are never part of it.',
+                            'properties' => collect(OnboardingDetails::FIELDS)->map(function (array $fields, string $section) {
+                                $type = fn (string $f) => match (true) {
+                                    str_starts_with($f, 'is_') => ['type' => ['boolean', 'null']], str_starts_with($f, 'year_') => ['type' => ['integer', 'null']],
+                                    str_ends_with($f, '_date') || $f === 'date_of_birth' => ['type' => ['string', 'null'], 'format' => 'date'], default => ['type' => ['string', 'null']],
+                                };
+                                $object = ['type' => 'object', 'properties' => collect($fields)->mapWithKeys(fn (string $f) => [$f => $type($f)])->all()];
+
+                                return in_array($section, OnboardingDetails::SINGLE, true) ? $object : ['type' => 'array', 'maxItems' => OnboardingDetails::MAX_ROWS, 'items' => $object];
+                            })->all()],
                         'reason' => ['type' => ['string', 'null'], 'description' => 'offer.declined: a HumIQ not-joining reason code (else candidate_declined).'],
                     ]],
                 'RecruitmentMasters' => ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'object', 'properties' => [
                     'generated_at' => ['type' => 'string', 'format' => 'date-time'],
                     ...array_fill_keys([...RecruitmentOffer::POSITION_FIELDS], ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/RecruitmentMaster']]),
+                    'shift' => ['type' => 'array', 'items' => ['allOf' => [['$ref' => '#/components/schemas/RecruitmentMaster'], ['type' => 'object', 'properties' => ['type' => ['type' => 'string'],
+                        'start_time' => ['type' => ['string', 'null'], 'description' => 'HH:MM'], 'end_time' => ['type' => ['string', 'null'], 'description' => 'HH:MM'], 'full_day_minutes' => ['type' => 'integer']]]]]],
+                    'onboarding' => ['type' => 'object', 'description' => 'What HumIQ needs of a hire before they may join, and the values the coded fields take.', 'properties' => [
+                        'required' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => OnboardingDetails::SECTIONS]], 'required_position' => ['type' => 'array', 'items' => ['type' => 'string']],
+                        'options' => ['type' => 'object', 'description' => 'Field => its codes and labels (plain values for blood_group and qualification).']]],
                     'salary_structure' => ['type' => 'array', 'items' => ['allOf' => [['$ref' => '#/components/schemas/RecruitmentMaster'], ['type' => 'object', 'properties' => ['versions' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [
                         'effective_from' => ['type' => 'string', 'format' => 'date'], 'effective_to' => ['type' => ['string', 'null'], 'format' => 'date'], 'currency' => ['type' => 'string'],
                         'company' => ['type' => ['string', 'null'], 'description' => 'The only company it is for (its code), or null.'],
                         'applies_to' => ['type' => 'object', 'description' => 'Position field => the codes it is for. Every field listed must match.', 'additionalProperties' => ['type' => 'array', 'items' => ['type' => 'string']]],
-                        'other_conditions' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'HumIQ-only details it is also narrowed by (business unit, team, …): HR sets them.'],
+                        'other_conditions' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'The other details it is also narrowed by (business unit, team, …): HR checks them.'],
                     ]]]]]]]],
                 ]]]],
                 'RecruitmentMaster' => ['type' => 'object', 'required' => ['code', 'name'], 'properties' => ['code' => ['type' => 'string'], 'name' => ['type' => 'string'],

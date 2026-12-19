@@ -11,10 +11,12 @@ use App\Domain\Documents\Models\DocumentUploadBatch;
 use App\Domain\Documents\Services\DocumentBulkUploads;
 use App\Domain\Employment\Imports\EmployeeImport;
 use App\Domain\Employment\Models\Employee;
+use App\Domain\Employment\Services\RecruitmentHandOvers;
 use App\Domain\Exit\Models\ExitCase;
 use App\Domain\Experience\Services\ExperiencePreferences;
 use App\Domain\Experience\Services\RoleLens;
 use App\Domain\Experience\Support\NotificationCategories;
+use App\Domain\Integration\Models\InboundEvent;
 use App\Domain\Leave\Models\LeaveRequest;
 use App\Domain\Letters\Models\Letter;
 use App\Domain\Payroll\Models\Payslip;
@@ -245,6 +247,9 @@ class NotificationCenter extends Page
                 $record instanceof DocumentUploadBatch => EmployeeDocumentUpload::canAccess() && DocumentBulkUploads::canSee($user, $record) ? EmployeeDocumentUpload::getUrl(['batch' => $record->id]) : null,
                 // HROne parity AC-3: Markedge's answer to a product idea opens the idea.
                 $record instanceof ProductIdea => $user->can('view', $record) ? ProductIdeaResource::getUrl('view', ['record' => $record]) : null,
+                // RMS integration: a hand-over waiting for an answer opens its connection.
+                $record instanceof InboundEvent => RecruitmentConnection::canAccess() && in_array($record->event_type, RecruitmentHandOvers::EVENT_TYPES, true)
+                    ? RecruitmentConnection::getUrl(['system' => $record->integration_system_id]) : null,
                 default => null,
             };
         } catch (Throwable) {

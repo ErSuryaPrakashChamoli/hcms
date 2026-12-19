@@ -30,8 +30,8 @@ use Illuminate\Database\Eloquent\Model;
  *
  * The company must be one the connection may hire into (else the event is refused, 403 company_not_permitted); a
  * connection with exactly one company uses it when the value is blank or unknown. The manager is an employee found by
- * employee code, then work e-mail, then a mapping. A salary template that does not resolve is only noted (pay is HR's
- * decision, never a reason to hold a joiner).
+ * employee code, then work e-mail, then a mapping. A salary template or a shift that does not resolve is only noted (pay and
+ * the work schedule are HR's decision, never a reason to hold a joiner).
  */
 final class RecruitmentMasters
 {
@@ -43,13 +43,23 @@ final class RecruitmentMasters
         'grade' => ['grade', 'grade_id'],
         'level' => ['level', 'level_id'],
         'employment_type' => ['employment_type', 'employment_type_id'],
+        // Contract 1.3: the rest of the planned position.
+        'business_unit' => ['business_unit', 'business_unit_id'],
+        'division' => ['division', 'division_id'],
+        'team' => ['team', 'team_id'],
+        'employee_category' => ['employee_category', 'employee_category_id'],
+        'work_mode' => ['work_mode', 'work_mode_id'],
+        'cost_centre' => ['cost_centre', 'cost_centre_id'],
     ];
+
+    /** The dimensions a salary structure version says it applies to (contract 1.2): its other conditions are named, not listed. */
+    public const STRUCTURE_DIMENSIONS = ['location', 'department', 'designation', 'grade', 'level', 'employment_type'];
 
     public function __construct(private readonly MasterResolver $resolver, private readonly IntegrationMappings $mappings) {}
 
     /**
      * @param  array<string, scalar>  $answers  the event's review answers (skip.<dimension> = leave blank, manager = none)
-     * @return array{position: array<string, int>, manager_id: ?int, salary_structure_id: ?int, questions: list<array<string, mixed>>, notes: list<string>}
+     * @return array{position: array<string, int>, manager_id: ?int, salary_structure_id: ?int, shift_id: ?int, questions: list<array<string, mixed>>, notes: list<string>}
      */
     public function resolve(IntegrationSystem $system, RecruitmentOffer $offer, array $answers = []): array
     {
@@ -79,8 +89,9 @@ final class RecruitmentMasters
 
         $managerId = $this->manager($system, $offer->manager, $answers, $questions);
         $structureId = $this->structure($system, $session, $offer->salaryTemplate, $companyId, $notes);
+        $shiftId = $this->shift($system, $session, $offer->position['shift'] ?? null, $offer->codes['shift'] ?? null, $companyId, $notes);
 
-        return ['position' => $position, 'manager_id' => $managerId, 'salary_structure_id' => $structureId, 'questions' => $questions, 'notes' => $notes];
+        return ['position' => $position, 'manager_id' => $managerId, 'salary_structure_id' => $structureId, 'shift_id' => $shiftId, 'questions' => $questions, 'notes' => $notes];
     }
 
     /**
@@ -216,6 +227,29 @@ final class RecruitmentMasters
             return (int) $resolution->id;
         }
         $notes[] = "Salary template '{$template}' is not a salary structure here; HR chooses one when drafting the salary.";
+
+        return null;
+    }
+
+    /** @param  list<string>  $notes */
+    private function shift(IntegrationSystem $system, ResolutionSession $session, ?string $value, ?string $code, ?int $companyId, array &$notes): ?int
+    {
+        if ($value === null) {
+            return null;
+        }
+        $id = $this->byCode($session, 'shift', $code, $companyId);
+        if ($id !== null) {
+            return $id;
+        }
+        $mapped = $this->mappings->mapped($system, 'shift', $value);
+        if ($mapped instanceof Model) {
+            return (int) $mapped->getKey();
+        }
+        $resolution = $session->resolve('shift', $value, $companyId);
+        if ($resolution->ok() && $resolution->id > 0) {
+            return (int) $resolution->id;
+        }
+        $notes[] = "Shift '{$value}' is not a shift here; HR assigns their work schedule.";
 
         return null;
     }

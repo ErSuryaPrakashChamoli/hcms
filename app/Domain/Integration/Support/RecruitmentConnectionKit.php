@@ -4,6 +4,8 @@ namespace App\Domain\Integration\Support;
 
 use App\Domain\Employment\Services\RecruitmentDocuments;
 use App\Domain\Employment\Services\RecruitmentHandOvers;
+use App\Domain\Employment\Support\OnboardingDetails;
+use App\Domain\Employment\Support\RecruitmentOffer;
 use App\Domain\Integration\Models\IntegrationSystem;
 use App\Domain\Integration\Services\RecruitmentConnections;
 use App\Support\Http\SafeHttp;
@@ -57,6 +59,9 @@ final class RecruitmentConnectionKit
         $http = implode("\n", array_map(fn (array $e) => "| {$e[0]} | `{$e[1]}` | {$e[2]} |", self::HTTP_ERRORS));
         $processing = implode("\n", array_map(fn (array $e) => "| `{$e[0]}` | {$e[1]} |", self::PROCESSING_ERRORS));
         $documents = implode(', ', array_map(fn ($t) => '`'.$t.'`', array_keys(RecruitmentDocuments::TYPES)));
+        $positions = implode(', ', array_map(fn (string $f) => "`{$f}`", RecruitmentOffer::POSITION_FIELDS));
+        $rows = OnboardingDetails::MAX_ROWS;
+        $sections = implode("\n", array_map(fn (string $s) => "  - `{$s}`: ".implode(', ', array_map(fn (string $f) => "`{$f}`", OnboardingDetails::FIELDS[$s])), OnboardingDetails::SECTIONS));
         $sample = json_encode(self::samplePayload(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         $webhookSample = json_encode(self::sampleWebhook(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         $mastersSample = json_encode(self::sampleMasters(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
@@ -175,11 +180,10 @@ the event is applied in the background. A repeat of the same event is `200` with
 
 - References are your business codes (candidate, application, offer, requisition), never database ids.
 - A candidate field that is absent or `null` is "not maintained": it never clears a value in HumIQ.
-- Company, location, department, designation, grade, level and employment type are names (or codes) as you show them;
-  HumIQ matches them to its own records (saved mappings first, then names and codes, only among the records of the
+- The `position` values are names (or codes) as you show them (one you do not keep is absent or `null`); HumIQ matches them to its own records (saved mappings first, then names and codes, only among the records of the
   company). A value it cannot place is parked for HR, never created and never a permanent refusal.
   `position.codes` (optional, recommended) are HumIQ's own codes of the same values, chosen from the masters list below:
-  HumIQ uses them first, so nothing has to be matched by name.
+  HumIQ uses them first, so nothing has to be matched by name. An unknown `shift` never holds the hand-over: HR is told.
 - `offer.ctc` is the cost to company of one year. `offer.variable_pay` is the part of it that is variable (never more
   than it); `offer.joining_bonus` is paid once and is not in it. Send `"0.00"` for none. `offer.salary_template` is the code
   of the HumIQ salary structure the pay is split by. HR drafts the salary from these and approves it in HumIQ.
@@ -189,6 +193,13 @@ the event is applied in the background. A repeat of the same event is `200` with
   only, no redirects), checks the size, type and SHA-256 and files it for HR to verify: your `verified` is shown to HR but
   never counts as HumIQ's verification. Salary slips and bank details are never taken. A document that fails never holds
   up the joiner; a different file of the same type later is a new document, the same file again is ignored.
+- `onboarding` (optional): what you collected from the candidate, so HR does not ask again. Send it with `candidate.handed_over`
+  and with any later event of that application. Sections: `personal` and `statutory` (one object each), `address`,
+  `emergency_contact`, `family`, `education` and `previous_employment` (lists, at most {$rows} rows, always sent whole); the fields are:
+{$sections}
+  Dates are `YYYY-MM-DD`; codes come from `onboarding.options` of the masters list below. What is absent clears nothing. A malformed
+  value refuses the event and names its place (`onboarding.family.0.relation`). HumIQ files it on the joiner's profile,
+  unverified, and tells HR; what HR corrects stays until you send a different value. Never send bank details.
 - `handover` (`candidate.handed_over` only): `{"reference", "handed_over_at", "preboarding_completed_at"}` — your hand-over
   code (required) and when your side's steps were complete.
 - `reason` (declined only, optional): a HumIQ not-joining reason code (for example `accepted_other_offer`); otherwise
@@ -196,9 +207,8 @@ the event is applied in the background. A repeat of the same event is `200` with
 
 ### The codes to choose from
 
-`GET {$base}/integrations/{$code}/masters` (same API key) answers `data` with one list per position field (`company`,
-`location`, `department`, `designation`, `grade`, `level`, `employment_type`) and `salary_structure`, only what this
-connection may hire with:
+`GET {$base}/integrations/{$code}/masters` (same API key) answers `data` with one list per position field ({$positions})
+and `salary_structure`, only what this connection may hire with, and `onboarding`:
 
 ```json
 {$mastersSample}
@@ -207,8 +217,11 @@ connection may hire with:
 - `companies`: the codes of the companies a record applies to; `null` = all of this connection's companies.
 - `aliases`: your own values HR already mapped to that record.
 - A salary structure applies when one of its `versions` covers the joining date, has the offer's currency, has no `company`
-  or the hire's, and every field of `applies_to` lists the hire's code. `other_conditions` names HumIQ-only details
-  (business unit, team, …) HR sets. The list carries no component, formula or amount.
+  or the hire's, and every field of `applies_to` lists the hire's code. `other_conditions` names the other details (business
+  unit, team, …) it is narrowed by, which HR checks. The list carries no component, formula or amount.
+- `onboarding.required`: the sections of `onboarding` HumIQ needs before someone may join; `onboarding.required_position`: the position
+  fields a hire must have; `onboarding.options`: the values its coded fields take (code → label; plain values for `blood_group` and
+  `qualification`). Fill all of these in before you hand a candidate over.
 - Refresh it before a hand-over: a code that HumIQ no longer has falls back to the name you send beside it.
 
 ## 5. Errors
@@ -269,12 +282,12 @@ MD;
     private const EVENT_NOTES = [
         'offer.released' => 'Creates the upcoming joiner (pre-boarding) — or keeps the offer until acceptance, when the connection says so. The offer is recorded as released, not accepted.',
         'offer.accepted' => 'Records the acceptance once; creates the joiner when the connection waits for acceptance.',
-        'offer.revised' => 'Updates the upcoming joiner: company, location, department, designation, grade, level, employment type, manager, joining date, offered pay. Never a second employee.',
+        'offer.revised' => 'Updates the upcoming joiner: company, location, department, designation, grade, level, employment type and the other position values, manager, joining date, offered pay. Never a second employee.',
         'offer.withdrawn' => 'Marks the upcoming joiner as not joining ("Offer withdrawn by the organisation"). Someone who has joined is never touched.',
         'offer.declined' => 'Marks the upcoming joiner as not joining (your `reason`, else "Candidate declined the offer").',
         'joining.date_changed' => 'Moves the expected joining date (and the onboarding with it). Never a past date.',
-        'candidate.updated' => 'Updates name, date of birth, gender, personal e-mail and phone — before joining only.',
-        'candidate.handed_over' => 'Your formal hand-over once your steps (selection, acceptance, your preboarding) are complete: records `handover` and creates the upcoming joiner whatever the trigger (an existing joiner is brought up to date). Needs `handover.reference`.',
+        'candidate.updated' => 'Updates name, date of birth, gender, personal e-mail and phone, and the `onboarding` details — before joining only.',
+        'candidate.handed_over' => 'Your formal hand-over once your steps (selection, acceptance, your preboarding) are complete: records `handover` and creates the upcoming joiner whatever the trigger (an existing joiner is brought up to date), files the `onboarding` details and tells HR. Needs `handover.reference`.',
     ];
 
     private const WEBHOOK_NOTES = [
@@ -291,15 +304,27 @@ MD;
     public static function samplePayload(): array
     {
         return [
-            'candidate' => ['id' => 'CAN-0001', 'first_name' => 'Asha', 'middle_name' => null, 'last_name' => 'Verma', 'date_of_birth' => null, 'gender' => null,
+            'candidate' => ['id' => 'CAN-0001', 'first_name' => 'Asha', 'middle_name' => null, 'last_name' => 'Verma', 'date_of_birth' => '1995-03-04', 'gender' => 'female',
                 'personal_email' => 'asha.verma@example.com', 'personal_phone' => '+91 98100 00001'],
             'application_id' => 'APP-0001',
             'requisition_id' => 'REQ-0001',
             'offer' => ['id' => 'OFF-0001', 'status' => 'released', 'released_at' => '2026-12-07T09:30:00Z', 'accepted_at' => null, 'expected_joining_date' => '2027-01-04',
                 'ctc' => '1200000.00', 'variable_pay' => '200000.00', 'joining_bonus' => '50000.00', 'currency' => 'INR', 'salary_template' => 'STD'],
             'position' => ['company' => 'Acme India Pvt Ltd', 'location' => 'Bengaluru', 'department' => 'Engineering', 'designation' => 'Software Engineer', 'grade' => 'Grade 2', 'level' => null, 'employment_type' => 'Full Time',
-                'codes' => ['company' => 'ACME', 'location' => 'BLR', 'department' => 'ENG', 'designation' => 'SE', 'grade' => 'G2', 'level' => null, 'employment_type' => 'FULL_TIME']],
+                'business_unit' => null, 'division' => null, 'team' => null, 'employee_category' => 'Staff', 'work_mode' => 'Hybrid', 'cost_centre' => null, 'shift' => 'General',
+                'codes' => ['company' => 'ACME', 'location' => 'BLR', 'department' => 'ENG', 'designation' => 'SE', 'grade' => 'G2', 'level' => null, 'employment_type' => 'FULL_TIME',
+                    'business_unit' => null, 'division' => null, 'team' => null, 'employee_category' => 'STAFF', 'work_mode' => 'HYB', 'cost_centre' => null, 'shift' => 'GEN']],
             'manager' => ['employee_code' => 'EMP00012', 'email' => 'manager@acme.example.com'],
+            'onboarding' => [
+                'personal' => ['salutation' => 'ms', 'marital_status' => 'married', 'nationality' => 'Indian', 'blood_group' => 'O+', 'is_fresher' => false],
+                'address' => [['type' => 'current', 'address_line_1' => '12 Test Street', 'address_line_2' => null, 'city' => 'Bengaluru', 'state_code' => 'KA', 'postal_code' => '560001', 'country_code' => 'IN']],
+                'emergency_contact' => [['name' => 'Kiran Verma', 'relation' => 'spouse', 'phone' => '+91 98100 00002', 'alternate_phone' => null, 'email' => null]],
+                'family' => [['name' => 'Kiran Verma', 'relation' => 'spouse', 'date_of_birth' => '1994-05-06', 'gender' => 'male', 'phone' => null, 'is_dependent' => true, 'occupation' => null]],
+                'education' => [['qualification' => 'B.Tech', 'specialisation' => 'Computer Science', 'institution' => 'Sample Institute', 'board_or_university' => null, 'year_started' => 2014, 'year_of_completion' => 2018,
+                    'grade_or_score' => '8.1', 'mode' => 'full_time', 'is_highest' => true]],
+                'previous_employment' => [['employer' => 'Example Systems', 'designation' => 'Engineer', 'from_date' => '2018-07-01', 'to_date' => '2026-11-30', 'location' => null, 'reason_for_leaving' => null]],
+                'statutory' => ['pan' => 'ABCDE1234F', 'aadhaar_reference' => null, 'uan' => '100200300400', 'pf_number' => null, 'esic_number' => null],
+            ],
             'documents' => [['type' => 'offer_letter', 'file_name' => 'offer-letter.pdf', 'url' => 'https://rms.example.com/api/v1/humiq/documents/…(signed, expires)', 'sha256' => str_repeat('0', 64)]],
         ];
     }
@@ -310,8 +335,12 @@ MD;
         return ['data' => ['generated_at' => '2026-12-08T10:00:00+00:00',
             'company' => [['code' => 'ACME', 'name' => 'Acme India', 'legal_name' => 'Acme India Pvt Ltd', 'aliases' => []]],
             'grade' => [['code' => 'G2', 'name' => 'Grade 2', 'companies' => null, 'aliases' => []]],
+            'shift' => [['code' => 'GEN', 'name' => 'General', 'companies' => null, 'aliases' => [], 'type' => 'fixed', 'start_time' => '09:00', 'end_time' => '18:00', 'full_day_minutes' => 480]],
             'salary_structure' => [['code' => 'STD', 'name' => 'Standard', 'companies' => null, 'aliases' => [], 'versions' => [
-                ['effective_from' => '2026-04-01', 'effective_to' => null, 'currency' => 'INR', 'company' => null, 'applies_to' => ['grade' => ['G1', 'G2']], 'other_conditions' => []]]]]]];
+                ['effective_from' => '2026-04-01', 'effective_to' => null, 'currency' => 'INR', 'company' => null, 'applies_to' => ['grade' => ['G1', 'G2']], 'other_conditions' => []]]]],
+            'onboarding' => ['required' => ['personal', 'statutory'], 'required_position' => ['designation', 'grade'], 'options' => ['salutation' => ['ms' => 'Ms'], 'gender' => ['female' => 'Female'],
+                'marital_status' => ['single' => 'Single'], 'family_relation' => ['spouse' => 'Spouse'], 'qualification_mode' => ['full_time' => 'Full time'], 'state' => ['KA' => 'Karnataka'],
+                'country' => ['IN' => 'India'], 'blood_group' => ['O+'], 'qualification' => ['B.Tech']]]]];
     }
 
     /** @return array<string, mixed> */

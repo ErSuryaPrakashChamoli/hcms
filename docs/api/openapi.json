@@ -5335,7 +5335,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "The codes the connection may send (hand-over contract 1.2)",
+                        "description": "The codes the connection may send, and the details HumIQ needs (hand-over contract 1.3)",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -12456,7 +12456,7 @@
             },
             "RecruitmentOffer": {
                 "type": "object",
-                "description": "RMS integration: the `data` of a recruitment event. References are the recruitment system's business codes. An absent or null candidate field never clears a HumIQ value. Position values are names or codes as the recruitment system shows them (mapped by HumIQ; an unknown value is parked for HR).",
+                "description": "RMS integration: the `data` of a recruitment event. References are the recruitment system's business codes. An absent or null candidate field never clears a HumIQ value. Position values are names or codes as the recruitment system shows them (mapped by HumIQ; an unknown value is parked for HR, except a shift).",
                 "required": [
                     "candidate",
                     "application_id"
@@ -12640,6 +12640,48 @@
                                     "null"
                                 ]
                             },
+                            "business_unit": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "division": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "team": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "employee_category": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "work_mode": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "cost_centre": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "shift": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
                             "codes": {
                                 "type": [
                                     "object",
@@ -12684,6 +12726,48 @@
                                         ]
                                     },
                                     "employment_type": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "business_unit": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "division": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "team": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "employee_category": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "work_mode": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "cost_centre": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "shift": {
                                         "type": [
                                             "string",
                                             "null"
@@ -12747,6 +12831,337 @@
                                 "sha256": {
                                     "type": "string",
                                     "pattern": "^[a-f0-9]{64}$"
+                                }
+                            }
+                        }
+                    },
+                    "onboarding": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "The candidate's own details (hand-over contract 1.3 §4a): filed on the joiner's profile, unverified. Absent clears nothing; bank details are never part of it.",
+                        "properties": {
+                            "personal": {
+                                "type": "object",
+                                "properties": {
+                                    "salutation": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "marital_status": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "nationality": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "blood_group": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "is_fresher": {
+                                        "type": [
+                                            "boolean",
+                                            "null"
+                                        ]
+                                    }
+                                }
+                            },
+                            "address": {
+                                "type": "array",
+                                "maxItems": 20,
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "type": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "address_line_1": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "address_line_2": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "city": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "state_code": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "postal_code": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "country_code": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    }
+                                }
+                            },
+                            "emergency_contact": {
+                                "type": "array",
+                                "maxItems": 20,
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "relation": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "phone": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "alternate_phone": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "email": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    }
+                                }
+                            },
+                            "family": {
+                                "type": "array",
+                                "maxItems": 20,
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "relation": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "date_of_birth": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date"
+                                        },
+                                        "gender": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "phone": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "is_dependent": {
+                                            "type": [
+                                                "boolean",
+                                                "null"
+                                            ]
+                                        },
+                                        "occupation": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    }
+                                }
+                            },
+                            "education": {
+                                "type": "array",
+                                "maxItems": 20,
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "qualification": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "specialisation": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "institution": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "board_or_university": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "year_started": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "year_of_completion": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "grade_or_score": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "mode": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "is_highest": {
+                                            "type": [
+                                                "boolean",
+                                                "null"
+                                            ]
+                                        }
+                                    }
+                                }
+                            },
+                            "previous_employment": {
+                                "type": "array",
+                                "maxItems": 20,
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "employer": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "designation": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "from_date": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date"
+                                        },
+                                        "to_date": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date"
+                                        },
+                                        "location": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "reason_for_leaving": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    }
+                                }
+                            },
+                            "statutory": {
+                                "type": "object",
+                                "properties": {
+                                    "pan": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "aadhaar_reference": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "uan": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "pf_number": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "esic_number": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
                                 }
                             }
                         }
@@ -12815,6 +13230,108 @@
                                     "$ref": "#/components/schemas/RecruitmentMaster"
                                 }
                             },
+                            "business_unit": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/RecruitmentMaster"
+                                }
+                            },
+                            "division": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/RecruitmentMaster"
+                                }
+                            },
+                            "team": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/RecruitmentMaster"
+                                }
+                            },
+                            "employee_category": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/RecruitmentMaster"
+                                }
+                            },
+                            "work_mode": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/RecruitmentMaster"
+                                }
+                            },
+                            "cost_centre": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/RecruitmentMaster"
+                                }
+                            },
+                            "shift": {
+                                "type": "array",
+                                "items": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/RecruitmentMaster"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "type": {
+                                                    "type": "string"
+                                                },
+                                                "start_time": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "HH:MM"
+                                                },
+                                                "end_time": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "HH:MM"
+                                                },
+                                                "full_day_minutes": {
+                                                    "type": "integer"
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            },
+                            "onboarding": {
+                                "type": "object",
+                                "description": "What HumIQ needs of a hire before they may join, and the values the coded fields take.",
+                                "properties": {
+                                    "required": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "enum": [
+                                                "personal",
+                                                "address",
+                                                "emergency_contact",
+                                                "family",
+                                                "education",
+                                                "previous_employment",
+                                                "statutory"
+                                            ]
+                                        }
+                                    },
+                                    "required_position": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "options": {
+                                        "type": "object",
+                                        "description": "Field => its codes and labels (plain values for blood_group and qualification)."
+                                    }
+                                }
+                            },
                             "salary_structure": {
                                 "type": "array",
                                 "items": {
@@ -12866,7 +13383,7 @@
                                                                 "items": {
                                                                     "type": "string"
                                                                 },
-                                                                "description": "HumIQ-only details it is also narrowed by (business unit, team, …): HR sets them."
+                                                                "description": "The other details it is also narrowed by (business unit, team, …): HR checks them."
                                                             }
                                                         }
                                                     }
