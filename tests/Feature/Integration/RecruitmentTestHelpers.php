@@ -1,5 +1,7 @@
 <?php
 
+use App\Domain\Employment\Models\Employee;
+use App\Domain\Employment\Services\JoinerChecks;
 use App\Domain\Enterprise\Models\WebhookEndpoint;
 use App\Domain\Integration\Models\IntegrationSystem;
 use App\Domain\Integration\Services\RecruitmentConnections;
@@ -56,4 +58,13 @@ function rmsHeaders(array $rms, string $body, string $eventId, ?int $timestamp =
 
     return ['X-Api-Key' => $rms['key'], 'Idempotency-Key' => $eventId, 'X-Correlation-Id' => $eventId, 'X-HumIQ-Timestamp' => $ts,
         'X-HumIQ-Signature' => Signature::sign($rms['secret'], $ts, $body), 'Content-Type' => 'application/json', 'User-Agent' => 'RecruitmentEdge-HumIQ/1'];
+}
+
+/** HR has checked every section of a joiner from recruitment (JoinerChecks), which "Mark as joined" waits for. */
+function rmsDetailsChecked(Employee $employee): Employee
+{
+    $seen = array_filter(array_map(fn (array $s) => $s['fingerprint'], app(JoinerChecks::class)->sections($employee)));
+    app(JoinerChecks::class)->confirm($employee, $seen, tenantUser(app(TenantContext::class)->current(), ['employee.*']));
+
+    return $employee;
 }

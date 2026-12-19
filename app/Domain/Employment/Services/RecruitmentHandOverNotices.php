@@ -93,7 +93,8 @@ final class RecruitmentHandOverNotices
         }
         array_push($lines, ...$notes);
         $lines[] = '';
-        $lines[] = 'See everything under People → Upcoming joiners → "Details from recruitment".';
+        $lines[] = $handOver->returning ? 'See everything under "Details from recruitment" on their record.'
+            : 'Check everything, and correct what is wrong, under People → Upcoming joiners → "Check details" before marking them as joined.';
 
         return implode("\n", $lines);
     }

@@ -36,6 +36,9 @@ class DocumentsRelationManager extends RelationManager
 {
     protected static string $relationship = 'documents';
 
+    /** Browser event: a document was added, verified, rejected or deleted (Check details counts them again). */
+    public const CHANGED = 'employee-documents-changed';
+
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
     {
         // HROne setup parity CA-6: the profile-section matrix (section documents) can only hide the tab.
@@ -112,6 +115,7 @@ class DocumentsRelationManager extends RelationManager
                         }
 
                         Notification::make()->success()->title('Document uploaded')->send();
+                        $this->dispatch(self::CHANGED);
                     }),
             ])
             ->recordActions([
@@ -126,13 +130,15 @@ class DocumentsRelationManager extends RelationManager
                     ->disabled(fn (EmployeeDocument $record) => self::uploadedByMe($record))
                     ->tooltip(fn (EmployeeDocument $record) => self::uploadedByMe($record) ? self::OWN_UPLOAD : null)
                     ->schema([Textarea::make('note')->maxLength(255)])
-                    ->action(fn (EmployeeDocument $record, array $data) => self::review($record, true, $data['note'] ?? null)),
+                    ->action(fn (EmployeeDocument $record, array $data) => self::review($record, true, $data['note'] ?? null))
+                    ->after(fn () => $this->dispatch(self::CHANGED)),
                 Action::make('reject')->label('Reject')->icon('heroicon-m-x-mark')->color('danger')
                     ->visible(fn (EmployeeDocument $record) => $record->status === 'pending' && auth()->user()->can('verify', $record))
                     ->disabled(fn (EmployeeDocument $record) => self::uploadedByMe($record))
                     ->tooltip(fn (EmployeeDocument $record) => self::uploadedByMe($record) ? self::OWN_UPLOAD : null)
                     ->schema([Textarea::make('note')->required()->maxLength(255)])
-                    ->action(fn (EmployeeDocument $record, array $data) => self::review($record, false, $data['note'])),
+                    ->action(fn (EmployeeDocument $record, array $data) => self::review($record, false, $data['note']))
+                    ->after(fn () => $this->dispatch(self::CHANGED)),
                 // Documents governance: a legal hold stops retention and deletion until it is released (with a reason).
                 Action::make('legalHold')->label('Legal hold')->icon('heroicon-m-lock-closed')->color('warning')
                     ->visible(fn (EmployeeDocument $record) => ! $record->isOnLegalHold() && auth()->user()->can('legalHold', $record))
@@ -142,7 +148,7 @@ class DocumentsRelationManager extends RelationManager
                     ->visible(fn (EmployeeDocument $record) => $record->isOnLegalHold() && auth()->user()->can('legalHold', $record))
                     ->schema([Textarea::make('reason')->label('Reason')->required()->minLength(3)->maxLength(500)])
                     ->action(fn (EmployeeDocument $record, array $data) => self::governance(fn () => app(DocumentRetention::class)->release($record, $data['reason']), 'Legal hold released')),
-                DeleteAction::make()->using(fn (EmployeeDocument $record) => app(Documents::class)->delete($record, 'Deleted from Employee 360')),
+                DeleteAction::make()->using(fn (EmployeeDocument $record) => app(Documents::class)->delete($record, 'Deleted from Employee 360'))->after(fn () => $this->dispatch(self::CHANGED)),
             ]);
     }
 

@@ -43,8 +43,9 @@ use Illuminate\Support\Carbon;
  * - a section or field that is absent never clears anything, and an older event never overwrites a newer one.
  *
  * Nothing received is verified by it: verification stays HumIQ's. Records are written through the same actions as HR's changes
- * (their fileAsSystem()), each audited with the source as the reason; the requirement to have the matching document on file first (HR's forms) does not apply, because the
- * documents of a hand-over arrive after it. What was filed and what was left is on the joiner's timeline, without values.
+ * (their fileAsSystem()), each audited with the source as the reason; the requirement to have the matching document on file
+ * first (HR's forms) does not apply, because the documents of a hand-over arrive after it. What was filed and what was left
+ * is on the joiner's timeline, without values.
  */
 final class RecruitmentProfiles
 {
@@ -272,7 +273,7 @@ final class RecruitmentProfiles
     }
 
     /** Keyed, so the hand-over never carries a guessable digest of personal data. Empty columns do not count. */
-    private static function fingerprint(Model $record): string
+    public static function fingerprint(Model $record): string
     {
         $values = array_filter(array_map(fn ($v) => (string) $v, Arr::except($record->getAttributes(), ['tenant_id', 'person_id', 'created_at', 'updated_at'])), fn (string $v) => $v !== '' && $v !== '0');
         ksort($values);

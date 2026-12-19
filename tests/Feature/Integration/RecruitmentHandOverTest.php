@@ -198,7 +198,7 @@ it('uses the candidate\'s reason when the offer is declined, else "candidate dec
 it('never closes someone who has joined', function () {
     ($this->send)('evt-1', 'offer.released', rmsPayload());
     $employee = ($this->joiner)();
-    app(LifecycleEngine::class)->transition($employee, LifecycleState::Joined, now(), 'Joined');
+    app(LifecycleEngine::class)->transition(rmsDetailsChecked($employee), LifecycleState::Joined, now(), 'Joined');
 
     ($this->send)('evt-2', 'offer.withdrawn', rmsPayload(['offer' => ['status' => 'withdrawn']]));
     $event = ($this->event)('evt-2');
@@ -281,7 +281,7 @@ it('applies the events of one application in order: a later event waits for a pa
 it('follows HR: marked as joined or as not joining in HumIQ, RMS hears it', function () {
     ($this->send)('evt-1', 'offer.released', rmsPayload());
     $employee = ($this->joiner)();
-    app(LifecycleEngine::class)->transition($employee, LifecycleState::Joined, '2026-12-28', 'Joined');
+    app(LifecycleEngine::class)->transition(rmsDetailsChecked($employee), LifecycleState::Joined, '2026-12-28', 'Joined');
 
     expect(RecruitmentHandOver::query()->sole()->status)->toBe('joined');
     $joined = WebhookDelivery::query()->where('event', 'employee.joined')->where('webhook_endpoint_id', $this->rms['endpoint']->id)->sole()->payload['data'];

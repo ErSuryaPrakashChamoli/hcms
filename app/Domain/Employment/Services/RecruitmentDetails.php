@@ -2,17 +2,18 @@
 
 namespace App\Domain\Employment\Services;
 
-use App\Domain\Configuration\Services\OptionLists;
+use App\Domain\Attendance\Models\Shift;
 use App\Domain\Employment\Models\Employee;
-use App\Domain\Employment\Models\EmployeeStatutoryDetail;
 use App\Domain\Employment\Models\RecruitmentHandOver;
+use App\Domain\Employment\Support\DetailsInWords;
 use App\Domain\Employment\Support\OnboardingDetails;
 use App\Domain\Employment\Support\RecruitmentOffer;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Integration\Support\LinkableEntities;
 use App\Domain\Onboarding\Support\ProfileSections;
-use App\Support\Geography\Countries;
+use App\Filament\Support\Compensation\SalaryFormat;
+use App\Support\Tenancy\ViewerClock;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -21,23 +22,13 @@ use Illuminate\Support\Str;
  * HR ("Details from recruitment" on the upcoming joiners register, the employee page and the connection page) and for the
  * notice HR gets. Values are shown as they were sent, with what HumIQ made of them where that differs.
  *
- * Statutory numbers are never shown whole: someone holding employee.sensitive.view sees the last four characters, anyone else
- * only which ones arrived. The offered pay needs compensation.view. Bank details are never part of a hand-over.
+ * Statutory numbers are shown whole to someone holding employee.sensitive.view (owner, 2026-12-19: HR checks them against the
+ * documents; the view is audited), anyone else sees only which ones arrived. The offered pay needs compensation.view. Bank
+ * details are never part of a hand-over.
  */
 final class RecruitmentDetails
 {
-    private const LABELS = ['pan' => 'PAN', 'aadhaar_reference' => 'Aadhaar', 'uan' => 'UAN', 'pf_number' => 'PF number', 'esic_number' => 'ESIC number',
-        'is_fresher' => 'Fresher', 'is_dependent' => 'Dependent', 'is_highest' => 'Highest qualification', 'state_code' => 'State', 'country_code' => 'Country',
-        'board_or_university' => 'Board or university', 'grade_or_score' => 'Grade or score', 'personal_email' => 'Personal e-mail', 'email' => 'E-mail', 'from_date' => 'From', 'to_date' => 'To'];
-
-    /** Codes are shown by their name: field => [option list or config key, whether it is an option list]. */
-    private const OPTIONS = ['salutation' => ['salutations', true], 'relation' => ['family_relations', true], 'mode' => ['qualification_modes', true],
-        'gender' => ['humiq.people.genders', false], 'marital_status' => ['humiq.people.marital_statuses', false], 'type' => ['humiq.people.address_types', false], 'state_code' => ['humiq.compliance.states', false]];
-
-    /** @var array<string, array<string, string>> */
-    private array $options = [];
-
-    public function __construct(private readonly LinkableEntities $entities, private readonly OptionLists $lists) {}
+    public function __construct(private readonly LinkableEntities $entities, private readonly DetailsInWords $words) {}
 
     /**
      * The hand-over for a screen: each section with its rows of label => value (one row for a set of fields, one per entry of
@@ -56,12 +47,12 @@ final class RecruitmentDetails
 
         $details = (array) ($handOver->onboarding ?? []);
         if (($details['candidate'] ?? []) !== []) {
-            $sections[] = $this->section('candidate', 'Candidate', [$this->words($details['candidate'], RecruitmentOffer::CANDIDATE_FIELDS)]);
+            $sections[] = $this->section('candidate', 'Candidate', [$this->words->of($details['candidate'], RecruitmentOffer::CANDIDATE_FIELDS)]);
         }
         foreach (array_intersect(OnboardingDetails::SECTIONS, array_keys($details)) as $key) {
             $sections[] = $key === 'statutory'
                 ? $this->section($key, ProfileSections::label($key), [$this->statutory($details[$key], $viewer)])
-                : $this->section($key, ProfileSections::label($key), array_map(fn ($row) => $this->words((array) $row, OnboardingDetails::FIELDS[$key]),
+                : $this->section($key, ProfileSections::label($key), array_map(fn ($row) => $this->words->of((array) $row, OnboardingDetails::FIELDS[$key]),
                     in_array($key, OnboardingDetails::SINGLE, true) ? [$details[$key]] : array_values($details[$key])));
         }
         $documents = $this->documents($handOver);
@@ -91,7 +82,7 @@ final class RecruitmentDetails
         return OnboardingDetails::labels(array_values(array_intersect(OnboardingDetails::SECTIONS, array_keys((array) ($handOver->onboarding ?? [])))));
     }
 
-    /** Whether this viewer sees (the last characters of) statutory numbers on it: the view is then audited. */
+    /** Whether this viewer sees the statutory numbers on it: the view is then audited. */
     public function showsStatutory(RecruitmentHandOver $handOver, User $viewer): bool
     {
         return isset($handOver->onboarding['statutory']) && $viewer->hasPermission('employee.sensitive.view');
@@ -107,11 +98,14 @@ final class RecruitmentDetails
             return $sent === null ? null : ($handOver->employee_id !== null ? "{$sent} (not set here)" : (string) $sent);
         }
         $name = (string) $record->getAttribute('name');
-        if ($dimension === 'shift' && $record->getAttribute('start_time') !== null && $record->getAttribute('end_time') !== null) {
-            $name .= ' ('.substr((string) $record->getAttribute('start_time'), 0, 5).'–'.substr((string) $record->getAttribute('end_time'), 0, 5).')';
+        $same = [$name, (string) $record->getAttribute('code')];
+        if ($record instanceof Shift) {
+            // "General" and "General (09:00–18:00)" are the same shift.
+            $same[] = (string) preg_replace('/\s*\([^()]*\)$/u', '', $name);
+            $name = DetailsInWords::shift($record);
         }
 
-        return $sent === null || in_array(mb_strtolower((string) $sent), [mb_strtolower((string) $record->getAttribute('name')), mb_strtolower((string) $record->getAttribute('code'))], true) ? $name : "{$name} (sent as {$sent})";
+        return $sent === null || in_array(mb_strtolower((string) $sent), array_map(mb_strtolower(...), $same), true) ? $name : "{$name} (sent as {$sent})";
     }
 
     private function manager(RecruitmentHandOver $handOver): ?string
@@ -129,7 +123,7 @@ final class RecruitmentDetails
     /** @return array<string, string> */
     private function handOver(RecruitmentHandOver $handOver): array
     {
-        $when = fn (?Carbon $at) => $at?->format('d M Y, H:i');
+        $when = fn (?Carbon $at) => $at?->copy()->setTimezone(ViewerClock::zone())->format('d M Y, H:i T');
 
         return array_filter(['From' => (string) $handOver->system()->value('name'), 'Application' => $handOver->application_reference, 'Offer' => $handOver->offer_reference,
             'Requisition' => $handOver->requisition_reference, 'Hand-over' => $handOver->handover_reference, 'Offer accepted' => $when($handOver->offer_accepted_at),
@@ -139,8 +133,8 @@ final class RecruitmentDetails
     /** @return array<string, string> */
     private function pay(RecruitmentHandOver $handOver): array
     {
-        $currency = $handOver->offer_currency ? $handOver->offer_currency.' ' : '';
-        $amount = fn (?string $v) => $v === null || (float) $v === 0.0 ? null : $currency.number_format((float) $v, 2);
+        $currency = $handOver->offer_currency;
+        $amount = fn (?string $v) => $v === null || (float) $v === 0.0 ? null : SalaryFormat::money((float) $v, $currency, symbol: filled($currency));
 
         return array_filter(['CTC for one year' => $amount($handOver->offered_ctc), 'Of which variable' => $amount($handOver->offered_variable_pay),
             'Joining bonus (once)' => $amount($handOver->offered_joining_bonus), 'Salary structure' => $handOver->salary_template], fn ($v) => $v !== null && $v !== '');
@@ -155,7 +149,7 @@ final class RecruitmentDetails
         $reveal = $viewer->hasPermission('employee.sensitive.view');
 
         return collect(OnboardingDetails::FIELDS['statutory'])->filter(fn (string $f) => filled($numbers[$f] ?? null))
-            ->mapWithKeys(fn (string $f) => [self::label($f) => $reveal ? (string) EmployeeStatutoryDetail::mask((string) $numbers[$f]) : 'Received'])->all();
+            ->mapWithKeys(fn (string $f) => [DetailsInWords::label($f) => $reveal ? (string) $numbers[$f] : 'Received'])->all();
     }
 
     /** @return list<array<string, string>> */
@@ -168,43 +162,6 @@ final class RecruitmentDetails
             'File' => $d['file_name'] ?? null,
             'Status' => ($states[$d['status'] ?? ''] ?? 'Being fetched').(filled($d['problem'] ?? null) ? ': '.$d['problem'] : ''),
         ]))->values()->all();
-    }
-
-    /**
-     * @param  array<string, mixed>  $values
-     * @param  list<string>  $order
-     * @return array<string, string>
-     */
-    private function words(array $values, array $order): array
-    {
-        $rows = [];
-        foreach ($order as $field) {
-            $value = $values[$field] ?? null;
-            if ($value === null || $value === '') {
-                continue;
-            }
-            $rows[self::label($field)] = match (true) {
-                is_bool($value) => $value ? 'Yes' : 'No',
-                $field === 'country_code' => Countries::all()[$value] ?? (string) $value,
-                isset(self::OPTIONS[$field]) => $this->option($field, (string) $value),
-                preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $value) === 1 => Carbon::parse((string) $value)->format('d M Y'),
-                default => (string) $value,
-            };
-        }
-
-        return $rows;
-    }
-
-    private function option(string $field, string $code): string
-    {
-        [$key, $list] = self::OPTIONS[$field];
-
-        return (string) (($this->options[$field] ??= $list ? $this->lists->labels($key) : (array) config($key, []))[$code] ?? $code);
-    }
-
-    private static function label(string $field): string
-    {
-        return self::LABELS[$field] ?? ucfirst(str_replace('_', ' ', $field));
     }
 
     /**

@@ -7,12 +7,14 @@ use App\Domain\Documents\Services\DocumentRules;
 use App\Domain\Documents\Services\EmployeeDocumentDownloads;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\RecruitmentHandOver;
+use App\Domain\Employment\Services\JoinerChecks;
 use App\Domain\Employment\Services\ProfileCompletionMails;
 use App\Domain\Employment\Services\RecruitmentDetails;
 use App\Domain\Employment\Services\SensitiveAccessAuditor;
 use App\Domain\Employment\Services\UpcomingJoiners;
 use App\Domain\Identity\Services\BulkInvitations;
 use App\Domain\Onboarding\Support\ProfileSections;
+use App\Filament\Pages\CheckJoiner;
 use App\Filament\Pages\UpcomingJoiners as UpcomingJoinersPage;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
@@ -34,7 +36,15 @@ final class UpcomingJoinerActions
     /** @return list<Action> */
     public static function all(): array
     {
-        return [self::detailsFromRecruitment(), self::changeJoiningDate(), self::markNotJoining(), self::downloadDocuments(), self::profileCompletionMail(), self::inviteToPreboarding()];
+        return [self::checkDetails(), self::detailsFromRecruitment(), self::changeJoiningDate(), self::markNotJoining(), self::downloadDocuments(), self::profileCompletionMail(), self::inviteToPreboarding()];
+    }
+
+    /** Owner, 2026-12-19: HR checks, and corrects, everything recruitment handed over before the person can join (JoinerChecks). */
+    public static function checkDetails(): Action
+    {
+        return Action::make('checkDetails')->label('Check details')->icon(Heroicon::OutlinedClipboardDocumentCheck)
+            ->visible(fn (?Employee $record) => $record !== null && self::seesRecruitmentDetails($record) && app(JoinerChecks::class)->applies($record))
+            ->url(fn (Employee $record) => CheckJoiner::getUrl(['employee' => $record->id]));
     }
 
     /**
@@ -59,7 +69,7 @@ final class UpcomingJoinerActions
         return $user !== null && collect(UpcomingJoinersPage::JOINER_PERMISSIONS)->contains(fn (string $p) => $user->hasPermission($p)) && $user->can('view', $employee);
     }
 
-    /** The hand-over in words; seeing the (masked) statutory numbers on it is itself audited. */
+    /** The hand-over in words; seeing the statutory numbers on it is itself audited. */
     public static function recruitmentDetails(RecruitmentHandOver $handOver): View
     {
         $details = app(RecruitmentDetails::class);

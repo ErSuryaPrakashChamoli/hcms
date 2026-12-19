@@ -2,13 +2,19 @@
 
 use App\Domain\Audit\Models\AuditEvent;
 use App\Domain\Audit\Services\AuditIntegrityVerifier;
+use App\Domain\Employment\Actions\ConfirmJoiningAction;
+use App\Domain\Employment\Exceptions\JoiningNotReady;
 use App\Domain\Employment\Models\Employee;
+use App\Domain\Employment\Models\JoinerCheck;
 use App\Domain\Employment\Models\RecruitmentHandOver;
+use App\Domain\Employment\Services\JoinerChecks;
 use App\Domain\Enterprise\Models\WebhookDelivery;
+use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Integration\Models\ApiKey;
 use App\Domain\Integration\Models\InboundEvent;
 use App\Domain\Integration\Services\InboundEvents;
+use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\Department;
 use App\Domain\Organisation\Models\Designation;
@@ -110,4 +116,21 @@ it('3. keeps one upcoming joiner when two applications of one candidate are rele
 
     expect(($this->joiners)())->toBe(1)
         ->and(InboundEvent::query()->whereIn('external_event_id', ['race-evt-4', 'race-evt-5'])->where('status', 'succeeded')->count())->toBe(1);
+});
+
+it('4. keeps one check per section when two people confirm the same details at once, and the joiner can then join', function () {
+    ($this->receive)('race-evt-6', 'offer.released', rmsPayload())();
+    $joiner = Employee::query()->withoutGlobalScope(AccessScope::class)->where('source', 'rms')->sole();
+    $checks = app(JoinerChecks::class);
+    $seen = array_filter(array_map(fn (array $section) => $section['fingerprint'], $checks->sections($joiner)));
+    expect(count($seen))->toBeGreaterThanOrEqual(2)
+        ->and(fn () => app(ConfirmJoiningAction::class)->handle($joiner, '2026-12-08'))->toThrow(JoiningNotReady::class);
+
+    $confirm = fn (User $hr) => fn () => app(JoinerChecks::class)->confirm(Employee::query()->withoutGlobalScope(AccessScope::class)->findOrFail($joiner->id), $seen, $hr);
+    $both = [$confirm(tenantUser($this->tenant, ['employee.*'])), $confirm(tenantUser($this->tenant, ['employee.*']))];
+
+    expect(race($both, slow: ['eloquent.creating: '.JoinerCheck::class]))->toBe(['ok', 'ok'])
+        ->and(JoinerCheck::query()->where('employee_id', $joiner->id)->count())->toBe(count($seen))
+        ->and($checks->open($joiner->refresh()))->toBe([])
+        ->and(app(ConfirmJoiningAction::class)->handle($joiner, '2026-12-08')->lifecycle_state)->toBe(LifecycleState::Probation);
 });

@@ -135,7 +135,7 @@ anything in HumIQ.
 | `family` [] | `name` (required), `relation` (required; a `family_relation` code), `date_of_birth`, `gender`, `phone`, `is_dependent`, `occupation` |
 | `education` [] | `qualification` (required), `specialisation`, `institution`, `board_or_university`, `year_started`, `year_of_completion`, `grade_or_score`, `mode`, `is_highest` (one row) |
 | `previous_employment` [] | `employer` (required), `designation`, `from_date` (required), `to_date`, `location`, `reason_for_leaving`. Not with `is_fresher: true` |
-| `statutory` {} | `pan` (ABCDE1234F), `aadhaar_reference` (≤ 16), `uan` (≤ 12), `pf_number`, `esic_number` (≤ 32) |
+| `statutory` {} | `pan` (ABCDE1234F), `aadhaar_reference` (≤ 16; RecruitmentEdge sends all 12 digits), `uan` (≤ 12), `pf_number`, `esic_number` (≤ 32) |
 
 - Dates are `YYYY-MM-DD`. At most 20 rows in a list. A list is always sent whole.
 - A malformed value refuses the event (`invalid_payload`) and names where it is, rows counted from 0:
@@ -146,8 +146,9 @@ What HumIQ does with it: it files the details on the upcoming joiner's profile, 
 follows. What HR corrected in HumIQ stays until RMS sends a *different* value than before; once HR has changed, added or
 verified an entry of a list, that list is HR's. After the person has joined nothing is taken any more. For a returning
 employee the details are only shown to HR beside the earlier record. Everything received is in one place for HR under *Details
-from recruitment* (upcoming joiners, the employee's page, the connection page), statutory numbers masked to the last four
-characters. The copy is kept encrypted and dropped when the person has joined, does not join, or the offer is closed.
+from recruitment* (upcoming joiners, the employee's page, the connection page), statutory numbers only for people who may see
+them. Before the person can be marked as joined, HR checks each section and corrects what is wrong under *Check details*.
+The copy is kept encrypted and dropped when the person has joined, does not join, or the offer is closed.
 
 ## 5. Idempotency, order and retries (RMS side)
 
@@ -196,8 +197,8 @@ receiver hears them.
 ```
 
 `status`: `pending` (offer known, no joiner yet), `upcoming`, `joined`, `not_joined`, `closed`. `readiness.requirements`
-keys: `documents`, `verified`, `details`, `tasks`, `approval` (only those the organisation switched on; the reasons are
-for HR and are not sent). Document `transfer`: `queued`, `stored`, `failed`, `refused`; `humiq_status`: `pending`,
+keys: `documents`, `verified`, `details`, `tasks`, `checked` (HR checked what was handed over), `approval` (only those
+the organisation switched on; the reasons are for HR and are not sent). Document `transfer`: `queued`, `stored`, `failed`, `refused`; `humiq_status`: `pending`,
 `verified`, `rejected` (with `correction`). The single-event status (`GET …/events/{event_id}`) remains.
 
 Recommended: RMS reconciles every open hand-over once a day, and immediately after any acknowledgement it could not
@@ -260,6 +261,7 @@ submits it; the approval stays in HumIQ. When RMS revises the pay after the join
 | … and verified by HR in HumIQ before joining | Setup → Workforce → Before joining (`employee.joining.require_verified_documents`) | off |
 | Details needed before joining (profile sections) | same (`employee.joining.required_profile_sections`) | none |
 | Mandatory preboarding tasks done before joining | same (`employee.joining.require_preboarding_tasks`) | off |
+| HR must check the details of joiners from recruitment | same (`employee.joining.require_checked_details`) | on |
 | Joining approval (a workflow that must approve) | same (`employee.joining.approval_workflow`) | none |
 
 The joining requirements apply to every upcoming joiner, whatever channel brought them in (form, upload, API, RMS).

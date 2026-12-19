@@ -1,15 +1,19 @@
 <?php
 
+use App\Domain\Attendance\Models\Shift;
 use App\Domain\Compensation\Models\SalaryStructure;
 use App\Domain\Documents\Models\EmployeeDocument;
 use App\Domain\Documents\Services\Documents;
 use App\Domain\Employment\Models\Employee;
+use App\Domain\Employment\Models\EmployeeStatutoryDetail;
 use App\Domain\Employment\Models\RecruitmentHandOver;
 use App\Domain\Enterprise\Models\WebhookDelivery;
 use App\Domain\Lifecycle\Enums\LifecycleState;
+use App\Domain\Onboarding\Support\ProfileSections;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\Department;
 use App\Domain\Organisation\Models\Designation;
+use App\Domain\Organisation\Models\EmployeeCategory;
 use App\Domain\Organisation\Models\EmploymentType;
 use App\Domain\Organisation\Models\Grade;
 use App\Domain\Organisation\Models\Location;
@@ -20,7 +24,7 @@ require_once __DIR__.'/../Integration/RecruitmentTestHelpers.php';
 require_once __DIR__.'/../Workflow/WorkflowTestHelpers.php';
 
 /*
- * Contract 1.2 between RecruitmentEdge (RMS) and HumIQ, checked from HumIQ's side against the fixtures RecruitmentEdge
+ * Contract 1.3 between RecruitmentEdge (RMS) and HumIQ, checked from HumIQ's side against the fixtures RecruitmentEdge
  * commits (tests/Fixtures/humiq/*.json there; copied byte for byte to tests/Fixtures/rms-contract-1.1/ here). RMS's own
  * tests prove it sends exactly that request and handles exactly those acknowledgements; these prove HumIQ accepts the
  * request as sent (signature included) and sends acknowledgements of the same shape. A change on either side that
@@ -61,6 +65,8 @@ beforeEach(function () {
     Designation::factory()->create(['code' => 'SWE', 'name' => 'Software Engineer']);
     EmploymentType::factory()->create(['code' => 'PERM', 'name' => 'Permanent']);
     $this->grade = Grade::factory()->create(['code' => 'G1', 'name' => 'Grade 1']);
+    $this->category = EmployeeCategory::factory()->create(['code' => 'STAFF', 'name' => 'Staff']);
+    $this->shift = Shift::create(['name' => 'General', 'code' => 'GEN', 'type' => 'fixed', 'start_time' => '09:00:00', 'end_time' => '18:00:00', 'break_minutes' => 60, 'full_day_minutes' => 480, 'half_day_minutes' => 240]);
     // RMS names the manager by HumIQ employee code.
     Employee::query()->whereKey(employeeWithUser()->id)->update(['employee_code' => 'EMP00012', 'work_email' => 'manager@acme.example.com']);
     $this->rms = rmsConnection([$this->company->id], 'handed_over');
@@ -96,7 +102,11 @@ it('accepts RecruitmentEdge\'s committed candidate.handed_over request exactly a
         // What the salary is worked out from: the CTC, the salary structure and the grade chosen in RMS from HumIQ's lists.
         ->and($handOver->offered_ctc)->toBe('1200000.00')
         ->and($handOver->salary_structure_id)->toBe(SalaryStructure::query()->where('code', 'STANDARD')->sole()->id)
-        ->and($handOver->position_ids['grade_id'])->toBe($this->grade->id)
+        ->and($handOver->position_ids)->toMatchArray(['grade_id' => $this->grade->id, 'employee_category_id' => $this->category->id, 'shift_id' => $this->shift->id])
+        // Contract 1.3: what the candidate filled in through RMS's preboarding link is on the joiner's profile.
+        ->and(collect(['personal', 'address', 'emergency_contact', 'family', 'education', 'previous_employment', 'statutory'])->reject(fn (string $section) => ProfileSections::filled($joiner, $section))->all())->toBe([])
+        ->and($joiner->person->date_of_birth->toDateString())->toBe('1996-04-18')
+        ->and(EmployeeStatutoryDetail::query()->where('employee_id', $joiner->id)->sole()->only(['pan', 'aadhaar_reference', 'uan']))->toBe(['pan' => 'ABCPV1234F', 'aadhaar_reference' => '123412341234', 'uan' => '100200300400'])
         ->and(($this->deliveries)('employee.created'))->toHaveCount(1)
         // A file whose bytes do not match the sender's SHA-256 is never stored.
         ->and(EmployeeDocument::query()->count())->toBe(0)

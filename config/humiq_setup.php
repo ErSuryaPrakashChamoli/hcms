@@ -138,6 +138,7 @@ return [
                 ['key' => 'employee.joining.require_verified_documents', 'label' => 'Mandatory onboarding documents must be verified before joining', 'type' => 'boolean', 'group' => 'Before joining'],
                 ['key' => 'employee.joining.required_profile_sections', 'label' => 'Details needed before joining', 'type' => 'multiselect', 'options_from' => 'joiner_profile_sections', 'group' => 'Before joining'],
                 ['key' => 'employee.joining.require_preboarding_tasks', 'label' => 'Mandatory preboarding tasks must be done before joining', 'type' => 'boolean', 'group' => 'Before joining'],
+                ['key' => 'employee.joining.require_checked_details', 'label' => 'HR must check the details of joiners from recruitment before joining', 'type' => 'boolean', 'group' => 'Before joining'],
                 ['key' => 'employee.joining.approval_workflow', 'label' => 'Joining approval', 'type' => 'select', 'options_from' => 'joining_workflows', 'group' => 'Before joining'],
                 ['key' => 'employee.joining.approval_start', 'label' => 'Start joining approval', 'type' => 'select', 'options' => ['manual' => 'When HR requests it', 'on_create' => 'When the joiner is added'], 'group' => 'Before joining'],
                 ['key' => 'employee.joining.preboarding_access', 'label' => 'Sign-in before joining', 'type' => 'select', 'options' => ['limited' => 'Pre-boarding pages only', 'full' => 'As their roles allow'], 'group' => 'Before joining'],

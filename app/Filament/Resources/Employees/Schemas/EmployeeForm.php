@@ -157,7 +157,7 @@ class EmployeeForm
     {
         return [
             TextInput::make('pan')->label('PAN')->maxLength(10)->regex('/^[A-Z]{5}[0-9]{4}[A-Z]$/')->helperText('Format ABCDE1234F'),
-            TextInput::make('aadhaar_reference')->label('Aadhaar')->maxLength(16)->helperText('A reference or the last digits, unless your policy allows it in full.'),
+            TextInput::make('aadhaar_reference')->label('Aadhaar')->maxLength(16)->helperText('All 12 digits, or a reference where your policy asks for one.'),
             Select::make('tax_regime')->label('Tax regime')->options(['old' => 'Old regime', 'new' => 'New regime']),
             Toggle::make('pf_applicable')->label('PF applicable')->inline(false),
             TextInput::make('uan')->label('UAN')->maxLength(12),

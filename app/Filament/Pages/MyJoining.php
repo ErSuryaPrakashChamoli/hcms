@@ -74,13 +74,13 @@ class MyJoining extends Page
     }
 
     /**
-     * What is still needed before joining, without the approval's internals (who decides, their notes).
+     * What is still needed before joining, without HR's own steps (who approves, their notes, what HR still has to check).
      *
      * @return list<array{label: string, met: bool, detail: ?string}>
      */
     public function requirements(): array
     {
-        return array_map(fn (array $r) => ['label' => $r['label'], 'met' => $r['met'], 'detail' => $r['key'] === 'approval' ? null : $r['detail']],
+        return array_map(fn (array $r) => ['label' => $r['label'], 'met' => $r['met'], 'detail' => in_array($r['key'], ['approval', 'checked'], true) ? null : $r['detail']],
             app(JoiningReadiness::class)->requirements(self::me()));
     }
 

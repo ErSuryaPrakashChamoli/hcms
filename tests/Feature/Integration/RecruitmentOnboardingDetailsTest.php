@@ -8,6 +8,7 @@ use App\Domain\Audit\Models\AuditEvent;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\EmployeeStatutoryDetail;
 use App\Domain\Employment\Models\RecruitmentHandOver;
+use App\Domain\Employment\Services\RecruitmentDetails;
 use App\Domain\Identity\Services\AccessScopes;
 use App\Domain\Integration\Models\InboundEvent;
 use App\Domain\Integration\Services\InboundEvents;
@@ -30,6 +31,7 @@ use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
 require_once __DIR__.'/RecruitmentTestHelpers.php';
+require_once __DIR__.'/../Workflow/WorkflowTestHelpers.php';
 require_once __DIR__.'/../Performance/PerformanceTestHelpers.php';
 
 /*
@@ -240,7 +242,18 @@ it('tells the people who bring joiners in, in HumIQ and by e-mail, and nobody wh
     expect(NotificationDelivery::query()->where('user_id', $hr->id)->where('channel', 'in_app')->latest('id')->value('subject'))->toBe('Handed over again: Asha Verma');
 });
 
-it('shows everything received in one place, with statutory numbers masked for those who may see them at all', function () {
+it('names the shift with its hours once, and what was sent only when it differs', function (string $name, string $sent, string $shown) {
+    Shift::create(['name' => $name, 'code' => 'GEN', 'type' => 'fixed', 'start_time' => '09:00:00', 'end_time' => '18:00:00', 'break_minutes' => 60, 'full_day_minutes' => 480, 'half_day_minutes' => 240]);
+    ($this->send)('evt-1', ['position' => ['shift' => $sent, 'codes' => ['shift' => 'GEN']]]);
+
+    expect(app(RecruitmentDetails::class)->employment(RecruitmentHandOver::query()->sole(), null)['Shift'])->toBe($shown);
+})->with([
+    'hours added' => ['General', 'General', 'General (09:00–18:00)'],
+    'hours already in the name' => ['General (09:00–18:00)', 'General', 'General (09:00–18:00)'],
+    'sent under another name' => ['General', 'Day', 'General (09:00–18:00) (sent as Day)'],
+]);
+
+it('shows everything received in one place, with statutory numbers whole for those who may see them and for nobody else', function () {
     ($this->send)('evt-1', ['onboarding' => rodDetails()]);
     $employee = ($this->joiner)();
     Filament::getPanel('admin')->boot();
@@ -248,12 +261,12 @@ it('shows everything received in one place, with statutory numbers masked for th
     $this->actingAs(tenantUser($this->tenant, ['employee.view', 'employee.lifecycle']));
     Livewire::test(UpcomingJoiners::class)->assertTableActionVisible('detailsFromRecruitment', $employee)->mountTableAction('detailsFromRecruitment', $employee)
         ->assertMountedActionModalSee(['Sample Institute', 'Kiran Verma', 'Karnataka', 'HO-0001', 'Received'])
-        ->assertMountedActionModalDontSee(['234F', '1,200,000', '1200000']);
+        ->assertMountedActionModalDontSee(['234F', ROD_AADHAAR, '12,00,000', '1200000']);
     expect(AuditEvent::query()->where('action', AuditAction::View)->where('reason', 'recruitment_details')->count())->toBe(0);
 
-    $this->actingAs(tenantUser($this->tenant, ['employee.*', 'compensation.view', 'integration.view', 'company.view']));
+    $this->actingAs(tenantUser($this->tenant, ['employee.*', 'compensation.view', 'integration.view', 'company.view'], ['timezone' => 'Asia/Kolkata']));
     Livewire::test(ViewEmployee::class, ['record' => $employee->id])->mountAction('detailsFromRecruitment')
-        ->assertMountedActionModalSee(['••••••234F', '1,200,000.00'])->assertMountedActionModalDontSee([ROD_PAN, ROD_AADHAAR]);
+        ->assertMountedActionModalSee([ROD_PAN, ROD_AADHAAR, '100200300400', '₹12,00,000', '18 Dec 2026, 14:30 IST'])->assertMountedActionModalDontSee('•••');
     expect(AuditEvent::query()->where('action', AuditAction::View)->where('reason', 'recruitment_details')->count())->toBe(1);
 
     Livewire::test(RecruitmentConnection::class, ['system' => $this->rms['system']->id])->mountAction('handOverDetails', ['handOver' => RecruitmentHandOver::query()->value('id')])
@@ -272,7 +285,7 @@ it('turns the shift into a work schedule on the joining day when only one schedu
     $employee = ($this->joiner)();
     expect(RecruitmentHandOver::query()->sole()->position_ids['shift_id'])->toBe($shift->id)->and(WorkScheduleAssignment::query()->count())->toBe(0);
 
-    app(LifecycleEngine::class)->transition($employee, LifecycleState::Joined, '2027-01-07', 'Joined');
+    app(LifecycleEngine::class)->transition(rmsDetailsChecked($employee), LifecycleState::Joined, '2027-01-07', 'Joined');
 
     $handOver = RecruitmentHandOver::query()->sole();
     expect($handOver->status)->toBe('joined')->and($handOver->onboarding)->toBeNull()->and($handOver->onboarding_records)->toBeNull()
@@ -293,6 +306,6 @@ it('leaves the work schedule HR already chose', function () {
     $employee = ($this->joiner)();
     WorkScheduleAssignment::create(['employee_id' => $employee->id, 'work_schedule_id' => $chosen->id, 'effective_from' => '2027-01-07']);
 
-    app(LifecycleEngine::class)->transition($employee, LifecycleState::Joined, '2027-01-07', 'Joined');
+    app(LifecycleEngine::class)->transition(rmsDetailsChecked($employee), LifecycleState::Joined, '2027-01-07', 'Joined');
     expect(WorkScheduleAssignment::query()->sole()->work_schedule_id)->toBe($chosen->id)->and(EmployeeTimelineEntry::query()->where('title', 'like', 'Work schedule%')->count())->toBe(0);
 });

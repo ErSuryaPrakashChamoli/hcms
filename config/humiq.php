@@ -1183,6 +1183,9 @@ return [
         'employee.joining.required_profile_sections' => [],
         'employee.joining.require_preboarding_tasks' => false,
         'employee.joining.approval_workflow' => 0,
+        // Owner, 2026-12-19: HR checks (and corrects) every section a recruitment system handed over before the person can be
+        // marked as joined (JoinerChecks). Only for joiners from a recruitment system.
+        'employee.joining.require_checked_details' => true,
         // HCM programme L4: 'on_create' starts the joining approval as soon as an upcoming joiner is created (any channel);
         // 'manual' leaves it to HR (Employee 360 → Request joining approval), as before.
         'employee.joining.approval_start' => 'manual',

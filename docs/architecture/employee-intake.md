@@ -44,9 +44,11 @@ and every module already treats the pre-joining states as "not yet employed".
 | `verified` — those documents verified by HR in HumIQ (pending or rejected do not count; the uploader cannot verify) | `employee.joining.require_verified_documents` | off |
 | `details` — chosen profile sections filled in | `employee.joining.required_profile_sections` | none |
 | `tasks` — mandatory preboarding tasks done (optional and day-one items never hold the joining) | `employee.joining.require_preboarding_tasks` | off |
+| `checked` — HR checked every section a recruitment system handed over, and every document is verified or rejected (only joiners with a hand-over, not returning employees; see [rms-integration.md](rms-integration.md) §13) | `employee.joining.require_checked_details` | **on** |
 | `approval` — the chosen workflow approved the joining (request from Employee 360; rejection asks for a new request) | `employee.joining.approval_workflow` | none |
 
-- With every setting off, joining behaves exactly as before.
+- With every setting off, joining behaves exactly as before. The `checked` one is on by default and concerns joiners from a
+  recruitment system only.
 - `LifecycleEngine` enforces it on any pre-joining → joined move (`JoiningReadiness::guards`), so no screen or API can
   bypass it. `ConfirmJoiningAction` checks first, before writing anything, and throws `JoiningNotReady` (a
   `InvalidLifecycleTransitionException`) with one plain sentence per unmet requirement.

@@ -317,6 +317,8 @@ final class UpcomingJoiners
         $positions = EmployeePosition::query()->withoutGlobalScope(AccessScope::class)->where('employee_id', $employee->id)->get();
         $groups = [$positions, ...ReportingRelationship::query()->withoutGlobalScope(AccessScope::class)->where('employee_id', $employee->id)->get()->groupBy('type')->values()->all()];
         foreach ($groups as $rows) {
+            // A correction made before joining leaves an empty range behind (it ends before it starts): not a row of its own.
+            $rows = $rows->reject(fn ($r) => $r->effective_to !== null && $r->effective_from !== null && $r->effective_to->lt($r->effective_from));
             $row = $rows->count() === 1 ? $rows->first() : null;
             if ($row !== null && $row->effective_to === null && $row->effective_from !== null && $row->effective_from->isSameDay($old)) {
                 $row->withAuditReason($reason)->update(['effective_from' => $new]);

@@ -10339,6 +10339,22 @@
    "unsigned": true
   }
  },
+ "joiner_checks": {
+  "created_at": {
+   "type": "timestamp"
+  },
+  "fingerprint": {
+   "max": 64,
+   "type": "string"
+  },
+  "section": {
+   "max": 32,
+   "type": "string"
+  },
+  "updated_at": {
+   "type": "timestamp"
+  }
+ },
  "jv_codes": {
   "code": {
    "max": 64,

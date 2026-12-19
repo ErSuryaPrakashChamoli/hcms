@@ -30,12 +30,14 @@ use RuntimeException;
  * engine asks this service on every move from a pre-joining state into an employed one, so the screen, the API and any
  * later caller meet the same check; nothing here is a screen-only rule.
  *
- * Each requirement is an organisation setting (Setup → Workforce → Before joining), off by default (as before):
+ * Each requirement is an organisation setting (Setup → Workforce → Before joining), off by default (as before) except the check
+ * of what a recruitment system handed over:
  * - documents present: every document type mandatory for onboarding has a current document (documents.block_joining_without_mandatory,
  *   the existing HROne-parity switch);
  * - documents verified: each of those has a document HR verified (a recruitment system's own "verified" flag never counts);
  * - details: the profile sections the organisation lists are filled in;
  * - preboarding tasks: the mandatory preboarding items of the joiner's open onboarding plans are done or skipped;
+ * - checked: HR confirmed every section a recruitment system handed over (JoinerChecks; on by default, only for those joiners);
  * - approval: the organisation's joining-approval workflow has run for this joiner and ended approved.
  *
  * A direct hire (someone recorded after they have already joined, in the same action that creates them) has no pre-hire
@@ -57,7 +59,7 @@ final class JoiningReadiness
     /** The states a joiner can be confirmed from (as "Mark as joined" offers). */
     public const FROM = [LifecycleState::PreEmployee, LifecycleState::Preboarding, LifecycleState::Onboarding];
 
-    public function __construct(private readonly SettingsRepository $settings, private readonly DocumentRules $documents) {}
+    public function __construct(private readonly SettingsRepository $settings, private readonly DocumentRules $documents, private readonly JoinerChecks $checks) {}
 
     /** True when the move is a joiner becoming employed (the moves this service guards). */
     public static function guards(LifecycleState $from, LifecycleState $to): bool
@@ -98,6 +100,12 @@ final class JoiningReadiness
                 $open = $this->openPreboardingTasks($employee);
                 $out[] = ['key' => 'tasks', 'label' => 'Preboarding tasks done', 'met' => $open === [],
                     'detail' => $open === [] ? null : 'These preboarding tasks are still open: '.implode(', ', $open).'.'];
+            }
+
+            if ($this->checks->required($employee)) {
+                $open = $this->checks->open($employee);
+                $out[] = ['key' => 'checked', 'label' => 'Details from recruitment checked by HR', 'met' => $open === [],
+                    'detail' => $open === [] ? null : 'HR checks these before joining (Upcoming joiners → Check details): '.implode(', ', $open).'.'];
             }
 
             if (($workflow = $this->approvalWorkflow()) !== null) {
