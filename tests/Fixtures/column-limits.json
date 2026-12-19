@@ -6429,6 +6429,11 @@
    "bytes": 65535,
    "type": "text"
   },
+  "gratuity_applicable": {
+   "size": "tinyint",
+   "type": "integer",
+   "unsigned": false
+  },
   "lwf_applicable": {
    "size": "tinyint",
    "type": "integer",

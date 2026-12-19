@@ -7,6 +7,7 @@ use App\Domain\Compliance\Support\GratuityDetermination;
 use App\Domain\ComplianceReports\Support\ReportCatalogue;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\EmployeePosition;
+use App\Domain\Employment\Models\EmployeeStatutoryDetail;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Organisation\Models\EmployeeEstablishmentAssignment;
 use App\Domain\Organisation\Models\Establishment;
@@ -100,6 +101,9 @@ final class GratuityEntitlements
         $result = fn (string $status, string $reason, array $more = []) => new GratuityDetermination(...$more + ['status' => $status, 'reason' => $reason, 'accrual' => $accrual,
             'rule' => $rule, 'decisive' => $decisive, 'fixedTerm' => $fixedTerm, 'wages' => $wages] + ($coverage === null ? [] : ['coverage' => $coverage]));
 
+        if (! EmployeeStatutoryDetail::gratuityAppliesTo($employee)) {
+            return $result(GratuityDetermination::NOT_APPLICABLE, 'Gratuity is switched off on the employee\'s statutory details.');
+        }
         if ($rule === null) {
             return $result(GratuityDetermination::LEGALLY_UNVERIFIED, "No GRATUITY rule version applies on {$day->toDateString()}.");
         }

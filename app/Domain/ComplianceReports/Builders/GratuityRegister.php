@@ -4,6 +4,7 @@ namespace App\Domain\ComplianceReports\Builders;
 
 use App\Domain\Compliance\Services\ComplianceRules;
 use App\Domain\Compliance\Services\GratuityEntitlements;
+use App\Domain\Compliance\Support\GratuityDetermination;
 use App\Domain\ComplianceReports\Support\ReportContext;
 use App\Domain\ComplianceReports\Support\ReportSheet;
 use App\Domain\Employment\Models\Employee;
@@ -20,7 +21,7 @@ use Carbon\CarbonImmutable;
  * Each row is GratuityEntitlements::accrued(), the calculator full and final settlements use at exit: the rule's
  * parameters decide it (rate, minimum_years, fixed_term_minimum_years, ceiling), a part year counts only in excess of
  * six months, and the status says whether the result can be relied on: Qualifies / Not yet qualified (verified rule),
- * Pending determination, Insufficient data, Legally unverified. Coverage is decided per establishment by the plan.
+ * Pending determination, Insufficient data, Legally unverified; Does not apply when switched off for the person. Coverage is decided per establishment by the plan.
  */
 final class GratuityRegister extends Builder
 {
@@ -57,7 +58,7 @@ final class GratuityRegister extends Builder
                 'reason' => $gratuity->reason,
                 'accrued' => $gratuity->amount,
                 'paid' => $paid > 0 ? round((float) $paid, 2) : null,
-                'nominee' => $nominee ?: 'Not recorded (Form III)',
+                'nominee' => $nominee ?: ($gratuity->status === GratuityDetermination::NOT_APPLICABLE ? null : 'Not recorded (Form III)'),
             ];
         })->values()->all();
 

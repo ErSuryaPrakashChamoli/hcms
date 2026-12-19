@@ -270,6 +270,8 @@ final class SalaryChangeWizard
                     ->visible(fn (Get $get) => $levies->lwf($get('pt_state_code')) !== false),
                 Text::make(fn (Get $get) => new HtmlString('<span class="text-sm">'.e($stateName($get)).' has no labour welfare fund contribution.</span>'))
                     ->visible(fn (Get $get) => $levies->lwf($get('pt_state_code')) === false),
+                Toggle::make('gratuity_applicable')->label('Gratuity applicable')->default($detail?->gratuity_applicable ?? true)
+                    ->helperText('Off for consultants who are not employees.'),
                 Select::make('tax_regime')->label('Tax regime')->options(['old' => 'Old regime', 'new' => 'New regime'])->default($detail?->tax_regime),
                 Textarea::make('statutory_reason')->label('Reason for change')->required(fn (Get $get) => (bool) $get('change_statutory'))->maxLength(1000)->columnSpanFull(),
             ]),
@@ -358,6 +360,7 @@ final class SalaryChangeWizard
             'PF applicable' => $detail === null ? 'Yes (default)' : $yes($detail->pf_applicable), 'ESI applicable' => $yes($detail?->esic_applicable),
             'PT applicable' => $detail === null ? 'Yes (default)' : $yes($detail->pt_applicable),
             'LWF applicable' => ($detail?->lwf_applicable ?? null) === null ? 'Yes (default)' : $yes($detail->lwf_applicable),
+            'Gratuity applicable' => ($detail?->gratuity_applicable ?? null) === null ? 'Yes (default)' : $yes($detail->gratuity_applicable),
             'State (PT and LWF)' => $state['label'] ?? '—', 'Tax regime (statutory details)' => $detail?->tax_regime ? ucfirst((string) $detail->tax_regime) : '—',
             'PAN' => $onFile($detail?->pan), 'UAN' => $onFile($detail?->uan), 'ESI number' => $onFile($detail?->esic_number),
         ];
@@ -420,7 +423,11 @@ final class SalaryChangeWizard
             'pt_state' => $summary['label'],
             'state_source' => $summary['source'],
             'regime' => $detail?->tax_regime ? ucfirst((string) $detail->tax_regime).' regime' : null,
-            'gratuity' => ($context?->legacy->getAttributes()['gratuity_in_ctc'] ?? false) ? 'Part of CTC' : 'Over and above CTC',
+            'gratuity' => match (true) {
+                ! ($detail?->gratuity_applicable ?? true) => 'Does not apply',
+                (bool) ($context?->legacy->getAttributes()['gratuity_in_ctc'] ?? false) => 'Part of CTC',
+                default => 'Over and above CTC',
+            },
             'ids' => ['PAN' => filled($detail?->pan), 'UAN' => filled($detail?->uan), 'ESI number' => filled($detail?->esic_number)],
             'recorded' => $detail !== null,
         ];

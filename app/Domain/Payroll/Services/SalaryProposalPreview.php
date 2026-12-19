@@ -13,6 +13,7 @@ use App\Domain\Compliance\Support\StateLevies;
 use App\Domain\Compliance\Support\StatutoryContext;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\EmployeePosition;
+use App\Domain\Employment\Models\EmployeeStatutoryDetail;
 use App\Domain\Enterprise\Services\CountryPacks;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Organisation\Models\Company;
@@ -222,6 +223,7 @@ final class SalaryProposalPreview
             ...array_replace(StructureFormulas::esiInputs($employee->statutoryDetail, $on), $context->applies('ESI') ? [] : ['esi_applies' => false]),
             // Owner, 2026-11-28: the company decides whether gratuity is part of CTC or over and above it.
             'gratuity_in_ctc' => (bool) ($context->legacy->getAttributes()['gratuity_in_ctc'] ?? false),
+            'gratuity_applies' => EmployeeStatutoryDetail::gratuityAppliesTo($employee),
             'on' => $on,
         ];
     }

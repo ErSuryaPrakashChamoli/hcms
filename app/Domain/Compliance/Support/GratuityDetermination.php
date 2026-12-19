@@ -17,6 +17,9 @@ final class GratuityDetermination
 
     public const NOT_COVERED = 'not_covered';
 
+    /** Owner, 2026-12-19: switched off for the person (a consultant, who is not an employee). */
+    public const NOT_APPLICABLE = 'not_applicable';
+
     public const PENDING = 'pending_determination';
 
     public const INSUFFICIENT_DATA = 'insufficient_data';
@@ -25,6 +28,7 @@ final class GratuityDetermination
 
     private const LABELS = [
         self::ELIGIBLE => ['Eligible', 'Qualifies'], self::NOT_ELIGIBLE => ['Not eligible', 'Not yet qualified'], self::NOT_COVERED => ['Not covered', 'Not covered'],
+        self::NOT_APPLICABLE => ['Does not apply', 'Does not apply'],
         self::PENDING => ['Pending determination', 'Pending determination'], self::INSUFFICIENT_DATA => ['Insufficient data', 'Insufficient data'],
         self::LEGALLY_UNVERIFIED => ['Legally unverified', 'Legally unverified'],
     ];

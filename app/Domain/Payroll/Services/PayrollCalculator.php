@@ -9,6 +9,7 @@ use App\Domain\Compensation\Support\CompensationSegment;
 use App\Domain\Compensation\Support\PayrollCompensation;
 use App\Domain\Compliance\Services\StatutoryEngine;
 use App\Domain\Employment\Models\Employee;
+use App\Domain\Employment\Models\EmployeeStatutoryDetail;
 use App\Domain\Leave\Services\LeaveOutput;
 use App\Domain\Payroll\Inputs\PayrollInputs;
 use App\Domain\Payroll\Models\PayrollAdjustment;
@@ -175,7 +176,8 @@ class PayrollCalculator
             // 21 Nov 2025 they include the part of gross above half, which depends on the balancing component), and — when
             // the company keeps gratuity inside CTC — the gratuity provision, taken off the balancing component (found the
             // same way there and here).
-            $gratuityInCtc = (bool) ($this->statutory->context($c)->legacy->getAttributes()['gratuity_in_ctc'] ?? false) && $segment->ctcMode !== 'components';
+            $gratuityApplies = EmployeeStatutoryDetail::gratuityAppliesTo($employee);
+            $gratuityInCtc = $gratuityApplies && (bool) ($this->statutory->context($c)->legacy->getAttributes()['gratuity_in_ctc'] ?? false) && $segment->ctcMode !== 'components';
             $pfOnCodeWages = CodeWages::inForce($period->end_date);
             // Owner, 2026-12-07: employer ESI inside CTC (esi_employer) is settled on the full-month structure too.
             $esiInCtc = $items->contains(fn ($line) => str_contains((string) $line->component->formulaFor($line->formulaOverride), 'esi_employer'));
@@ -184,7 +186,7 @@ class PayrollCalculator
             $segmentLines = $gratuityInCtc || $pfOnCodeWages || $esiInCtc || $usesGross ? SalaryProposalPreview::lines($segment) : [];
             $balancing = $gratuityInCtc ? $this->structures->balancingCode($segmentLines) : null;
             $settled = null;
-            $settledTotals = function () use (&$settled, &$attributes, $gratuityInCtc, $segment, $segmentLines, $employee, $end, $period, $c): array {
+            $settledTotals = function () use (&$settled, &$attributes, $gratuityInCtc, $gratuityApplies, $segment, $segmentLines, $employee, $end, $period, $c): array {
                 return $settled ??= (array) ($this->structures->preview($segmentLines, $segment->parameters, [
                     'ctc_annual' => $segment->compensation->ctcAnnual, 'variable_target_annual' => $segment->compensation->variableTargetAnnual,
                     'values' => $segment->compensation->componentValues, 'ctc_mode' => $segment->ctcMode,
@@ -192,7 +194,7 @@ class PayrollCalculator
                     'pf_applies' => $this->statutory->pfApplies($c), 'pf_restrict_to_ceiling' => $this->statutory->restrictsPf($c),
                     'esi_applies' => $this->statutory->esiApplies($c), 'esi_disability' => (bool) $employee->statutoryDetail?->isPersonWithDisability($period->end_date),
                     'esi_relief_from' => $employee->statutoryDetail?->esi_relief_from,
-                    'on' => $period->end_date, 'gratuity_in_ctc' => $gratuityInCtc,
+                    'on' => $period->end_date, 'gratuity_in_ctc' => $gratuityInCtc, 'gratuity_applies' => $gratuityApplies,
                 ])['totals'] ?? []);
             };
             // AUD-01 (R2): inside CTC the gratuity rate shapes gross pay, so its version is gated and recorded like any rule.

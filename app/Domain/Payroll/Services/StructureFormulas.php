@@ -277,7 +277,9 @@ final class StructureFormulas
         // Owner, 2026-11-28: the company keeps the gratuity provision inside CTC or over and above it. Inside, it comes out
         // of the balancing component (the structure's last CTC earning worked out from CTC) — through gratuity_ctc in its
         // formula, or taken off it here when the formula does not say so (structures made before the choice existed).
-        $gratuityInCtc = (bool) ($inputs['gratuity_in_ctc'] ?? false) && ! $componentsMode;
+        // Owner, 2026-12-19: someone outside gratuity (a consultant) has no provision, so the CTC gives nothing up for it.
+        $gratuityApplies = (bool) ($inputs['gratuity_applies'] ?? true);
+        $gratuityInCtc = $gratuityApplies && (bool) ($inputs['gratuity_in_ctc'] ?? false) && ! $componentsMode;
         $balancing = $gratuityInCtc ? $this->balancingCode($ordered) : null;
         $gratuityRate = $this->statutory->gratuityRateOn($on);
         // Owner, 2026-12-10: gross_monthly is the CTC less what the employer pays inside it — employer PF, employer ESI when
@@ -407,7 +409,7 @@ final class StructureFormulas
 
         // The gratuity provision: 15/26 of a month's wages under the Code (CodeWages) for each year, set aside a twelfth a
         // month — on the earnings, which (inside CTC) depend on it; a few passes settle it.
-        $provision = function (array $rows) use ($ordered, $gratuityRate, $on): array {
+        $provision = function (array $rows) use ($ordered, $gratuityRate, $gratuityApplies, $on): array {
             $byCode = collect($ordered)->mapWithKeys(fn ($l) => [$l['component']->code => $l['component']]);
             $core = 0.0;
             $total = 0.0;
@@ -421,7 +423,7 @@ final class StructureFormulas
             }
             $wages = CodeWages::of(round($core, 2), round($total, 2), $on);
 
-            return ['wages' => $wages, 'amount' => $gratuityRate !== null ? WholeRupees::component($wages * $gratuityRate) : 0.0];
+            return ['wages' => $wages, 'amount' => $gratuityApplies && $gratuityRate !== null ? WholeRupees::component($wages * $gratuityRate) : 0.0];
         };
         $gratuity = 0.0;
         $pfFixed = null;

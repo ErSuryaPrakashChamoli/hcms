@@ -51,6 +51,7 @@ class StatutoryDetailsDataset extends Dataset
             'pf_applicable' => ['label' => 'PF applicable', 'type' => 'boolean', 'value' => fn ($e) => (bool) $s($e)?->pf_applicable],
             'esi_applicable' => ['label' => 'ESI applicable', 'type' => 'boolean', 'value' => fn ($e) => (bool) $s($e)?->esic_applicable],
             'pt_applicable' => ['label' => 'PT applicable', 'type' => 'boolean', 'value' => fn ($e) => (bool) $s($e)?->pt_applicable],
+            'gratuity_applicable' => ['label' => 'Gratuity applicable', 'type' => 'boolean', 'value' => fn ($e) => (bool) ($s($e)?->gratuity_applicable ?? true)],
             'pt_state' => ['label' => 'PT state', 'type' => 'string', 'value' => fn ($e) => $s($e)?->pt_state_code],
             'tax_regime' => ['label' => 'Tax regime', 'type' => 'string', 'value' => fn ($e) => $s($e)?->tax_regime],
             'has_bank' => ['label' => 'Bank account on file', 'type' => 'boolean', 'value' => fn ($e) => $bank($e) !== null],

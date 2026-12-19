@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /** Sensitive (blueprint §80): identifiers encrypted at rest, masked in audit, viewing audited. */
-#[Fillable(['tenant_id', 'employee_id', 'pan', 'aadhaar_reference', 'uan', 'pf_number', 'esic_number', 'pf_applicable', 'esic_applicable', 'pt_applicable', 'lwf_applicable', 'tax_regime', 'pt_state_code', 'metadata', 'disability_category', 'disability_from', 'esi_relief_from'])]
+#[Fillable(['tenant_id', 'employee_id', 'pan', 'aadhaar_reference', 'uan', 'pf_number', 'esic_number', 'pf_applicable', 'esic_applicable', 'pt_applicable', 'lwf_applicable', 'gratuity_applicable', 'tax_regime', 'pt_state_code', 'metadata', 'disability_category', 'disability_from', 'esi_relief_from'])]
 #[Hidden(['pan', 'aadhaar_reference', 'uan', 'pf_number', 'esic_number', 'pan_hash', 'aadhaar_hash'])]
 class EmployeeStatutoryDetail extends Model
 {
@@ -23,7 +23,16 @@ class EmployeeStatutoryDetail extends Model
     public const SENSITIVE = ['pan', 'aadhaar_reference', 'uan', 'pf_number', 'esic_number'];
 
     /** Owner, 2026-11-28: LWF follows the employee's state unless switched off (null = applies where the state has one). */
-    protected $attributes = ['lwf_applicable' => null];
+    protected $attributes = ['lwf_applicable' => null, 'gratuity_applicable' => null];
+
+    /**
+     * Owner, 2026-12-19: whether gratuity applies to the employee — everyone, unless switched off for someone who is not
+     * an employee, such as a consultant. The salary breakup, payroll, the settlement and the gratuity register all ask here.
+     */
+    public static function gratuityAppliesTo(Employee $employee): bool
+    {
+        return (bool) ($employee->loadMissing('statutoryDetail')->statutoryDetail?->gratuity_applicable ?? true);
+    }
 
     /**
      * HROne parity WO-3: an Aadhaar reference shorter than this (a "last four digits" reference) is too short to identify
@@ -69,6 +78,7 @@ class EmployeeStatutoryDetail extends Model
             'esic_applicable' => 'boolean',
             'pt_applicable' => 'boolean',
             'lwf_applicable' => 'boolean',
+            'gratuity_applicable' => 'boolean',
             // AUD-02 (R1): ESI for a person with disability.
             'disability_from' => 'date',
             'esi_relief_from' => 'date',

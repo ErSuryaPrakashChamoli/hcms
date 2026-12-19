@@ -660,6 +660,14 @@ The statutory positions behind these changes were researched first; see
   - Preview totals carry `gratuity`, `gratuity_in_ctc` and `gratuity_wages`. The Current salary card shows
     "Gratuity (part of CTC)" under employer contributions, or a note "over and above CTC". The Compare step lists it.
   - No gratuity line is posted in payroll: the accounting provision stays actuarial.
+  - **People outside gratuity (2026-12-19).** `employee_statutory_details.gratuity_applicable` (null = applies) takes a
+    person, such as a consultant who is not an employee, out of gratuity. It is set on Edit employee → Statutory, the
+    salary wizard or the Employee statutory upload. `EmployeeStatutoryDetail::gratuityAppliesTo` is the one reader:
+    - the breakup and payroll have no provision, so where gratuity is part of CTC that amount goes back into gross pay;
+    - the settlement adds no gratuity line (`GratuityDetermination::NOT_APPLICABLE`);
+    - the gratuity register lists the person as "Does not apply".
+    It is a switch on the person, not on the employment type: fixed-term and contract employees do earn gratuity.
+    Tests: `tests/Feature/Compliance/GratuityApplicableTest.php`.
 - **Employer costs in and over CTC.** `SalaryRevisions::side` splits employer contributions into two groups, so gross
   pay plus the contributions in CTC still come to the CTC:
   - `employer` (in CTC): employer PF when the structure balances against it, and the gratuity provision when the

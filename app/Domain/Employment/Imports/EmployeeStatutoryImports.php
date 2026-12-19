@@ -26,7 +26,8 @@ final class EmployeeStatutoryImports extends RowImports
 
     public const TYPE = 'employee_statutory';
 
-    private const APPLICABILITY = ['pf_applicable' => 'PF applicable', 'esi_applicable' => 'ESI applicable', 'pt_applicable' => 'PT applicable', 'lwf_applicable' => 'LWF applicable'];
+    private const APPLICABILITY = ['pf_applicable' => 'PF applicable', 'esi_applicable' => 'ESI applicable', 'pt_applicable' => 'PT applicable', 'lwf_applicable' => 'LWF applicable',
+        'gratuity_applicable' => 'Gratuity applicable'];
 
     /** Upload field => statutory detail column, where they differ. */
     private const COLUMNS = ['esi_applicable' => 'esic_applicable', 'pt_state' => 'pt_state_code'];
@@ -47,6 +48,8 @@ final class EmployeeStatutoryImports extends RowImports
             // 2026-11-29 statutory audit (AUD-02, R1): ESI for a person with disability.
             'disability_category' => ['Person with disability for ESI (rpwd / national_trust / no)', false], 'disability_from' => ['Person with disability from (YYYY-MM-DD)', false],
             'esi_relief_from' => ['ESI employer relief from (YYYY-MM-DD)', false],
+            // Owner, 2026-12-19: no for consultants who are not employees.
+            'gratuity_applicable' => ['Gratuity applicable (yes/no)', false],
         ];
     }
 
@@ -67,7 +70,7 @@ final class EmployeeStatutoryImports extends RowImports
 
     protected function aliases(): array
     {
-        return ['pf' => 'pf_applicable', 'esi' => 'esi_applicable', 'esic_applicable' => 'esi_applicable', 'pt' => 'pt_applicable', 'lwf' => 'lwf_applicable', 'pt_state_code' => 'pt_state', 'state' => 'pt_state',
+        return ['pf' => 'pf_applicable', 'esi' => 'esi_applicable', 'esic_applicable' => 'esi_applicable', 'pt' => 'pt_applicable', 'lwf' => 'lwf_applicable', 'gratuity' => 'gratuity_applicable', 'pt_state_code' => 'pt_state', 'state' => 'pt_state',
             'regime' => 'tax_regime', 'pan_number' => 'pan', 'aadhaar' => 'aadhaar_reference', 'uan_number' => 'uan', 'esic_number' => 'esi_number', 'esi_ip_number' => 'esi_number'];
     }
 
@@ -253,6 +256,7 @@ final class EmployeeStatutoryImports extends RowImports
                 ['Person with disability for ESI (rpwd / national_trust / no)', 'No', 'rpwd (Rights of Persons with Disabilities Act, 2016) or national_trust (National Trust Act, 1999) raises the ESI wage ceiling to ₹25,000; no clears it; blank leaves it.', ''],
                 ['Person with disability from (YYYY-MM-DD)', 'No', 'The date the disability applies from (the ESI ceiling follows it).', ''],
                 ['ESI employer relief from (YYYY-MM-DD)', 'No', 'Start of the employer-share relief the Central Government bears for a person with disability (3 years under the ESI rule).', ''],
+                ['Gratuity applicable (yes/no)', 'No', 'Whether gratuity applies (no for consultants who are not employees); blank leaves it.', 'yes'],
             ],
             'notes' => [
                 'Blank cells keep what is on file.',

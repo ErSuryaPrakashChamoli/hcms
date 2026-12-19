@@ -202,6 +202,7 @@ final class EmployeeProfileDetails
             $this->fact('ESIC number', $number($detail?->esic_number), key: $esic),
             $this->fact('Professional tax applicable', $yesNo($detail?->pt_applicable)),
             $this->fact('Professional tax state', $this->stateName($detail?->pt_state_code), key: $pt),
+            $this->fact('Gratuity applicable', $yesNo($detail?->gratuity_applicable ?? true)),
             $this->fact('Tax regime', $detail?->tax_regime ? ucfirst((string) $detail->tax_regime).' regime' : null, key: true),
         ]);
         $area['revealable'] = $detail !== null && collect(['pan', 'aadhaar_reference', 'uan', 'pf_number', 'esic_number'])->contains(fn ($c) => filled($detail->getAttribute($c)));

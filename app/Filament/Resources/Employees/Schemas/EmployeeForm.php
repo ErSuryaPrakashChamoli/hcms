@@ -176,6 +176,9 @@ class EmployeeForm
             // Owner, 2026-11-28: LWF on the employee too; off for the supervisory or managerial staff a state's Act leaves out.
             Toggle::make('lwf_applicable')->label('Labour welfare fund applicable')->inline(false)->default(true)
                 ->helperText('Off for staff the state\'s Act leaves out, such as managers.'),
+            // Owner, 2026-12-19: consultants held here who are not employees stay out of gratuity.
+            Toggle::make('gratuity_applicable')->label('Gratuity applicable')->inline(false)->default(true)
+                ->helperText('Off for consultants who are not employees.'),
             // A state code the statutory rules use, each saying what it levies; a code recorded earlier that is not in the list
             // stays selectable. It decides professional tax and LWF alike.
             Select::make('pt_state_code')->label('State (decides professional tax and LWF)')->searchable()
