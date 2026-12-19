@@ -19,11 +19,13 @@ use Illuminate\Database\Eloquent\Model;
  * RMS integration: turns the organisation values a recruitment system sends (names as shown there, or codes) into HumIQ
  * records, for one hand-over. For every value, in this order:
  *
- *  1. an explicit mapping saved for this integration (IntegrationMappings: "Business Development" → Sales), checked
+ *  1. the HumIQ code the recruitment system sent with it (contract 1.2: chosen there from the lists RecruitmentCatalogue
+ *     gives it), when that record exists and applies to the company; a code that no longer does falls back to the name;
+ *  2. an explicit mapping saved for this integration (IntegrationMappings: "Business Development" → Sales), checked
  *     against the hire's company (a mapped record that does not apply to the company is asked again);
- *  2. HumIQ's own names and codes through MasterResolver (code, exact name, mappings people confirmed), only among the
+ *  3. HumIQ's own names and codes through MasterResolver (code, exact name, mappings people confirmed), only among the
  *     records that apply to the company;
- *  3. otherwise a question for HR ("needs review"): map it to an existing record (saved for every later event), or leave
+ *  4. otherwise a question for HR ("needs review"): map it to an existing record (saved for every later event), or leave
  *     an optional value blank for this event. Nothing is ever created from a recruitment value.
  *
  * The company must be one the connection may hire into (else the event is refused, 403 company_not_permitted); a
@@ -55,7 +57,7 @@ final class RecruitmentMasters
         $questions = [];
         $notes = [];
 
-        $companyId = $this->company($system, $session, $offer->position['company'] ?? null, $questions, $answers);
+        $companyId = $this->company($system, $session, $offer->position['company'] ?? null, $offer->codes['company'] ?? null, $questions, $answers);
         $position = $companyId !== null ? ['company_id' => $companyId] : [];
 
         foreach (self::DIMENSIONS as $dimension => [$master, $column]) {
@@ -68,7 +70,8 @@ final class RecruitmentMasters
 
                 continue;
             }
-            $id = $this->dimension($system, $session, $dimension, $master, $value, $companyId, $questions);
+            $id = $this->byCode($session, $master, $offer->codes[$dimension] ?? null, $companyId)
+                ?? $this->dimension($system, $session, $dimension, $master, $value, $companyId, $questions);
             if ($id !== null) {
                 $position[$column] = $id;
             }
@@ -84,14 +87,14 @@ final class RecruitmentMasters
      * @param  list<array<string, mixed>>  $questions
      * @param  array<string, scalar>  $answers  company = the company HR chose for an offer that named none
      */
-    private function company(IntegrationSystem $system, ResolutionSession $session, ?string $value, array &$questions, array $answers = []): ?int
+    private function company(IntegrationSystem $system, ResolutionSession $session, ?string $value, ?string $code, array &$questions, array $answers = []): ?int
     {
         $permitted = $system->permittedCompanyIds();
         if ($permitted === []) {
             throw new IntegrationRejected('This connection has no companies to hire into. Choose them on the connection page.', 'company_not_permitted', 403);
         }
-        $id = null;
-        if ($value !== null) {
+        $id = $this->byCode($session, 'company', $code, null);
+        if ($id === null && $value !== null) {
             $mapped = $this->mappings->mapped($system, 'company', $value);
             $id = $mapped instanceof Company ? (int) $mapped->getKey() : null;
             if ($id === null) {
@@ -116,6 +119,17 @@ final class RecruitmentMasters
             'candidates' => $permitted, 'message' => $value === null ? 'Choose the company to hire into.' : "Company '{$value}' is not known here."];
 
         return null;
+    }
+
+    /** The record with this HumIQ code, when there is one that applies to the company. */
+    private function byCode(ResolutionSession $session, string $master, ?string $code, ?int $companyId): ?int
+    {
+        if ($code === null) {
+            return null;
+        }
+        $resolution = $session->resolve($master, code: $code, companyId: $companyId);
+
+        return $resolution->ok() && $resolution->id > 0 ? (int) $resolution->id : null;
     }
 
     /** @param  list<array<string, mixed>>  $questions */

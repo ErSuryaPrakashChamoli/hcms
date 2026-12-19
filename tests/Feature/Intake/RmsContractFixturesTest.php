@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Compensation\Models\SalaryStructure;
 use App\Domain\Documents\Models\EmployeeDocument;
 use App\Domain\Documents\Services\Documents;
 use App\Domain\Employment\Models\Employee;
@@ -10,6 +11,7 @@ use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\Department;
 use App\Domain\Organisation\Models\Designation;
 use App\Domain\Organisation\Models\EmploymentType;
+use App\Domain\Organisation\Models\Grade;
 use App\Domain\Organisation\Models\Location;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -18,7 +20,7 @@ require_once __DIR__.'/../Integration/RecruitmentTestHelpers.php';
 require_once __DIR__.'/../Workflow/WorkflowTestHelpers.php';
 
 /*
- * Contract 1.1 between RecruitmentEdge (RMS) and HumIQ, checked from HumIQ's side against the fixtures RecruitmentEdge
+ * Contract 1.2 between RecruitmentEdge (RMS) and HumIQ, checked from HumIQ's side against the fixtures RecruitmentEdge
  * commits (tests/Fixtures/humiq/*.json there; copied byte for byte to tests/Fixtures/rms-contract-1.1/ here). RMS's own
  * tests prove it sends exactly that request and handles exactly those acknowledgements; these prove HumIQ accepts the
  * request as sent (signature included) and sends acknowledgements of the same shape. A change on either side that
@@ -58,6 +60,7 @@ beforeEach(function () {
     Department::factory()->create(['code' => 'ENG', 'name' => 'Engineering']);
     Designation::factory()->create(['code' => 'SWE', 'name' => 'Software Engineer']);
     EmploymentType::factory()->create(['code' => 'PERM', 'name' => 'Permanent']);
+    $this->grade = Grade::factory()->create(['code' => 'G1', 'name' => 'Grade 1']);
     // RMS names the manager by HumIQ employee code.
     Employee::query()->whereKey(employeeWithUser()->id)->update(['employee_code' => 'EMP00012', 'work_email' => 'manager@acme.example.com']);
     $this->rms = rmsConnection([$this->company->id], 'handed_over');
@@ -90,6 +93,10 @@ it('accepts RecruitmentEdge\'s committed candidate.handed_over request exactly a
         ->and($joiner->person->first_name)->toBe('Asha')
         ->and($handOver->handover_reference)->toBe('HO-2026-000001')
         ->and($handOver->status)->toBe('upcoming')
+        // What the salary is worked out from: the CTC, the salary structure and the grade chosen in RMS from HumIQ's lists.
+        ->and($handOver->offered_ctc)->toBe('1200000.00')
+        ->and($handOver->salary_structure_id)->toBe(SalaryStructure::query()->where('code', 'STANDARD')->sole()->id)
+        ->and($handOver->position_ids['grade_id'])->toBe($this->grade->id)
         ->and(($this->deliveries)('employee.created'))->toHaveCount(1)
         // A file whose bytes do not match the sender's SHA-256 is never stored.
         ->and(EmployeeDocument::query()->count())->toBe(0)
@@ -112,7 +119,7 @@ it('sends handover.on_hold and handover.rejected in the shape RecruitmentEdge\'s
     };
 
     // An organisation value HumIQ does not know: parked, HR matches it.
-    $send('evt-hold', array_replace_recursive($envelope['data'], ['position' => ['department' => 'Research'], 'documents' => []]))->assertStatus(202);
+    $send('evt-hold', array_replace_recursive($envelope['data'], ['position' => ['department' => 'Research', 'codes' => ['department' => 'RES']], 'documents' => []]))->assertStatus(202);
     // No hand-over reference: refused.
     $data = $envelope['data'];
     unset($data['handover']);

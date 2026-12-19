@@ -5310,6 +5310,93 @@
                 }
             }
         },
+        "/api/v1/integrations/{system}/masters": {
+            "get": {
+                "operationId": "api.v1.integrations.masters.show",
+                "tags": [
+                    "integrations"
+                ],
+                "summary": "The companies, organisation records and salary structures a recruitment connection may hire with, by code (no pay, no personal data)",
+                "x-scope": "integrations.read",
+                "x-audience": "integration",
+                "x-data-classification": "internal",
+                "parameters": [
+                    {
+                        "name": "system",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/CorrelationId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The codes the connection may send (hand-over contract 1.2)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RecruitmentMasters"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired key (or bad signature)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Key lacks the scope, is used from an address outside its IP allowlist (ip_not_allowed), or tenant refused",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Unknown record (including another tenant's)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation or business rule",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Rate limited",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/integrations/{system}/references": {
             "get": {
                 "operationId": "api.v1.integrations.references.show",
@@ -12476,7 +12563,22 @@
                                 "type": [
                                     "string",
                                     "null"
-                                ]
+                                ],
+                                "description": "The cost to company of one year."
+                            },
+                            "variable_pay": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "The part of `ctc` that is variable, for one year (never more than `ctc`)."
+                            },
+                            "joining_bonus": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "Paid once; not part of `ctc`."
                             },
                             "currency": {
                                 "type": [
@@ -12488,7 +12590,8 @@
                                 "type": [
                                     "string",
                                     "null"
-                                ]
+                                ],
+                                "description": "The code (or name) of the HumIQ salary structure the pay is split by."
                             }
                         }
                     },
@@ -12536,6 +12639,57 @@
                                     "string",
                                     "null"
                                 ]
+                            },
+                            "codes": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "description": "The HumIQ codes of the same values, from GET …/masters: tried before the names.",
+                                "properties": {
+                                    "company": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "location": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "department": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "designation": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "grade": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "level": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "employment_type": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                }
                             }
                         }
                     },
@@ -12603,6 +12757,165 @@
                             "null"
                         ],
                         "description": "offer.declined: a HumIQ not-joining reason code (else candidate_declined)."
+                    }
+                }
+            },
+            "RecruitmentMasters": {
+                "type": "object",
+                "required": [
+                    "data"
+                ],
+                "properties": {
+                    "data": {
+                        "type": "object",
+                        "properties": {
+                            "generated_at": {
+                                "type": "string",
+                                "format": "date-time"
+                            },
+                            "company": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/RecruitmentMaster"
+                                }
+                            },
+                            "location": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/RecruitmentMaster"
+                                }
+                            },
+                            "department": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/RecruitmentMaster"
+                                }
+                            },
+                            "designation": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/RecruitmentMaster"
+                                }
+                            },
+                            "grade": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/RecruitmentMaster"
+                                }
+                            },
+                            "level": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/RecruitmentMaster"
+                                }
+                            },
+                            "employment_type": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/RecruitmentMaster"
+                                }
+                            },
+                            "salary_structure": {
+                                "type": "array",
+                                "items": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/RecruitmentMaster"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "versions": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "effective_from": {
+                                                                "type": "string",
+                                                                "format": "date"
+                                                            },
+                                                            "effective_to": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "format": "date"
+                                                            },
+                                                            "currency": {
+                                                                "type": "string"
+                                                            },
+                                                            "company": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "description": "The only company it is for (its code), or null."
+                                                            },
+                                                            "applies_to": {
+                                                                "type": "object",
+                                                                "description": "Position field => the codes it is for. Every field listed must match.",
+                                                                "additionalProperties": {
+                                                                    "type": "array",
+                                                                    "items": {
+                                                                        "type": "string"
+                                                                    }
+                                                                }
+                                                            },
+                                                            "other_conditions": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "string"
+                                                                },
+                                                                "description": "HumIQ-only details it is also narrowed by (business unit, team, …): HR sets them."
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "RecruitmentMaster": {
+                "type": "object",
+                "required": [
+                    "code",
+                    "name"
+                ],
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "legal_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Companies only."
+                    },
+                    "companies": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Codes of the permitted companies it applies to; null = all of them. Not on companies."
+                    },
+                    "aliases": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Your own values HR already mapped to this record."
                     }
                 }
             },

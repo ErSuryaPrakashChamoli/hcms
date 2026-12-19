@@ -15188,6 +15188,14 @@
    "bytes": 65535,
    "type": "text"
   },
+  "offered_joining_bonus": {
+   "bytes": 65535,
+   "type": "text"
+  },
+  "offered_variable_pay": {
+   "bytes": 65535,
+   "type": "text"
+  },
   "preboarding_completed_at": {
    "type": "timestamp"
   },

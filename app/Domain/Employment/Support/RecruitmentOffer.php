@@ -14,9 +14,13 @@ use Throwable;
  *
  *   candidate {id, first_name, middle_name, last_name, date_of_birth, gender, personal_email, personal_phone},
  *   application_id, requisition_id,
- *   offer {id, status, released_at, accepted_at, expected_joining_date, ctc, currency, salary_template},
- *   position {company, location, department, designation, grade, level, employment_type},
+ *   offer {id, status, released_at, accepted_at, expected_joining_date, ctc, variable_pay, joining_bonus, currency, salary_template},
+ *   position {company, location, department, designation, grade, level, employment_type, codes {the same fields}},
  *   manager {employee_code, email} | null, documents [{type, file_name, url, sha256}], reason? (not-joined reason code)
+ *
+ * offer.ctc is the CTC of one year; offer.variable_pay the part of it that is variable (never more than it);
+ * offer.joining_bonus is paid once and is not in it. position.codes are HumIQ's own codes, chosen in the recruitment
+ * system from the lists HumIQ gives it (GET …/masters): tried before the names.
  */
 final class RecruitmentOffer
 {
@@ -35,6 +39,7 @@ final class RecruitmentOffer
      * @param  array{employee_code: ?string, email: ?string}|null  $manager
      * @param  list<array{type: string, file_name: string, url: string, sha256: string}>  $documents
      * @param  list<array{type: string, problem: string}>  $documentProblems
+     * @param  array<string, string>  $codes  position field => HumIQ code, only the fields sent with one
      */
     public function __construct(
         public readonly string $candidateReference,
@@ -56,6 +61,9 @@ final class RecruitmentOffer
         public readonly ?string $reason,
         /** candidate.handed_over: {reference, handed_over_at: ?Carbon, preboarding_completed_at: ?Carbon}, null when absent */
         public readonly ?array $handover = null,
+        public readonly ?string $variablePay = null,
+        public readonly ?string $joiningBonus = null,
+        public readonly array $codes = [],
     ) {}
 
     /** The application reference an event is about (the hub stores it at receipt), or null when it has none. */
@@ -99,8 +107,13 @@ final class RecruitmentOffer
         }
 
         $places = [];
+        $codes = [];
+        $sentCodes = is_array($position['codes'] ?? null) ? $position['codes'] : [];
         foreach (self::POSITION_FIELDS as $field) {
-            $places[$field] = self::text($position[$field] ?? null, 191);
+            if (($code = self::text($sentCodes[$field] ?? null, 64)) !== null) {
+                $codes[$field] = $code;
+            }
+            $places[$field] = self::text($position[$field] ?? null, 191) ?? $code;
         }
 
         $manager = null;
@@ -110,10 +123,12 @@ final class RecruitmentOffer
             $manager = $code === null && $managerEmail === null ? null : ['employee_code' => $code, 'email' => $managerEmail !== null ? mb_strtolower($managerEmail) : null];
         }
 
-        $ctc = self::text($offer['ctc'] ?? null, 32);
-        if ($ctc !== null) {
-            (is_numeric($ctc) && (float) $ctc >= 0 && (float) $ctc < 1e13) || self::refuse('offer.ctc must be a non-negative amount.');
+        $ctc = self::amount($offer, 'ctc');
+        $variablePay = self::amount($offer, 'variable_pay');
+        if ($variablePay !== null && $ctc !== null && round((float) $variablePay, 2) > round((float) $ctc, 2)) {
+            self::refuse('offer.variable_pay is part of offer.ctc and cannot be more than it.');
         }
+        $joiningBonus = self::amount($offer, 'joining_bonus');
         $currency = self::text($offer['currency'] ?? null, 8);
         if ($currency !== null) {
             preg_match('/^[A-Za-z]{3}$/', $currency) === 1 || self::refuse('offer.currency must be a three-letter code.');
@@ -150,6 +165,9 @@ final class RecruitmentOffer
             documentProblems: $problems,
             reason: $reason !== null ? mb_strtolower($reason) : null,
             handover: $handover,
+            variablePay: $variablePay,
+            joiningBonus: $joiningBonus,
+            codes: $codes,
         );
     }
 
@@ -171,7 +189,7 @@ final class RecruitmentOffer
      * The same offer with the organisation values the hand-over keeps (the latest each RMS event set, whatever order the
      * events arrived in).
      *
-     * @param  array<string, string|null>  $position
+     * @param  array<string, mixed>  $position  the names, and the codes under `codes`
      * @param  array{employee_code: ?string, email: ?string}|null  $manager
      */
     public function withSnapshot(array $position, ?array $manager, ?string $salaryTemplate): self
@@ -179,7 +197,8 @@ final class RecruitmentOffer
         return new self($this->candidateReference, $this->applicationReference, $this->offerReference, $this->requisitionReference, $this->candidate,
             $this->offerStatus, $this->releasedAt, $this->acceptedAt, $this->expectedJoiningDate, $this->ctc, $this->currency, $salaryTemplate,
             array_replace(array_fill_keys(self::POSITION_FIELDS, null), array_intersect_key($position, array_flip(self::POSITION_FIELDS))), $manager,
-            $this->documents, $this->documentProblems, $this->reason, $this->handover);
+            $this->documents, $this->documentProblems, $this->reason, $this->handover, $this->variablePay, $this->joiningBonus,
+            array_intersect_key(array_filter((array) ($position['codes'] ?? []), 'is_string'), array_flip(self::POSITION_FIELDS)));
     }
 
     /** The person attributes a new joiner gets (first name required). @return array<string, string> */
@@ -233,6 +252,15 @@ final class RecruitmentOffer
         }
 
         return [$documents, $problems];
+    }
+
+    /** @param  array<string, mixed>  $offer */
+    private static function amount(array $offer, string $field): ?string
+    {
+        $amount = self::text($offer[$field] ?? null, 32);
+        $amount === null || (is_numeric($amount) && (float) $amount >= 0 && (float) $amount < 1e13) || self::refuse("offer.{$field} must be a non-negative amount.");
+
+        return $amount;
     }
 
     private static function text(mixed $value, ?int $limit): ?string

@@ -5,6 +5,7 @@ namespace App\Support\Api;
 use App\Domain\Employment\Requirements\EmploymentRequirements;
 use App\Domain\Employment\Services\RecruitmentDocuments;
 use App\Domain\Employment\Services\RecruitmentHandOvers;
+use App\Domain\Employment\Support\RecruitmentOffer;
 use App\Domain\Integration\Models\InboundEvent;
 use App\Domain\Integration\Services\RecruitmentConnections;
 use Illuminate\Routing\Route;
@@ -43,6 +44,7 @@ final class OpenApiGenerator
         'api.v1.bgv.checks.store' => 'Report background-verification results (signed by the bound bgv integration; replay-safe and idempotent)',
         'api.v1.integrations.references.show' => 'Resolve this integration\'s external id to the HumIQ record',
         'api.v1.integrations.handovers.show' => 'Where a recruitment hand-over stands: status, joiner code and lifecycle state, joining requirements (keys) and documents',
+        'api.v1.integrations.masters.show' => 'The companies, organisation records and salary structures a recruitment connection may hire with, by code (no pay, no personal data)',
         'api.v1.employees.index' => 'List employees (sensitive fields never included in lists)',
         'api.v1.employees.show' => 'One employee (sensitive block only with ?include=sensitive and employees.sensitive.read; audited)',
         'api.v1.employees.store' => 'Hire an employee (Idempotency-Key honoured)',
@@ -80,6 +82,7 @@ final class OpenApiGenerator
         'api.v1.career.movements' => 'list',
         'api.v1.engagement.my-surveys' => 'list',
         'api.v1.communications.preferences' => 'record',
+        'api.v1.integrations.masters.show' => 'record',
     ];
 
     /** Operations that check the employment data requirements (master relationships R2) and may answer warnings. */
@@ -202,6 +205,7 @@ final class OpenApiGenerator
             in_array($name, self::HIRES, true) => [
                 '201' => ['description' => 'Created. When the employment data requirements found gaps on Warn, `meta` lists them; without warnings there is no `meta`.', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/RecordWithRequirementWarnings']]]],
             ] + ($name === 'api.v1.pre-employees.store' ? ['200' => ['description' => 'An idempotent replay of the same offer.external_reference', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/RecordWithRequirementWarnings']]]]] : []),
+            $name === 'api.v1.integrations.masters.show' => ['200' => ['description' => 'The codes the connection may send (hand-over contract 1.2)', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/RecruitmentMasters']]]]],
             ($name !== '' && isset(self::UNPAGED[$name])) => ['200' => ['description' => self::UNPAGED[$name] === 'list' ? 'A list (not paged)' : 'OK', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/'.(self::UNPAGED[$name] === 'list' ? 'List' : 'Record')]]]]],
             $name === 'api.v1.integrations.events.store' => [
                 '202' => ['description' => 'Received; applied asynchronously (read the outcome at events.show)', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/InboundEventStatus']]]],
@@ -330,13 +334,32 @@ final class OpenApiGenerator
                             'date_of_birth' => ['type' => ['string', 'null'], 'format' => 'date'], 'gender' => ['type' => ['string', 'null']], 'personal_email' => ['type' => ['string', 'null'], 'format' => 'email'], 'personal_phone' => ['type' => ['string', 'null']]]],
                         'application_id' => ['type' => 'string'], 'requisition_id' => ['type' => ['string', 'null']],
                         'offer' => ['type' => 'object', 'properties' => ['id' => ['type' => 'string'], 'status' => ['type' => ['string', 'null']], 'released_at' => ['type' => ['string', 'null'], 'format' => 'date-time'], 'accepted_at' => ['type' => ['string', 'null'], 'format' => 'date-time'],
-                            'expected_joining_date' => ['type' => ['string', 'null'], 'format' => 'date'], 'ctc' => ['type' => ['string', 'null']], 'currency' => ['type' => ['string', 'null']], 'salary_template' => ['type' => ['string', 'null']]]],
-                        'position' => ['type' => 'object', 'properties' => array_fill_keys(['company', 'location', 'department', 'designation', 'grade', 'level', 'employment_type'], ['type' => ['string', 'null']])],
+                            'expected_joining_date' => ['type' => ['string', 'null'], 'format' => 'date'], 'ctc' => ['type' => ['string', 'null'], 'description' => 'The cost to company of one year.'],
+                            'variable_pay' => ['type' => ['string', 'null'], 'description' => 'The part of `ctc` that is variable, for one year (never more than `ctc`).'],
+                            'joining_bonus' => ['type' => ['string', 'null'], 'description' => 'Paid once; not part of `ctc`.'],
+                            'currency' => ['type' => ['string', 'null']], 'salary_template' => ['type' => ['string', 'null'], 'description' => 'The code (or name) of the HumIQ salary structure the pay is split by.']]],
+                        'position' => ['type' => 'object', 'properties' => array_fill_keys(RecruitmentOffer::POSITION_FIELDS, ['type' => ['string', 'null']])
+                            + ['codes' => ['type' => ['object', 'null'], 'description' => 'The HumIQ codes of the same values, from GET …/masters: tried before the names.', 'properties' => array_fill_keys(RecruitmentOffer::POSITION_FIELDS, ['type' => ['string', 'null']])]]],
                         'manager' => ['type' => ['object', 'null'], 'properties' => ['employee_code' => ['type' => ['string', 'null']], 'email' => ['type' => ['string', 'null']]]],
                         'documents' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['type', 'file_name', 'url', 'sha256'], 'properties' => ['type' => ['type' => 'string', 'enum' => array_keys(RecruitmentDocuments::TYPES)],
                             'file_name' => ['type' => 'string'], 'url' => ['type' => 'string', 'format' => 'uri'], 'sha256' => ['type' => 'string', 'pattern' => '^[a-f0-9]{64}$']]]],
                         'reason' => ['type' => ['string', 'null'], 'description' => 'offer.declined: a HumIQ not-joining reason code (else candidate_declined).'],
                     ]],
+                'RecruitmentMasters' => ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'object', 'properties' => [
+                    'generated_at' => ['type' => 'string', 'format' => 'date-time'],
+                    ...array_fill_keys([...RecruitmentOffer::POSITION_FIELDS], ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/RecruitmentMaster']]),
+                    'salary_structure' => ['type' => 'array', 'items' => ['allOf' => [['$ref' => '#/components/schemas/RecruitmentMaster'], ['type' => 'object', 'properties' => ['versions' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [
+                        'effective_from' => ['type' => 'string', 'format' => 'date'], 'effective_to' => ['type' => ['string', 'null'], 'format' => 'date'], 'currency' => ['type' => 'string'],
+                        'company' => ['type' => ['string', 'null'], 'description' => 'The only company it is for (its code), or null.'],
+                        'applies_to' => ['type' => 'object', 'description' => 'Position field => the codes it is for. Every field listed must match.', 'additionalProperties' => ['type' => 'array', 'items' => ['type' => 'string']]],
+                        'other_conditions' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'HumIQ-only details it is also narrowed by (business unit, team, …): HR sets them.'],
+                    ]]]]]]]],
+                ]]]],
+                'RecruitmentMaster' => ['type' => 'object', 'required' => ['code', 'name'], 'properties' => ['code' => ['type' => 'string'], 'name' => ['type' => 'string'],
+                    'legal_name' => ['type' => ['string', 'null'], 'description' => 'Companies only.'],
+                    'companies' => ['type' => ['array', 'null'], 'items' => ['type' => 'string'], 'description' => 'Codes of the permitted companies it applies to; null = all of them. Not on companies.'],
+                    'aliases' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Your own values HR already mapped to this record.'],
+                ]],
                 'RecruitmentJoinerData' => ['type' => 'object', 'properties' => [
                     'employee_id' => ['type' => 'integer'], 'employee_code' => ['type' => 'string'], 'source' => ['type' => 'string', 'enum' => ['rms']], 'integration' => ['type' => 'string'],
                     'external_references' => ['type' => 'object', 'properties' => ['candidate' => ['type' => 'string'], 'application' => ['type' => 'string'], 'offer' => ['type' => 'string'], 'requisition' => ['type' => 'string']]],

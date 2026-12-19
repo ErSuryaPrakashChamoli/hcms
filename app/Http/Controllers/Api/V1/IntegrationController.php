@@ -6,6 +6,7 @@ use App\Domain\Documents\Models\EmployeeDocument;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\RecruitmentHandOver;
 use App\Domain\Employment\Services\JoiningReadiness;
+use App\Domain\Employment\Services\RecruitmentCatalogue;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Integration\Exceptions\IntegrationRejected;
 use App\Domain\Integration\Models\InboundEvent;
@@ -120,6 +121,18 @@ class IntegrationController extends Controller
             }, array_filter((array) ($handOver->documents ?? []), 'is_array'))),
             'last_event' => ['type' => $handOver->last_event_type, 'at' => $handOver->last_event_at?->toIso8601String()],
         ]]);
+    }
+
+    /**
+     * Hand-over contract 1.2 (docs/api/rms-handover-contract.md §7a): the companies, organisation records and salary
+     * structures this connection may hire with, by code. Names and codes only: no pay, no formula, no personal data.
+     */
+    public function masters(Request $request, string $system, RecruitmentCatalogue $catalogue): JsonResponse
+    {
+        $integration = $this->readable($request, $system);
+        abort_unless($integration->kind === 'recruitment', 404);
+
+        return response()->json(['data' => ['generated_at' => now()->toIso8601String()] + $catalogue->for($integration)]);
     }
 
     /** An integration this API key may read: a key bound to one integration reads only that one (403 otherwise). */

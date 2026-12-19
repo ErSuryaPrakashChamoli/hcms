@@ -144,7 +144,7 @@ Inbound events keep `employee_id` as a plain reference; the monitoring page read
 
 ## 9. RMS-side limits (RecruitmentEdge as checked 2026-12-08)
 
-- R1: RMS sends `date_of_birth`, `gender`, `grade`, `level`, `salary_template` as null today (HumIQ keeps what it has).
+- R1: RMS sends `date_of_birth` and `gender` as null (HumIQ keeps what it has). Since contract 1.2 (2026-12-18) it sends `grade`, `level`, `salary_template`, `position.codes`, `variable_pay` and `joining_bonus`, chosen from HumIQ's own lists (§12).
 - R2: after not joined, RMS refuses a re-link on the same application (HumIQ refuses `not_joined` too; a new application works).
 - R3: RMS treats a 422 `unsupported_event_type` on its probe as connected; HumIQ now answers 200 `connected` instead.
 - R4: RMS's `employee.joined` handling needs an RMS joining record.
@@ -215,3 +215,17 @@ Decisions:
 Tests: `tests/Feature/Intake/RecruitmentFormalHandOverTest.php` (trigger, idempotency, refusal and hold acknowledgements,
 documents and correction request, status endpoint and key binding, older connections).
 
+## 12. Salary structure, variable pay and codes from the recruitment system (contract 1.2, 2026-12-18)
+
+Why: the offer carried only a CTC, and every other value was a name HumIQ had to match. HR had to find the salary structure
+and the variable pay again, which is where the two systems could end up with different figures.
+
+| Piece | Change |
+|---|---|
+| Masters list | `GET integrations/{code}/masters` (`integrations.read`, the connection's own key): `Employment\Services\RecruitmentCatalogue` lists the permitted companies, the active records that apply to them, RMS's mapped values (`aliases`) and the salary structures a yearly CTC can be split by, with what each version applies to. No pay, formula or personal data. |
+| Codes | `position.codes` (`RecruitmentOffer::$codes`) are tried before mappings and names (`RecruitmentMasters::byCode`), within the same rules: a permitted company, a record that applies to it. A code that no longer exists falls back to the name. Kept under `position.codes` on the hand-over, replaced together with the name. |
+| Pay | `offer.variable_pay` (part of the CTC, refused when more) and `offer.joining_bonus` (paid once, outside it): `offered_variable_pay`, `offered_joining_bonus`, encrypted and masked in the audit trail — migration `2027_03_15_100001`. |
+| Draft salary | Starts with the structure RMS chose, else `StructureMatches::best()`; the CTC, variable pay and currency as sent; says when the chosen structure does not apply to the joiner and shows the joining bonus. Still a draft: HR submits it and the approval stays here. |
+| Revisions | A revised structure or position updates `salary_structure_id`. Pay that changes after the joiner exists is put on their timeline (never the amounts). |
+
+Tests: `tests/Feature/Integration/RecruitmentMastersTest.php`.

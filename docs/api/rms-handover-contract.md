@@ -1,11 +1,11 @@
-# Recruitment hand-over contract (RMS → HumIQ), version 1.1
+# Recruitment hand-over contract (RMS → HumIQ), version 1.2
 
 For the team that builds the recruitment system's (RMS) side. It can be built from this document and the generated
 connection kit alone, without any change to HumIQ and without access to HumIQ's code or database.
 
 | | |
 |---|---|
-| Contract | `rms-handover` 1.1 (1.0 = the offer events of 2026-12-08; 1.1 adds the formal hand-over, acknowledgements and the status endpoint) |
+| Contract | `rms-handover` 1.2 (1.0 = the offer events of 2026-12-08; 1.1 adds the formal hand-over, acknowledgements and the status endpoint; 1.2 adds the masters list, HumIQ codes in the position, `variable_pay` and `joining_bonus`) |
 | Transport, headers, signature, error codes | [rms-connection-kit.md](rms-connection-kit.md) (generated from code by `php artisan humiq:rms-kit`; a test fails when it drifts) |
 | Machine-readable API | [openapi.json](openapi.json) (`php artisan humiq:openapi`) |
 | HumIQ's internal design | [../architecture/rms-integration.md](../architecture/rms-integration.md), [../architecture/employee-intake.md](../architecture/employee-intake.md) |
@@ -43,6 +43,7 @@ configurable in RMS, are:
 | RMS preboarding is complete (the forms and documents RMS collects) | `preboarding_completed_at` tells HR when |
 | An expected joining date is set and not in the past | HumIQ parks the hand-over (`missing`, action by RMS) otherwise |
 | The hiring company is one the HumIQ connection may hire into | HumIQ refuses `company_not_permitted` otherwise |
+| Every position value has its HumIQ code, and a salary structure that applies to the hire is chosen (§7a) | Nothing is left to match by name, and HR's salary draft starts from the right structure |
 | An authorised RMS user approved the hand-over | HumIQ records the hand-over time and reference, not who in RMS approved it; keep that in RMS's audit |
 
 HumIQ's own rule for **when an upcoming joiner is created** is set per connection (Integration hub → the connection →
@@ -62,8 +63,9 @@ joining). Both are listed in §8.
     "candidate": {"id": "CAN-0001", "first_name": "Asha", "last_name": "Verma", "personal_email": "asha.verma@example.com", "personal_phone": "+91 98100 00001"},
     "application_id": "APP-0001",
     "requisition_id": "REQ-0001",
-    "offer": {"id": "OFF-0001", "status": "accepted", "accepted_at": "2026-12-12T08:00:00Z", "expected_joining_date": "2027-01-04", "ctc": "1200000.00", "currency": "INR"},
-    "position": {"company": "Acme India Pvt Ltd", "location": "Bengaluru", "department": "Engineering", "designation": "Software Engineer", "employment_type": "Full Time"},
+    "offer": {"id": "OFF-0001", "status": "accepted", "accepted_at": "2026-12-12T08:00:00Z", "expected_joining_date": "2027-01-04", "ctc": "1200000.00", "variable_pay": "200000.00", "joining_bonus": "50000.00", "currency": "INR", "salary_template": "STD"},
+    "position": {"company": "Acme India Pvt Ltd", "location": "Bengaluru", "department": "Engineering", "designation": "Software Engineer", "grade": "Grade 2", "employment_type": "Full Time",
+                 "codes": {"company": "ACME", "location": "BLR", "department": "ENG", "designation": "SE", "grade": "G2", "employment_type": "FULL_TIME"}},
     "manager": {"employee_code": "EMP00012"},
     "handover": {"reference": "HO-0001", "handed_over_at": "2026-12-14T09:00:00Z", "preboarding_completed_at": "2026-12-13T17:00:00Z"},
     "documents": [
@@ -79,6 +81,11 @@ joining). Both are listed in §8.
 | `handover.reference` | yes | RMS's code for this hand-over, ≤ 191 characters. Without it the event is refused (`invalid_payload`) and `handover.rejected` is sent. |
 | `handover.handed_over_at` | no | ISO 8601; defaults to `occurred_at`. |
 | `handover.preboarding_completed_at` | no | ISO 8601; shown to HR. |
+| `offer.ctc` | no | The cost to company of **one year**. HumIQ works out the breakup with its own salary structure; no breakup is sent. |
+| `offer.variable_pay` | no (1.2) | The part of `offer.ctc` that is variable, for one year. Never more than `offer.ctc` (`invalid_payload`). `"0.00"` = none. |
+| `offer.joining_bonus` | no (1.2) | Paid once; **not** part of `offer.ctc`. `"0.00"` = none. Shown to HR. |
+| `offer.salary_template` | no | The code of the HumIQ salary structure chosen in RMS (§7a). HR's salary draft starts with it. |
+| `position.codes` | no (1.2) | HumIQ's codes of the same position values (§7a). Tried before the names; a code HumIQ no longer has falls back to the name beside it. |
 | everything else | as `offer.released` | See the kit §4: references are business codes, a missing or `null` candidate field never clears a value, masters are names matched by HumIQ. |
 
 What HumIQ does with it:
@@ -149,6 +156,38 @@ for HR and are not sent). Document `transfer`: `queued`, `stored`, `failed`, `re
 Recommended: RMS reconciles every open hand-over once a day, and immediately after any acknowledgement it could not
 process.
 
+## 7a. The codes to choose from (masters, 1.2)
+
+`GET /api/v1/integrations/{connection-code}/masters` with the connection's API key (`integrations.read`). Another
+connection's key → `403`; another organisation → `404`. A HumIQ older than 1.2 also answers `404`: RMS then sends names only,
+as before.
+
+```json
+{"data": {
+  "generated_at": "2026-12-18T10:00:00+00:00",
+  "company": [{"code": "ACME", "name": "Acme India", "legal_name": "Acme India Pvt Ltd", "aliases": []}],
+  "location": [{"code": "BLR", "name": "Bengaluru", "companies": ["ACME"], "aliases": ["Bangalore"]}],
+  "department": [], "designation": [], "grade": [], "level": [], "employment_type": [],
+  "salary_structure": [{"code": "STD", "name": "Standard", "companies": null, "aliases": [], "versions": [
+    {"effective_from": "2026-04-01", "effective_to": null, "currency": "INR", "company": null,
+     "applies_to": {"grade": ["G1", "G2"]}, "other_conditions": []}
+  ]}]
+}}
+```
+
+- Only the companies the connection may hire into, and the active records that apply to at least one of them.
+  `companies` = the codes it applies to, `null` = all of them. `aliases` = RMS's own values HR already mapped to the record.
+- A salary structure is offered only when HR could assign it from a yearly CTC. It applies to a hire when one of its
+  `versions` covers the joining date, has the offer's currency, has no `company` or the hire's, and **every** field of
+  `applies_to` lists the hire's code (a hire without a grade does not match a structure narrowed by grade).
+  `other_conditions` names HumIQ-only details (business unit, team, …) it is also narrowed by; HR sets those in HumIQ.
+- No component, formula or amount, and no personal data.
+
+What HumIQ does with the pay: it keeps `ctc`, `variable_pay` and `joining_bonus` encrypted on the hand-over, and the
+connection page's *Draft salary* starts with the structure, the CTC and the variable pay exactly as sent. HR checks and
+submits it; the approval stays in HumIQ. When RMS revises the pay after the joiner exists, the joiner's timeline says so
+(never the amounts), so a salary already drafted is not left with the earlier figures unnoticed.
+
 ## 8. Configuration in HumIQ
 
 | Setting | Where | Default |
@@ -178,3 +217,5 @@ guard (public addresses only, no redirects, size limit), checks the SHA-256 and 
    admin to tick them on the connection's receiver if the connection was made before 1.1.
 4. Reconcile through the status endpoint (§7).
 5. Serve document links that are HTTPS, public, signed and short-lived, with the SHA-256 of the exact bytes (§9).
+6. Read the masters list, let the recruiter choose the salary structure, grade and level from it, match RMS's own masters to
+   its codes, and send the codes, `variable_pay` and `joining_bonus` (§4, §7a). Refresh the list before a hand-over.

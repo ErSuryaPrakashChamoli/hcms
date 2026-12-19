@@ -4,6 +4,8 @@ namespace App\Filament\Pages;
 
 use App\Domain\Compensation\Models\SalaryStructure;
 use App\Domain\Compensation\Services\SalaryAssignments;
+use App\Domain\Compensation\Services\StructureMatches;
+use App\Domain\Compensation\Support\StructureMatch;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\RecruitmentHandOver;
 use App\Domain\Employment\Services\RecruitmentDocuments;
@@ -25,6 +27,7 @@ use App\Filament\Support\ServiceDeskActions;
 use App\Support\Http\SafeHttp;
 use App\Support\Tenancy\TenantContext;
 use BackedEnum;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\CheckboxList;
@@ -39,6 +42,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
@@ -303,15 +307,18 @@ class RecruitmentConnection extends Page implements HasTable
             ->fillForm(function (array $arguments) {
                 $handOver = $this->handOver($arguments);
 
-                return ['effective_from' => $handOver?->expected_joining_date?->toDateString(), 'salary_structure_id' => $handOver?->salary_structure_id,
-                    'ctc_annual' => $handOver?->offered_ctc, 'submit' => false];
+                return ['effective_from' => $handOver?->expected_joining_date?->toDateString(), 'salary_structure_id' => $this->draftStructure($handOver),
+                    'ctc_annual' => $handOver?->offered_ctc, 'variable_target_annual' => $handOver?->offered_variable_pay, 'submit' => false];
             })
             ->schema(fn (array $arguments) => [
-                Text::make(fn () => ($h = $this->handOver($arguments)) && $h->offer_currency ? 'Offered in '.$h->offer_currency.'.' : ''),
+                Text::make(fn () => $this->offeredPayNote($this->handOver($arguments))),
                 DatePicker::make('effective_from')->label('From')->required(),
                 Select::make('salary_structure_id')->label('Salary structure')->required()->searchable()
                     ->options(fn () => SalaryStructure::query()->orderBy('name')->limit(500)->get()->mapWithKeys(fn ($s) => [$s->id => $s->name.' ('.$s->code.')'])->all()),
                 TextInput::make('ctc_annual')->label('Annual CTC')->numeric()->minValue(0)->required(),
+                TextInput::make('variable_target_annual')->label('Variable pay (part of the CTC)')->numeric()->minValue(0)
+                    ->rule(fn (Get $get) => fn (string $attribute, mixed $value, Closure $fail) => filled($value) && (float) $value > (float) $get('ctc_annual')
+                        ? $fail('The variable pay is part of the CTC and cannot be more than it.') : null),
                 Toggle::make('submit')->label('Submit for approval now'),
             ])
             ->action(function (array $arguments, array $data) {
@@ -319,9 +326,38 @@ class RecruitmentConnection extends Page implements HasTable
                 $employee = Employee::query()->findOrFail($handOver->employee_id);
                 ServiceDeskActions::run(fn () => app(SalaryAssignments::class)->propose($employee, ['effective_from' => $data['effective_from'],
                     'salary_structure_id' => $data['salary_structure_id'], 'ctc_mode' => 'amount', 'ctc_annual' => $data['ctc_annual'],
+                    'variable_target_annual' => filled($data['variable_target_annual'] ?? null) ? $data['variable_target_annual'] : null, 'currency' => $handOver->offer_currency,
                     'reason' => 'Offered pay from '.$this->connection()->name.' (offer '.($handOver->offer_reference ?? $handOver->application_reference).')'], auth()->user(), (bool) $data['submit']),
                     $data['submit'] ? 'Salary proposed' : 'Salary draft saved');
             });
+    }
+
+    /** The structure the recruitment system chose, else the one HumIQ's own rules give this joiner (none when two apply equally). */
+    private function draftStructure(?RecruitmentHandOver $handOver): ?int
+    {
+        return match (true) {
+            $handOver?->employee_id === null => null,
+            $handOver->salary_structure_id !== null => $handOver->salary_structure_id,
+            default => app(StructureMatches::class)->best($handOver->employee_id, $handOver->expected_joining_date)?->structure->id,
+        };
+    }
+
+    /** What the form cannot show in a field: the currency, the one-time joining bonus, and a chosen structure that does not apply. */
+    private function offeredPayNote(?RecruitmentHandOver $handOver): string
+    {
+        if ($handOver === null) {
+            return '';
+        }
+        $notes = $handOver->offer_currency ? ["Offered in {$handOver->offer_currency}, for one year."] : [];
+        if ((float) $handOver->offered_joining_bonus > 0) {
+            $notes[] = 'A joining bonus of '.number_format((float) $handOver->offered_joining_bonus, 2).' was also offered. It is paid once and is not part of the CTC.';
+        }
+        if ($handOver->employee_id !== null && $handOver->salary_structure_id !== null
+            && ! collect(app(StructureMatches::class)->for($handOver->employee_id, $handOver->expected_joining_date))->contains(fn (StructureMatch $m) => $m->structure->id === $handOver->salary_structure_id)) {
+            $notes[] = 'The salary structure chosen in '.$this->connection()->name.' does not apply to this joiner here: check their grade and company, or choose another.';
+        }
+
+        return implode(' ', $notes);
     }
 
     public function retryDocumentsAction(): Action

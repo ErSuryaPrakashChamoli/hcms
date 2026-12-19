@@ -166,6 +166,8 @@ Route::prefix('v1')->name('api.v1.')->middleware('api.idempotent')->group(functi
         Route::get('{system}/references', [IntegrationController::class, 'reference'])->name('references.show');
         // Employee intake: where a recruitment hand-over stands (the sender's reconciliation).
         Route::get('{system}/handovers/{application}', [IntegrationController::class, 'handOver'])->name('handovers.show');
+        // Hand-over contract 1.2: the codes the recruitment system may send (companies, masters, salary structures).
+        Route::get('{system}/masters', [IntegrationController::class, 'masters'])->name('masters.show');
     });
 
     // Phase 13 engagement API: read-only. Definitions, aggregate participation and overall results under

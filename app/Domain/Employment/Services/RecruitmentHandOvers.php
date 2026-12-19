@@ -70,6 +70,9 @@ final class RecruitmentHandOvers
     /** Pre-joining position columns a revision may correct on the planned hire row. */
     private const POSITION_COLUMNS = ['company_id', 'location_id', 'department_id', 'designation_id', 'grade_id', 'level_id', 'employment_type_id'];
 
+    /** What HR drafts the joiner's salary from: a change after the joiner exists is put on their timeline (never the amounts). */
+    private const PAY_FIELDS = ['offered_ctc', 'offered_variable_pay', 'offered_joining_bonus', 'offer_currency', 'salary_template'];
+
     public function __construct(
         private readonly RecruitmentMasters $masters,
         private readonly CreatePreEmployeeAction $create,
@@ -532,7 +535,8 @@ final class RecruitmentHandOvers
 
         $positionChanged = array_values(array_filter($changed, fn (string $f) => str_starts_with($f, 'position.')));
         $managerChanged = in_array('manager', $changed, true);
-        if ($positionChanged !== [] || $managerChanged) {
+        $payChanged = array_values(array_intersect(self::PAY_FIELDS, $changed));
+        if ($positionChanged !== [] || $managerChanged || in_array('salary_template', $payChanged, true)) {
             $snapshot = $offer->withSnapshot((array) ($handOver->position ?? []), $handOver->manager, $handOver->salary_template);
             $resolved = $this->masters->resolve($system, $snapshot, $answers);
             $companyChanged = in_array('position.company', $positionChanged, true);
@@ -567,7 +571,13 @@ final class RecruitmentHandOvers
                 $handOver->position_ids = array_replace((array) ($handOver->position_ids ?? []), ['manager_id' => $resolved['manager_id']]);
                 $applied[] = 'manager';
             }
+            $handOver->salary_structure_id = $resolved['salary_structure_id'];
             $handOver->save();
+        }
+
+        if ($payChanged !== []) {
+            $this->timeline->record($employee, 'lifecycle', "Offered pay changed in {$system->name}", now(),
+                'A salary already drafted here keeps the earlier figures: draft it again from the hand-over.', $handOver, ['integration' => $system->code, 'fields' => $payChanged]);
         }
 
         if (in_array('expected_joining_date', $changed, true) && $handOver->expected_joining_date !== null
@@ -645,7 +655,8 @@ final class RecruitmentHandOvers
         $values = ['offer_reference' => $offer->offerReference];
         if (in_array('offer', $scope, true)) {
             $values += ['requisition_reference' => $offer->requisitionReference, 'offer_status' => $status ?? $offer->offerStatus, 'offer_released_at' => $offer->releasedAt,
-                'offer_accepted_at' => $offer->acceptedAt, 'expected_joining_date' => $offer->expectedJoiningDate, 'offered_ctc' => $offer->ctc, 'offer_currency' => $offer->currency,
+                'offer_accepted_at' => $offer->acceptedAt, 'expected_joining_date' => $offer->expectedJoiningDate, 'offered_ctc' => $offer->ctc,
+                'offered_variable_pay' => $offer->variablePay, 'offered_joining_bonus' => $offer->joiningBonus, 'offer_currency' => $offer->currency,
                 'salary_template' => $offer->salaryTemplate, 'manager' => $offer->manager];
         }
         if (in_array('status', $scope, true)) {
@@ -667,6 +678,8 @@ final class RecruitmentHandOvers
 
         $versions = (array) ($handOver->field_versions ?? []);
         $position = (array) ($handOver->position ?? []);
+        $codes = (array) ($position['codes'] ?? []);
+        unset($position['codes']);
         $changed = [];
         foreach ($values as $field => $value) {
             if ($value === null || (isset($versions[$field]) && Carbon::parse($versions[$field])->gt($at))) {
@@ -675,19 +688,27 @@ final class RecruitmentHandOvers
             $versions[$field] = self::stamp($at);
             if (str_starts_with($field, 'position.')) {
                 $key = substr($field, 9);
-                if (($position[$key] ?? null) !== $value) {
+                $code = $offer->codes[$key] ?? null;
+                if (($position[$key] ?? null) !== $value || ($codes[$key] ?? null) !== $code) {
                     $position[$key] = $value;
+                    // The code belongs to this name: a name sent without one is placed by its name again.
+                    $codes = $code !== null ? [$key => $code] + $codes : array_diff_key($codes, [$key => true]);
                     $changed[] = $field;
                 }
 
                 continue;
             }
-            if (! self::same($handOver->getAttribute($field), $value)) {
+            $current = $handOver->getAttribute($field);
+            if ($current === null && in_array($field, ['offered_variable_pay', 'offered_joining_bonus'], true) && (float) $value === 0.0) {
+                continue; // none, as before
+            }
+            if (! self::same($current, $value)) {
                 $handOver->setAttribute($field, $value);
                 $changed[] = $field;
             }
         }
-        $handOver->position = $position === [] ? null : $position;
+        ksort($codes);
+        $handOver->position = $position === [] ? null : $position + ($codes !== [] ? ['codes' => $codes] : []);
         $handOver->field_versions = $versions;
         if ($handOver->last_event_at === null || $handOver->last_event_at->lte($at)) {
             $handOver->last_event_type = $event->event_type;
