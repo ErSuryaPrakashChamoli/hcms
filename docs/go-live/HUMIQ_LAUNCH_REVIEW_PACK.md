@@ -1,27 +1,25 @@
 # HumIQ — launch review pack
 
-Status: 2026-12-18, after the launch closure ([HUMIQ_LAUNCH_CLOSURE_REPORT.md](HUMIQ_LAUNCH_CLOSURE_REPORT.md)). For the owner and anyone reviewing HumIQ before launch. It answers one question, "is HumIQ ready
+Status: 2026-12-19, after the launch closure ([HUMIQ_LAUNCH_CLOSURE_REPORT.md](HUMIQ_LAUNCH_CLOSURE_REPORT.md)) and the owner's push. For the owner and anyone reviewing HumIQ before launch. It answers one question, "is HumIQ ready
 for launch?". It gives the go/no-go sheet, cross-checks every roadmap milestone against its commits and tests, and says
 how to verify each claim yourself, on the code, in the app and on the production server.
 
-Final code: HumIQ **`db76ea56`** (the document commit after it changes no code). RecruitmentEdge **`a4b9333`**. Neither
-is pushed yet: GitHub holds `d07b4d45` (HumIQ, the previous final code `97fc821b` plus documents) and `0bec080`
-(RecruitmentEdge's feature branch).
+Code on GitHub, tested on 2026-12-19: HumIQ **`8682cefb`** on all four branches (the closure's `db76ea56` and five later
+commits) and RecruitmentEdge **`ab1da7e`** on `production` (contract 1.1 included). Results: closure report [section K](HUMIQ_LAUNCH_CLOSURE_REPORT.md#k-update-2026-12-19-the-pushed-version).
 
 ## 1. The answer
 
 **HumIQ is not yet completely ready for launch.** The software is.
 
 - **Ready:** the agreed scope (modules A–O and the product-wide requirements) is built and tested on the final code:
-  - 4,183 tests passed, 0 failed, 0 skipped;
+  - 4,225 tests passed, 0 failed, 0 skipped;
   - 149 concurrency tests on MariaDB 10.11, production's database engine;
   - the release rehearsed on a production-like copy;
   - three hands-on journeys in a browser, 57 of 57 checks;
   - the RecruitmentEdge journey between two running systems, 83 of 83 checks;
   - no open critical or high security finding;
   - dependency audits clean.
-- **Not ready yet:** the final code is not on GitHub (G1), and the production steps in section 2 (gates G6–G11) are
-  not done or not verified. Nobody here has access to the production server.
+- **Not ready yet:** the production steps in section 2 (gates G6–G11) are not done or not verified. Nobody here has access to the production server.
 - **Not part of HumIQ's launch:** the RecruitmentEdge connection. It is optional per organisation; HumIQ's hire form,
   bulk upload and API work without it.
 
@@ -35,14 +33,14 @@ When gates G6–G11 pass, HumIQ is ready for a **controlled launch**. "Controlle
 
 **B** = blocks launch · **U** = needed before a specific use · **R** = recommended before a broad launch.
 
-| # | Gate | Kind | State on 2026-12-17 | How to check | Who |
+| # | Gate | Kind | State on 2026-12-19 | How to check | Who |
 |---|---|---|---|---|---|
-| G1 | Final code on GitHub | B | **Not yet.** All four branches hold `d07b4d45` (the previous final code plus documents); the closure's nine code commits and its document commit are on the local `feature/dec_14_feature` only. The command line here has no GitHub credentials | Push `feature/dec_14_feature`, merge into `main`, `production` and `test`; then `git ls-remote origin production` shows the document commit after `db76ea56` | Owner |
-| G2 | Automated tests on the final code | B | **Pass.** Full suite 4,183 passed, 0 failed, 0 skipped (72,514 assertions) on `db76ea56` | Section 6; [HUMIQ_TEST_REPORT.md](HUMIQ_TEST_REPORT.md) §2 | Done |
-| G3 | Production's database engine | B | **Pass** on a private MariaDB 10.11.20 copy: release (22 migrations), rollback guard, backup, restore, operations checks, 149 concurrency tests | [HUMIQ_TEST_REPORT.md](HUMIQ_TEST_REPORT.md) §3, §5, §6 | Done |
-| G4 | Dependency advisories | B | **Pass** at 19:27: `composer audit` none, `npm audit` 0, in both repositories | Re-run both on release day (new advisories appeared daily this week) | Operator |
+| G1 | Final code on GitHub | B | **Pass.** All four branches hold `8682cefb` (pushed by the owner) | `git ls-remote origin production` | Done |
+| G2 | Automated tests on the final code | B | **Pass.** Full suite 4,225 passed, 0 failed, 0 skipped (72,883 assertions) on `8682cefb` | Section 6; closure report section K | Done |
+| G3 | Production's database engine | B | **Pass** on a private MariaDB 10.11.20 copy: release (23 migrations), rollback guard, backup, restore, operations checks, 149 concurrency tests | [HUMIQ_TEST_REPORT.md](HUMIQ_TEST_REPORT.md) §3, §5, §6 | Done |
+| G4 | Dependency advisories | B | **Pass** on 2026-12-19: `composer audit` none, `npm audit` 0, in both repositories | Re-run both on release day (new advisories appeared daily this week) | Operator |
 | G5 | Security findings | B | **Pass.** S1–S25 fixed or built closed; S12 (CSP covers framing only) accepted as low | [HUMIQ_SECURITY_AUDIT.md](HUMIQ_SECURITY_AUDIT.md) | Done |
-| G6 | Production runs the final code | B | **Not yet.** `origin/production` is `d07b4d45`, which lacks the closure; whether the server was deployed even from that cannot be seen from here | After G1, run `deploy.sh` on the server; its last step must print "OK: … serves release …" | Operator |
+| G6 | Production runs the final code | B | **Not verified.** `origin/production` is `8682cefb`; whether the server was deployed from it cannot be seen from here | Run `deploy.sh` on the server; its last step must print "OK: … serves release …" | Operator |
 | G7 | Audit key and anchors | B | **Not verified.** `HUMIQ_AUDIT_CHAIN_KEY` from a secret store; `HUMIQ_AUDIT_ANCHOR_DISK` on storage the application cannot rewrite | `php artisan humiq:release:check --stage=before` | Operator |
 | G8 | Mail | B | **Failing when last tried.** The SMTP credentials were rejected locally and on production in December 2026 (K41) | `humiq:release:check --stage=before --mail-to=<operations mailbox>` exits 0 **and** the message arrives | Owner + operator |
 | G9 | Queue worker and scheduler | B | **Not verified.** Production had no queue worker running in December | A worker with `--memory=512` under a supervisor; cron runs `schedule:run` every minute; `humiq:release:check --stage=after` shows both heartbeats | Operator |
@@ -85,6 +83,7 @@ milestone added and how many passed in the final full suite on `db76ea56`. Decis
 | M16 | Acceptance closure | Done | `aaf69e5b`, `9d84b08d`, `b609e1de`, `a26e4d0d`, `108b6e12` | D52–D63 | `AssetAccessScopeTest` 10, `AuditOrganisationSnapshotTest` 4, `LetterSigningTest` 10, `ExternalSigningDriverTest` 4, `ReleaseCheckTest` 5, `NoHardcodedStatutoryFiguresTest` 2, `AuditMigrationRollbackGuardTest` 1, `ReservedAddressDeliveryTest` 2 | J6, J10, J11 |
 | M17 | RecruitmentEdge readiness closure; statutory fixes; dependency updates | Done (levels A, B) | `1f58eb3e`, `91244880`, `520eed09`, `2cb7fb95`, `97fc821b` | D64–D66 | `StatutoryClosureTest` (11 of its 15), `RulePackColumnLimitsTest` 2, `IntakeChannelsIndependenceTest` 3; live journey 16 of 16 | J5, J13 |
 | M19 | Launch closure: hands-on journeys, the defects they found, statutory dates from gazettes, column limits in tests | Done | `b67bef84`, `1d60dbbc`, `92f1ad4e`, `9c4c7871`, `e46054db`, `335c792a`, `7ac6b606`, `59fbb4b9`, `db76ea56`; RecruitmentEdge `a4b9333` | D67–D71 | `ExternalCertificatesTest` 6, `ColumnLimitsTest` 4, `PreJoinerProfileJourneyTest` 4, `AppointmentLetterJourneyTest` 3, `AuditTimesOnViewerClockTest` 3, `ThemeWrappingTest` 1, `StatutoryClosureTest` (4 of its 15), `ShadowModeTest` (1 of its 9), `ColumnLimitsFixtureTest` 1 (MariaDB); journeys 57 of 57; live journey 83 of 83 | J3, J14 |
+| M20 | After the closure: leave balance sheets and opening balances, payroll-month calendar, employee status upload, hand-over 1.2 | Done | `ad722bb6`, `7877eda9`, `4f291199`, `6c3fa5c3`, `8682cefb` | — | `LeaveBalanceSheetUploadTest`, `OpeningLeaveBalanceUploadTest`, `SetOpeningBalancesTest`, `AccrualRoundingTest`, `EmployeeStatusUploadTest`, `RecruitmentMastersTest` | Leave balances; attendance calendar; Data import |
 | M18 | RecruitmentEdge staging rehearsal and switch-on | **Owner / operator action** | — | — | — | G16 |
 
 Commits by others on the same branch are part of the final code and were tested with it (none since `97fc821b`). They are `51ac33b3`,
@@ -142,6 +141,20 @@ Each journey names the automated test that proves the same behaviour.
 
 ## 6. Evidence
 
+**On the pushed code `8682cefb`, 2026-12-19** (details: closure report section K):
+
+| Run | Result |
+|---|---|
+| Full suite | **4,225 passed, 0 failed, 0 skipped** (72,883 assertions) |
+| Concurrency suite, MariaDB 10.11.20 | **149 passed, 0 failed, 0 skipped** |
+| Release rehearsal | **Passed**: 23 migrations, no table lost rows |
+| Operations rehearsal | **Passed**, 13:48 → 13:57 IST: every check had the same outcome as `ops4` |
+| Live journey with RecruitmentEdge `ab1da7e` (level B) | **83 of 83 checks passed**, 13:37 → 13:47 IST |
+| Capability evidence check | 288 rows, no problem |
+| Dependency audits | Clean |
+
+**On the closure's code, 2026-12-17/18:**
+
 | Run | Code | Result | Where |
 |---|---|---|---|
 | Full suite (Unit + Feature, 24 shards, SQLite) | `db76ea56` | **4,183 passed, 0 failed, 0 skipped** (72,514 assertions), 2026-12-18 00:45 → 04:10 | [HUMIQ_TEST_REPORT.md](HUMIQ_TEST_REPORT.md) §2 |
@@ -177,9 +190,8 @@ test report.
 
 ```
 git fetch origin
-git ls-remote origin production main test feature/dec_14_feature   # all the document commit after db76ea56, once pushed
-git log --oneline db76ea56..origin/production                        # documents only
-git diff --stat db76ea56 origin/production -- app bootstrap config database resources routes tests   # no output
+git ls-remote origin production main test feature/dec_14_feature   # 8682cefb, or a document commit after it
+git diff --stat 8682cefb origin/production -- app bootstrap config database resources routes tests   # no output
 ```
 
 ### 7.2 Dependency audits

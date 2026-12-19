@@ -10,7 +10,7 @@ machine · **C** tested between two separate staging servers · **D** verified i
 | Level | State |
 |---|---|
 | A | Done on both sides (sections 2–4) |
-| B | Done: five rehearsals (section 5); the second (2026-12-16), the third (after the dependency updates), the fourth and the fifth (launch closure, on HumIQ `59fbb4b9` and RecruitmentEdge `a4b9333`, 2026-12-17; HumIQ's final `db76ea56` changes only the entitlement observation window, D71) ran the whole 16-step journey and every failure case; the fifth added joining-date changes during outages, non-joining, an unknown department and an out-of-order event |
+| B | Done. The sixth rehearsal ran on both `production` branches, HumIQ `8682cefb` and RecruitmentEdge `ab1da7e`, on 2026-12-19: **83 of 83 checks passed**, 13:37 → 13:47 IST. Before it, five rehearsals (section 5); the second (2026-12-16), the third (after the dependency updates), the fourth and the fifth (launch closure, on HumIQ `59fbb4b9` and RecruitmentEdge `a4b9333`, 2026-12-17; HumIQ's final `db76ea56` changes only the entitlement observation window, D71) ran the whole 16-step journey and every failure case; the fifth added joining-date changes during outages, non-joining, an unknown department and an out-of-order event |
 | C | **Not run**: no staging servers or credentials exist. Procedure: [HUMIQ_RMS_STAGING_REHEARSAL.md](HUMIQ_RMS_STAGING_REHEARSAL.md) |
 | D | **Not done**: RecruitmentEdge's contract 1.1 is not released, and no organisation uses the formal hand-over |
 
@@ -50,7 +50,7 @@ then `dcadd96` (read-back 30 s after a re-send, D2; hand-overs needing attention
 `b05ee80` (a test read rows without an order and failed intermittently), `77875ed` (dependency security update: 130
 Composer and 5 npm advisories, S21), `2b6b176` (Guzzle 8.8.1, S22) and **`0bec080`, the final RecruitmentEdge commit**
 (a test that read the clock twice). All are pushed to RecruitmentEdge's `origin/feature/dec_14_feature` (owner,
-2026-12-17), none is merged or released: its `origin/main` is `7cbc668` and `origin/production` `17274e4`. Record: RecruitmentEdge `docs/integrations/humiq-contract-1.1.md`. HumIQ's side of
+2026-12-17) and merged into its `main` (`1e4b0c9`) and `production` (`ab1da7e`), read on 2026-12-19; deployment is not known here. Record: RecruitmentEdge `docs/integrations/humiq-contract-1.1.md`. HumIQ's side of
 contract 1.1 is in `aaf69e5b`, which the owner pushed to `origin/main` and `origin/production` on 2026-12-15; the
 closure fixes D1 and D3 are in `1f58eb3e`, on `origin/production` since the owner pushed `09b52a53` (2026-12-17).
 
@@ -170,10 +170,9 @@ The cases the first rehearsal did not exercise over the wire were run in the sec
 - **No run on staging or production addresses (level C or D).** All five rehearsals ran the two systems on one machine.
   Missing: a HumIQ staging server (`staging.humiq.one` does not resolve), a confirmed RecruitmentEdge staging server,
   credentials on both. Procedure ready: [HUMIQ_RMS_STAGING_REHEARSAL.md](HUMIQ_RMS_STAGING_REHEARSAL.md).
-- RecruitmentEdge's side is on its own branch only (`feature/dec_14_feature`: `0bec080` pushed 2026-12-17; `a4b9333`, a
-  comment fixed for Pint, not pushed; not merged into `main` or `production`). HumIQ's side is in `origin/production`
-  (`d07b4d45`, pushed by the owner); the launch closure commits up to `db76ea56` are not pushed; whether production
-  was deployed is not known here.
+- Both sides of contract 1.1 are on their `production` branches (HumIQ `8682cefb`, RecruitmentEdge `ab1da7e`, read on
+  2026-12-19). Whether either server was deployed is not known here. HumIQ also accepts contract 1.2; RecruitmentEdge's
+  side of 1.2 is not pushed.
   Each is released from its own repository, and a connection should switch to the formal hand-over only when both are
   live and a staging hand-over has succeeded.
 - Live integration is **not** claimed: a real hand-over succeeded between two running systems on one machine (§5), not

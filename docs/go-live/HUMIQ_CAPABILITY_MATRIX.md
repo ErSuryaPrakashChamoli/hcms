@@ -17,7 +17,7 @@ For the owner and the release reviewer. It replaces `docs/hcm-programme/03-capab
 Method: a review of the code and the tests on `feature/dec_14_feature`, updated after the go-live fixes, the
 acceptance closure and the launch closure. Every evidence file then ran in the full suite on the final code (commit
 `db76ea56`: 4,183 passed, 0 failed, 0 skipped; HUMIQ_TEST_REPORT.md §2), and the evidence check found every cited test file run and passed
-(launch closure report, section C). A page-render test (`tests/Feature/Admin/*PagesRenderTest.php`) never counts as evidence.
+(launch closure report, section C). The same check passed on the pushed `8682cefb` on 2026-12-19: 4,225 tests, 288 rows, no problem (section K). A page-render test (`tests/Feature/Admin/*PagesRenderTest.php`) never counts as evidence.
 Rows marked *(requirement)* are the sentences under a scope list, not its bullets. Code names are classes under
 `app/`; tests are paths from the repository root.
 

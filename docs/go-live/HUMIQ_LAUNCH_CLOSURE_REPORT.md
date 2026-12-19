@@ -6,7 +6,11 @@ without production access, staging servers, paid providers or a second person is
 left and whose it is.
 
 Final code: HumIQ **`db76ea56`** (branch `feature/dec_14_feature`; documents after it change no code).
-RecruitmentEdge **`a4b9333`** (branch `feature/dec_14_feature`; one comment changed since `0bec080`). Neither is pushed.
+RecruitmentEdge **`a4b9333`** (branch `feature/dec_14_feature`; one comment changed since `0bec080`).
+
+**Update, 2026-12-19:** the owner pushed the closure, and five later HumIQ commits with it. GitHub holds `8682cefb`. The
+suites and rehearsals ran again on it; the browser journeys did not. Section K has the results and replaces the Git status in
+sections E.5, H (X1) and J.
 
 Categories used throughout, never mixed:
 
@@ -462,3 +466,60 @@ deployed from here.
   - push RecruitmentEdge `feature/dec_14_feature`.
 
   RecruitmentEdge's `main` and `production` wait for its own release (X13).
+
+## K. Update, 2026-12-19: the pushed version
+
+GitHub read on 2026-12-19 at 10:41 and 13:57 IST with `git ls-remote`. X1 (push) is **done**.
+
+| Repository | Branches | GitHub |
+|---|---|---|
+| HumIQ | `feature/dec_14_feature`, `main`, `production`, `test` | `8682cefb` |
+| RecruitmentEdge | `feature/dec_14_feature`, `main` | `1e4b0c9` |
+| RecruitmentEdge | `production` | `ab1da7e` |
+
+RecruitmentEdge's `main` and `production` now contain `a4b9333`, so both have contract 1.1 and the dependency security
+updates. Whether either server was deployed from these branches cannot be seen from here.
+
+### K.1 What came after the closure
+
+| HumIQ commit | What |
+|---|---|
+| `ad722bb6` | Leave balance uploads: one row per employee, a column per leave type and a date |
+| `7877eda9` | Attendance calendar: calendar month or payroll month |
+| `4f291199` | Employee upload: employee status and confirmation date |
+| `6c3fa5c3` | Leave balances: exact monthly credits, Set opening balances, History |
+| `8682cefb` | Recruitment hand-over 1.2: HumIQ's own lists for RecruitmentEdge to choose from; the offer's variable pay and joining bonus are kept (encrypted). One migration, two optional columns |
+
+RecruitmentEdge's side of contract 1.2 (`1905a2b`) is a local commit, not pushed and not tested here. RecruitmentEdge's
+`production` (`ab1da7e`) differs from the tested `a4b9333` mainly in calendar integration, the command palette and the platform
+bootstrap, not in the HumIQ connection. RecruitmentEdge's suite was not run on `ab1da7e`.
+
+### K.2 Results on `8682cefb`
+
+Every worktree was at `8682cefb` with no uncommitted change (`full-8682cefb/COMMIT`).
+
+| Suite | Result |
+|---|---|
+| Full suite, Unit + Feature, SQLite: 81 batches, 3 at a time, one process each; the 29 volume and performance files last, alone | **4,225 passed, 0 failed, 0 skipped** (72,883 assertions), 10:43 → 12:58 IST; 608 of 608 test files ran (`full-8682cefb/log/`, `junit/`) |
+| Concurrency suite, MariaDB 10.11.20 | **149 passed, 0 failed, 0 skipped** (900 assertions), 12:58 → 13:35 (`focused/mariadb-rel-suite6.txt`) |
+| Release rehearsal (`staging.sh`, `pass6`) | **Passed**, 10:43 → 10:54: 23 migrations; 515 tables and 42,448 rows before, none lost a row; rollback refused once audit events depend on it; fresh, upgraded and restored schemas identical; restored row counts identical |
+| Operations rehearsal (`ops5`) | **Passed**, 13:48 → 13:57 IST: every check had the same outcome as `ops4` |
+| Live journey, HumIQ `8682cefb` and RecruitmentEdge `ab1da7e` (both `production` branches), level B | **83 of 83 checks passed**, 13:37 → 13:47 IST |
+| Capability evidence check | 288 rows, 270 test files, 270 classes, 4,225 test cases, no problem |
+| Pint; `php -l` (5,019 files); compliance catalogue; front-end build | Passed |
+| `composer audit`, `npm audit`, HumIQ `8682cefb` and RecruitmentEdge `ab1da7e`; secret scan of the new HumIQ commits | No advisory, 0 vulnerabilities; no secret |
+
+**Notes**
+- The release rehearsal's own row-loss count printed a sorting warning, so it could have skipped tables. Every table was compared
+  again separately, for `pass5` and `pass6`: none lost a row. The script now sorts first.
+- An earlier full run on `8682cefb` the same morning was cut off when the computer restarted (exit 137). It is not counted.
+- The live journey used contract 1.1, which is what RecruitmentEdge's `production` sends. HumIQ's 1.2 additions are covered by
+  automated tests only (`RecruitmentMastersTest`, `RmsContractFixturesTest`).
+- During the live journey another process on the machine loaded RecruitmentEdge's sign-in pages (reads only). No check was affected.
+- **Not repeated on `8682cefb`:** the three browser journeys (section A.2, on `59fbb4b9`). Their automated tests passed.
+
+### K.3 What it changes
+
+- The launch decisions in section I stand. Of X1–X7, X1 is done; X2–X7 are the operator's.
+- **X2:** 23 migrations run on the server, or 2 if `d07b4d45` was already deployed.
+- **X13:** RecruitmentEdge's merge is done; deploying it and the staging rehearsal between two servers are not.

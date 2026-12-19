@@ -1,5 +1,9 @@
 # HumIQ and RecruitmentEdge — integration acceptance report
 
+**Update, 2026-12-19.** Both sides are on their `production` branches: HumIQ `8682cefb`, RecruitmentEdge `ab1da7e` (contract 1.1). The
+live journey ran again on exactly these two: **83 of 83 checks passed**, 13:37 → 13:47 IST. Section 2's commits and GitHub rows below are the record of 2026-12-18.
+HumIQ also accepts contract 1.2; RecruitmentEdge's side of 1.2 is not pushed. Staging (level C) has still not run.
+
 Status: 2026-12-18 (updated by the launch closure: final commits `db76ea56` and `a4b9333`, fifth live rehearsal on HumIQ `59fbb4b9`). For the owner. The closure of the RecruitmentEdge (RMS) integration: what is built, what was
 proved, where, and what is left before an organisation can switch on the formal hand-over.
 
@@ -203,9 +207,8 @@ HumIQ asked to replace after the replacement was accepted.
 
 Before an organisation switches to the formal hand-over:
 
-1. **RecruitmentEdge release.** Push `a4b9333`, merge `feature/dec_14_feature` into its `production` and deploy
-   it, to staging first. The owner's decision; not done here.
-2. **HumIQ release.** Push the launch closure commits (final code `db76ea56`) and deploy them; `origin/production` holds `d07b4d45`.
+1. **RecruitmentEdge release.** Merged into its `production` (`ab1da7e`, read on 2026-12-19). Deploy it, to staging first.
+2. **HumIQ release.** Pushed (`origin/production` = `8682cefb`). Deploy it.
 3. **Staging rehearsal (level C).** Two separate staging servers on HTTPS host names, credentials, staging mail that
    reaches nobody, queue workers and schedulers on both; then the procedure in
    [HUMIQ_RMS_STAGING_REHEARSAL.md](HUMIQ_RMS_STAGING_REHEARSAL.md). Record the result in

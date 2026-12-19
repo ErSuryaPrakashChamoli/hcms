@@ -197,9 +197,9 @@ it. Switching an organisation to the formal hand-over is a separate step (sectio
 ## 6. Not done here, needs production access
 
 - The release on production MariaDB, and a restore rehearsal on the production host. `origin/production` is
-  `d07b4d45` (pushed by the owner on 2026-12-17), which holds the first 21 migrations; the 22nd (certificate number
-  widening) comes with the launch closure commits, not yet pushed. Whether production was deployed from `d07b4d45` is
-  not known here. If it was, the next release runs one pending migration; `humiq:release:check --stage=before` lists it.
+  `8682cefb` (pushed by the owner, read on 2026-12-19), which holds 23 migrations: the 22nd widens the certificate number, the 23rd
+  adds two optional columns to recruitment hand-overs. Which version the server runs is not known here. If it was deployed
+  from `d07b4d45`, two migrations are pending; `humiq:release:check --stage=before` lists them.
 - The production checks in section 4.
 - Resolving the seven regulatory notices and the second-administrator verification of the India statutory packs (owner +
   compliance reviewer), following the worksheet (2.6).
@@ -207,6 +207,8 @@ it. Switching an organisation to the formal hand-over is a separate step (sectio
   decision).
 
 ## 7. Staging rehearsal (done, 2026-12-17/18, final release `db76ea56`)
+
+Repeated on 2026-12-19 on the pushed `8682cefb` with the same outcome and 23 migrations (launch closure report, section K).
 
 A private MariaDB 10.11.20 server (production's engine and line), on the build machine, with fictional data only.
 Scripts and logs are kept outside the repository (`~/.cache/humiq-hcm-2026-12-14/mariadb/staging.sh`,

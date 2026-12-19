@@ -1,6 +1,10 @@
 # HumIQ — test report
 
-Status: 2026-12-18 (launch closure). Branch `feature/dec_14_feature`. **Final code: commit `db76ea56`.** The MariaDB
+**Update, 2026-12-19.** The pushed code is `8682cefb`, five code commits after `db76ea56`. On it: full suite **4,225 passed, 0 failed,
+0 skipped** (72,883 assertions, 608 files); MariaDB concurrency suite **149 passed**; the release and operations rehearsals and the live
+journey ran again. Results and logs: launch closure report, [section K](HUMIQ_LAUNCH_CLOSURE_REPORT.md#k-update-2026-12-19-the-pushed-version). The rest of this report is the record of `db76ea56`.
+
+Status: 2026-12-18 (launch closure). Branch `feature/dec_14_feature`. **Final code of the closure: commit `db76ea56`.** The MariaDB
 staging rehearsal, the operations rehearsal, the MariaDB concurrency suite and the full suite all ran on it, one after
 another, in the release worktree with no uncommitted change (from 2026-12-17 23:59). `db76ea56` fixes the one failure of
 the full suite on `59fbb4b9` (section 2, D71). RecruitmentEdge's final commit is `a4b9333`; its whole suite ran on it,
