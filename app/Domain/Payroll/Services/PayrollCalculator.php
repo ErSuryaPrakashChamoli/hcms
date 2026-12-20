@@ -51,8 +51,12 @@ class PayrollCalculator
      *       a division by zero in a branch not taken no longer fails the formula.
      * 2.5 = 2.4 + half days cost half a day's pay: a half_day attendance day is 0.5 LOP, and a day of
      *       half-day leave with nothing in the other half is 0.5 LOP for that half (2.4 paid both in full).
+     * 2.6 = 2.5 + all the company pays by law is part of the CTC (owner, 2026-12-20): for months that end on or after
+     *       StatutoryEngine::EMPLOYER_IN_CTC_FROM the balancing component gives up the PF administration and EDLI charges,
+     *       employer ESI and a twelfth of the year's labour welfare fund too, named in its formula or not (2.5 paid the
+     *       charges, the fund and, unless the formula took it out, ESI on top of the CTC).
      */
-    public const VERSION = 'payroll-2.5';
+    public const VERSION = 'payroll-2.6';
 
     public const BLOCKING = ['no_salary', 'no_structure', 'negative_net', 'formula_error', 'invalid_component'];
 
@@ -183,18 +187,24 @@ class PayrollCalculator
             $esiInCtc = $items->contains(fn ($line) => str_contains((string) $line->component->formulaFor($line->formulaOverride), 'esi_employer'));
             // 2026-12-10: gross_monthly (CTC less what the employer pays inside it) is read from the settled full month too.
             $usesGross = $items->contains(fn ($line) => str_contains((string) $line->component->formulaFor($line->formulaOverride), 'gross_monthly'));
-            $segmentLines = $gratuityInCtc || $pfOnCodeWages || $esiInCtc || $usesGross ? SalaryProposalPreview::lines($segment) : [];
+            // Owner, 2026-12-20: all the company pays by law is part of the CTC: what the balancing component's formula does not
+            // take out itself comes off it, as the breakup preview settles it. The lines are still the statutory engine's own
+            // (apply), the welfare fund's in its months.
+            [$pfApplies, $esiApplies, $lwfState] = [$this->statutory->pfApplies($c), $this->statutory->esiApplies($c), $segment->ctcMode !== 'components' ? $this->statutory->lwfState($c) : null];
+            $employerInCtc = $segment->ctcMode !== 'components' && StatutoryEngine::employerInCtc($period->end_date) && ($pfApplies || $esiApplies || $lwfState !== null);
+            $segmentLines = $gratuityInCtc || $pfOnCodeWages || $esiInCtc || $usesGross || $employerInCtc ? SalaryProposalPreview::lines($segment) : [];
             $balancing = $gratuityInCtc ? $this->structures->balancingCode($segmentLines) : null;
+            $costsGivenBy = $employerInCtc ? $this->structures->employerCostCode($segmentLines) : null;
             $settled = null;
-            $settledTotals = function () use (&$settled, &$attributes, $gratuityInCtc, $gratuityApplies, $segment, $segmentLines, $employee, $end, $period, $c): array {
+            $settledTotals = function () use (&$settled, &$attributes, $gratuityInCtc, $gratuityApplies, $pfApplies, $esiApplies, $lwfState, $segment, $segmentLines, $employee, $end, $period, $c): array {
                 return $settled ??= (array) ($this->structures->preview($segmentLines, $segment->parameters, [
                     'ctc_annual' => $segment->compensation->ctcAnnual, 'variable_target_annual' => $segment->compensation->variableTargetAnnual,
                     'values' => $segment->compensation->componentValues, 'ctc_mode' => $segment->ctcMode,
                     'attributes' => $attributes ??= FormulaVariables::employeeAttributes($employee, $end), 'days' => 30,
-                    'pf_applies' => $this->statutory->pfApplies($c), 'pf_restrict_to_ceiling' => $this->statutory->restrictsPf($c),
-                    'esi_applies' => $this->statutory->esiApplies($c), 'esi_disability' => (bool) $employee->statutoryDetail?->isPersonWithDisability($period->end_date),
+                    'pf_applies' => $pfApplies, 'pf_restrict_to_ceiling' => $this->statutory->restrictsPf($c),
+                    'esi_applies' => $esiApplies, 'esi_disability' => (bool) $employee->statutoryDetail?->isPersonWithDisability($period->end_date),
                     'esi_relief_from' => $employee->statutoryDetail?->esi_relief_from,
-                    'on' => $period->end_date, 'gratuity_in_ctc' => $gratuityInCtc, 'gratuity_applies' => $gratuityApplies,
+                    'on' => $period->end_date, 'gratuity_in_ctc' => $gratuityInCtc, 'gratuity_applies' => $gratuityApplies, 'lwf_state' => $lwfState,
                 ])['totals'] ?? []);
             };
             // AUD-01 (R2): inside CTC the gratuity rate shapes gross pay, so its version is gated and recorded like any rule.
@@ -269,6 +279,9 @@ class PayrollCalculator
                 if ($component->code === $balancing && $formula !== null && ! str_contains($formula, 'gratuity_ctc') && ! str_contains($formula, 'gross_monthly') && ($provision = $gratuityFor()) > 0) {
                     $amount = WholeRupees::component($amount - $provision);
                 }
+                if ($component->code === $costsGivenBy && $formula !== null && ($off = $this->structures->employerCostsOff($formula, $settledTotals())) !== []) {
+                    $amount = WholeRupees::component($amount - array_sum($off));
+                }
                 $full[$component->variableName()] = $amount;
                 // Prorated components are paid per segment; fixed monthly amounts and overtime-driven
                 // components (already period quantities) are paid once, on the current (last) salary.
@@ -280,6 +293,9 @@ class PayrollCalculator
                 $perComponent[$component->id]['paid'] += $paid;
                 $perComponent[$component->id]['full'] = $amount;
                 $perComponent[$component->id]['segments'][] = ['from' => $segment->from->toDateString(), 'to' => $segment->to->toDateString(), 'full_month' => $amount, 'paid' => round($paid, 2), 'proration' => round($proration, 6)];
+            }
+            if ($employerInCtc) {
+                $segmentInputs[array_key_last($segmentInputs)]['employer_in_ctc'] = array_filter(array_intersect_key($settledTotals(), array_flip(['pf_employer', 'pf_charges', 'esi_employer', 'lwf_employer', 'lwf_employer_year', 'lwf_state'])));
             }
         }
 

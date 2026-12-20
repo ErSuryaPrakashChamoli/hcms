@@ -74,6 +74,7 @@ final class CalculatorRules
     {
         $fallback = [
             'pf_rate' => self::PF_RATE, 'pf_employer_rate' => self::PF_RATE, 'pf_ceiling' => self::PF_WAGE_CEILING,
+            'pf_admin_rate' => self::FALLBACK['EPF']['admin_rate'], 'edli_rate' => self::FALLBACK['EPF']['edli_rate'], 'edli_ceiling' => self::FALLBACK['EPF']['edli_wage_ceiling'],
             'esi_employee' => self::ESI_EMPLOYEE_RATE, 'esi_employer' => self::ESI_EMPLOYER_RATE,
             'esi_ceiling' => self::ESI_WAGE_CEILING, 'esi_ceiling_disability' => self::ESI_WAGE_CEILING_DISABILITY,
             'esi_exempt_daily' => self::ESI_EXEMPT_DAILY_WAGE, 'gratuity' => self::GRATUITY_SHARE, 'code_share' => self::CODE_WAGE_SHARE,
@@ -92,6 +93,7 @@ final class CalculatorRules
                 return [
                     'pf_rate' => $pick($epf, 'employee_rate', 'pf_rate'), 'pf_employer_rate' => $pick($epf, 'employer_rate', 'pf_employer_rate'),
                     'pf_ceiling' => $pick($epf, 'wage_ceiling', 'pf_ceiling'),
+                    'pf_admin_rate' => $pick($epf, 'admin_rate', 'pf_admin_rate'), 'edli_rate' => $pick($epf, 'edli_rate', 'edli_rate'), 'edli_ceiling' => $pick($epf, 'edli_wage_ceiling', 'edli_ceiling'),
                     'esi_employee' => $pick($esi, 'employee_rate', 'esi_employee'), 'esi_employer' => $pick($esi, 'employer_rate', 'esi_employer'),
                     'esi_ceiling' => $pick($esi, 'wage_ceiling', 'esi_ceiling'),
                     // Not (yet) parameters of the ESI rule: read when a later version adds them.
@@ -106,7 +108,7 @@ final class CalculatorRules
                     // Each scheme's rounding, as the engine applies it (StatutoryEngine::round).
                     'pf_round' => (string) ($epf?->param('round') ?? $fallback['pf_round']), 'esi_round' => (string) ($esi?->param('round') ?? $fallback['esi_round']),
                 ];
-            });
+            }) + $fallback;
         } catch (Throwable $e) {
             report($e);
 

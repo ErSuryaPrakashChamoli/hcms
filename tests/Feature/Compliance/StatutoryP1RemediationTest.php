@@ -67,20 +67,21 @@ it('records and checks the wage definition and the gratuity rate inside CTC like
 });
 
 it('covers a person with disability up to ₹25,000, and relieves the employer for the relief years (AUD-02)', function () {
-    // ₹6 lakh: wages under the Codes ₹23,585 — above ₹21,000, within ₹25,000.
+    // ₹6 lakh: wages under the Codes ₹23,474 — above ₹21,000, within ₹25,000. Covered, the company's ESI comes out of the
+    // CTC too (owner, 2026-12-20): wages ₹23,121.
     $employee = statutoryEmployee(600000, $this->establishment, '100200300602');
     expect(($this->calc)($employee, 2026, 12)->has('ESI_EE'))->toBeFalse();
 
     ($this->detail)($employee, ['disability_category' => 'rpwd', 'disability_from' => '2026-01-01']);
     $c = ($this->calc)($employee, 2026, 12);
-    expect($c->amount('ESI_EE'))->toBe(177.0)->and($c->amount('ESI_ER'))->toBe(767.0)
+    expect($c->amount('ESI_EE'))->toBe(174.0)->and($c->amount('ESI_ER'))->toBe(752.0)
         ->and(collect($c->lines)->firstWhere('code', 'ESI_EE')['basis'])->toMatchArray(['wage_ceiling' => 25000.0, 'person_with_disability' => true])
         ->and(($this->calc)($employee, 2025, 12)->has('ESI_EE'))->toBeFalse(); // before the date recorded
 
     ($this->detail)($employee, ['esi_relief_from' => '2026-04-01']);
     $relieved = ($this->calc)($employee, 2026, 12);
     expect($relieved->amount('ESI_ER'))->toBe(0.0)->and($relieved->amount('ESI_EE'))->toBe(177.0)
-        ->and(collect($relieved->lines)->firstWhere('code', 'ESI_ER')['basis']['employer_relief'])->toMatchArray(['borne_by_central_government' => 767.0, 'from' => '2026-04-01', 'years' => 3])
+        ->and(collect($relieved->lines)->firstWhere('code', 'ESI_ER')['basis']['employer_relief'])->toMatchArray(['borne_by_central_government' => 763.0, 'from' => '2026-04-01', 'years' => 3])
         ->and(($this->calc)($employee, 2029, 4)->amount('ESI_ER'))->toBeGreaterThan(0.0); // three years on
 });
 

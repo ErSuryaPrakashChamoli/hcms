@@ -78,11 +78,11 @@ it('works out professional tax and LWF exactly as the payroll engine for every s
     expect(count($cases))->toBeGreaterThan(10000)->and($mismatches)->toBe([]);
 });
 
-it('splits a CTC into the same gross, wages, PF, ESI and gratuity as the salary preview and payroll', function (int $ctc, bool $gratuityInCtc) {
+it('splits a CTC into the same gross, wages, PF, ESI and gratuity as the salary preview and payroll', function (int $ctc, bool $gratuityInCtc, string $state = 'KA') {
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->actingAs(tenantUser($this->tenant, ['*']));
-    $company = payrollCompany(['pt_state' => 'KA', 'gratuity_in_ctc' => $gratuityInCtc]);
+    $company = payrollCompany(['pt_state' => $state, 'lwf_state' => $state, 'gratuity_in_ctc' => $gratuityInCtc]);
     // The structure the website assumes: Basic 40% of CTC, HRA 50% of Basic, the special allowance balancing (no conveyance).
     $employee = salariedEmployee($ctc, ['task.view'], '2026-12-01', ['CONV' => 0]);
     $segment = app(SalaryRevisions::class)->inForce($employee, today());
@@ -90,7 +90,7 @@ it('splits a CTC into the same gross, wages, PF, ESI and gratuity as the salary 
     $payroll = app(PayrollCalculator::class)->calculate($employee, PayrollPeriod::for($company, 2026, 12));
 
     $monthly = $ctc / 12;
-    [$web] = websiteMath([['fn' => 'settleCtc', 'args' => [['monthly' => $monthly, 'basic' => round($monthly * 0.4), 'gratuityInCtc' => $gratuityInCtc], CalculatorRules::ctc()]]]);
+    [$web] = websiteMath([['fn' => 'settleCtc', 'args' => [['monthly' => $monthly, 'basic' => round($monthly * 0.4), 'gratuityInCtc' => $gratuityInCtc, 'lwf' => CalculatorRules::states()[$state]['lwf']], CalculatorRules::ctc()]]]);
     $estimate = $figures['estimate'];
     $line = fn (string $code) => collect([...$estimate['employee'], ...$estimate['employer']])->firstWhere('code', $code)['amount'] ?? 0.0;
     $totals = $figures['preview']['totals'];
@@ -102,18 +102,30 @@ it('splits a CTC into the same gross, wages, PF, ESI and gratuity as the salary 
         ->and(abs($web['wages'] - (float) $totals['pf_wages']))->toBeLessThan(0.02)
         // PF, ESI: the same rupees.
         ->and((float) $web['pf'])->toBe((float) $line('PF_EE'))->and((float) $web['pf'])->toBe($payroll->amount('PF_EE'))
-        ->and((float) $web['pfEmployer'])->toBe((float) $totals['pf_employer'])->and((float) $web['pfEmployer'])->toBe($payroll->amount('PF_ER'))
         ->and((float) $web['esiEmployee'])->toBe((float) $line('ESI_EE'))->and((float) $web['esiEmployee'])->toBe($payroll->amount('ESI_EE'))
-        ->and((float) $web['esiEmployer'])->toBe((float) $line('ESI_ER'))->and((float) $web['esiEmployer'])->toBe($payroll->amount('ESI_ER'))
+        // Owner, 2026-12-20: all the company pays by law is inside the CTC, what the structure takes out of it for each.
+        ->and((float) $web['pfEmployer'])->toBe((float) $totals['pf_employer'])
+        ->and((float) $web['pfCharges'])->toBe((float) $totals['pf_charges'])
+        ->and((float) $web['esiEmployer'])->toBe((float) $totals['esi_employer'])
         // The gratuity provision.
-        ->and(abs($web['gratuity'] - (float) $totals['gratuity']))->toBeLessThan(0.02);
+        ->and(abs($web['gratuity'] - (float) $totals['gratuity']))->toBeLessThan(0.02)
+        ->and((float) $web['lwfMonth'])->toBe((float) $totals['lwf_employer'])->and((float) $web['lwfYear'])->toBe((float) $totals['lwf_employer_year']);
+
+    // Payroll posts the same, or a little less where a rupee more pay would ask for more than is left: never over the CTC.
+    foreach (['PF_ER' => 'pfEmployer', 'PF_ADMIN' => 'pfCharges', 'ESI_ER' => 'esiEmployer'] as $code => $key) {
+        expect($web[$key] - $payroll->amount($code))->toBeGreaterThanOrEqual(0.0)->toBeLessThanOrEqual($code === 'PF_ADMIN' ? 2.0 : 1.0);
+    }
 })->with([
     'ESI covered, gratuity over CTC' => [180000, false],
     'ESI covered, gratuity in CTC' => [240000, true],
+    'ESI covered, gratuity and welfare fund in CTC' => [252000, true],
     'just under the ESI ceiling' => [480000, false],
     'above the ESI ceiling' => [600000, true],
     'PF at the ceiling' => [1200000, false],
     'high CTC, gratuity in CTC' => [3600000, true],
+    'welfare fund twice a year' => [480000, false, 'MH'],
+    'welfare fund every month, on the pay' => [180000, true, 'HR'],
+    'no welfare fund' => [480000, false, 'UP'],
 ]);
 
 it('reads every figure from the rules in force, with the engine\'s own rounding', function () {

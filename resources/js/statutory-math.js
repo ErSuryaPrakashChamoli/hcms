@@ -2,15 +2,15 @@
  * The public website's statutory arithmetic, kept apart from the page so it can be tested against the payroll engine
  * (tests/Feature/Website/CalculatorParityTest.php runs it through tests/js/statutory-math-runner.mjs). It mirrors, line
  * for line, App\Domain\Compliance\Services\StatutoryEngine (PF, ESI, professionalTax, labourWelfareFund),
- * App\Domain\Payroll\Support\CodeWages and App\Domain\Payroll\Services\StructureFormulas (employer PF and, inside CTC,
- * the gratuity provision taken out of the balancing component). Every figure comes from the rule versions in force
+ * App\Domain\Payroll\Support\CodeWages and App\Domain\Payroll\Services\StructureFormulas (what the company pays by law and,
+ * inside CTC, the gratuity provision taken out of the balancing component). Every figure comes from the rule versions in force
  * (App\Domain\Website\Support\CalculatorRules::ctc() → data-rules); RULE_DEFAULTS is only the fallback before the rule
  * packs are loaded. The browser cannot call the PHP engine, so this copy exists by necessity; the parity test is what
  * keeps the two the same (2026-11-29 statutory audit).
  */
 
 export const RULE_DEFAULTS = {
-    pf_rate: 0.12, pf_employer_rate: 0.12, pf_ceiling: 25000, pf_round: 'nearest',
+    pf_rate: 0.12, pf_employer_rate: 0.12, pf_ceiling: 25000, pf_admin_rate: 0.005, edli_rate: 0.005, edli_ceiling: 25000, pf_round: 'nearest',
     esi_employee: 0.0075, esi_employer: 0.0325, esi_ceiling: 21000, esi_ceiling_disability: 25000, esi_exempt_daily: 176, esi_daily_divisor: 26, esi_round: 'ceil',
     gratuity: 0.0481, code_share: 0.5,
 };
@@ -76,17 +76,17 @@ export const lwfFor = (p, pay, month) => {
 };
 
 /**
- * A month's pay from CTC, as the salary structure works it out: gross is CTC less employer PF and (when the company keeps
- * it inside CTC) the gratuity provision; both depend on wages under the Labour Codes (the greater of the basic and the
- * code share of gross), so a few passes settle them. Employer ESI and employer LWF are over and above CTC, as in the
- * application (SalaryRevisions: employer_over). ESI coverage and contributions are on the same wages.
+ * A month's pay from CTC, as the salary structure works it out: gross is CTC less all the company pays by law (owner,
+ * 2026-12-20: employer PF, the PF administration and EDLI charges, employer ESI and a twelfth of the year's labour welfare
+ * fund in the state, `lwf`: its rule) and, when the company keeps it inside CTC, the gratuity provision. They depend on
+ * wages under the Labour Codes (the greater of the basic and the code share of gross), so a few passes settle them.
  *
- * @param {{monthly: number, basic: number, member?: boolean, cap?: boolean, gratuityInCtc?: boolean, esiOn?: boolean, disability?: boolean}} input
+ * @param {{monthly: number, basic: number, member?: boolean, cap?: boolean, gratuityInCtc?: boolean, esiOn?: boolean, disability?: boolean, lwf?: object|false|null}} input
  */
 /** WholeRupees::component: to the paisa, never below 0, then half up to a whole rupee. */
 export const wholeRupee = (value) => Math.round(Math.max(0, Math.round(value * 100) / 100));
 
-export const settleCtc = ({ monthly, basic, member = true, cap = true, gratuityInCtc = false, esiOn = true, disability = false, whole = true }, rules = {}) => {
+const settleMonth = ({ monthly, basic, member = true, cap = true, gratuityInCtc = false, esiOn = true, disability = false, whole = true, lwfMonth = 0 }, rules = {}) => {
     const r = { ...RULE_DEFAULTS, ...rules };
     r.pf_employer_rate ??= r.pf_rate;
     // WholeRupees (payroll.whole_amounts, on by default): the gratuity provision and every component in whole rupees, so
@@ -94,41 +94,90 @@ export const settleCtc = ({ monthly, basic, member = true, cap = true, gratuityI
     const amount = (value) => (whole ? wholeRupee(value) : value);
     // CodeWages::of: the other pay above the share p of gross is added back → max(basic, (1 − p) × gross).
     const wagesOf = (gross) => Math.max(basic, gross * (1 - r.code_share));
-    let gross = monthly;
-    let s = {};
-    const seen = new Map();
-    for (let pass = 0; pass < 30; pass++) {
-        const wages = wagesOf(gross);
+    const costsOn = (wages, esiAssumed) => {
         const pfWage = !member ? 0 : cap ? Math.min(wages, r.pf_ceiling) : wages;
-        const pf = roundBy(pfWage * r.pf_rate, r.pf_round);
-        const pfEmployer = roundBy(pfWage * r.pf_employer_rate, r.pf_round);
-        const gratuity = amount(wages * r.gratuity);
-        const next = amount(Math.max(0, monthly - pfEmployer - (gratuityInCtc ? gratuity : 0)));
-        s = { pfWage, pf, pfEmployer, gratuity };
-        const done = Math.abs(next - gross) < 0.005;
-        // A rupee's rounding that flips gross pay between two amounts (a rupee more pay, a rupee more gratuity) keeps the
-        // lower one, with the gratuity taken off for it, so the CTC is never exceeded (StructureFormulas::preview).
-        if (!done && seen.has(next)) {
-            const [atLower, atHigher] = next < gross ? [seen.get(next), s] : [s, seen.get(next)];
-            s = { ...atLower, gratuity: atHigher.gratuity };
-            gross = Math.min(gross, next);
-            break;
-        }
-        seen.set(gross, s);
-        gross = next;
-        if (done) break;
-    }
-    const wages = wagesOf(gross);
+        return {
+            pf: roundBy(pfWage * r.pf_employer_rate, r.pf_round),
+            charges: !member ? 0 : roundBy(Math.min(wages, r.edli_ceiling) * r.edli_rate, r.pf_round) + roundBy(pfWage * r.pf_admin_rate, r.pf_round),
+            esi: esiOn && esiAssumed ? roundBy(wages * r.esi_employer, r.esi_round) : 0,
+            ...(gratuityInCtc ? { gratuity: amount(wages * r.gratuity) } : {}),
+        };
+    };
     const esiLimit = disability ? r.esi_ceiling_disability : r.esi_ceiling;
-    const covered = esiOn && wages > 0 && wages <= esiLimit;
+    // Turn by turn as StructureFormulas::preview settles it: each amount taken out follows the pay it leaves; one that flips
+    // between two figures keeps the higher one, so the CTC is never exceeded. ESI is settled as if covered, and dropped when
+    // the wages left are above its limit. An amount kept on the way goes back to what is due when the month holds with it.
+    let taken = costsOn(basic, true);
+    if (gratuityInCtc) taken.gratuity = 0;
+    let assumed = true;
+    let tried = {};
+    let kept = {};
+    const left = (costs) => {
+        const gross = amount(Math.max(0, Object.values(costs).reduce((rest, cost) => rest - cost, monthly) - lwfMonth));
+        const wages = wagesOf(gross);
+        return { gross, wages, covered: esiOn && wages > 0 && wages <= esiLimit, due: costsOn(wages, assumed) };
+    };
+    let month;
+    for (let pass = 0; pass < 60; pass++) {
+        month = left(taken);
+        const due = { ...month.due };
+        const open = Object.keys(due).filter((cost) => (kept[cost] ? due[cost] > taken[cost] : Math.abs(due[cost] - taken[cost]) >= (cost === 'gratuity' ? 0.01 : 0.005)));
+        if (!open.length) {
+            if (!assumed || month.covered) break;
+            assumed = false;
+            taken.esi = 0;
+            tried = {};
+            kept = {};
+            continue;
+        }
+        for (const cost of open) {
+            tried[cost] ??= [];
+            if (kept[cost] || tried[cost].includes(due[cost])) {
+                kept[cost] = true;
+                due[cost] = Math.max(due[cost], taken[cost]);
+            }
+            tried[cost].push(taken[cost]);
+            taken[cost] = due[cost];
+        }
+    }
+    for (let givenBack = true; givenBack; ) {
+        givenBack = false;
+        for (const cost of Object.keys(month.due)) {
+            if (taken[cost] - month.due[cost] < 0.005) continue;
+            const less = { ...taken, [cost]: month.due[cost] };
+            const trial = left(less);
+            if (trial.covered !== month.covered || Object.keys(less).some((on) => trial.due[on] - less[on] >= 0.005)) continue;
+            [taken, month, givenBack] = [less, trial, true];
+        }
+    }
+    const { gross, wages, covered } = month;
+    const pfWage = !member ? 0 : cap ? Math.min(wages, r.pf_ceiling) : wages;
     // The month's rate ÷ the rule's divisor (26), as StatutoryEngine records it (AUD-02, R1).
     const esiExempt = covered && Math.round((wages / r.esi_daily_divisor) * 100) / 100 <= r.esi_exempt_daily;
 
     return {
-        ...s, gross, wages, esiLimit, covered, esiExempt,
-        esiEmployer: covered ? roundBy(wages * r.esi_employer, r.esi_round) : 0,
+        gross, wages, esiLimit, covered, esiExempt, pfWage,
+        pf: roundBy(pfWage * r.pf_rate, r.pf_round),
+        pfEmployer: taken.pf, pfCharges: taken.charges, esiEmployer: covered ? taken.esi : 0,
+        gratuity: gratuityInCtc ? taken.gratuity : amount(wages * r.gratuity),
         esiEmployee: covered && !esiExempt ? roundBy(wages * r.esi_employee, r.esi_round) : 0,
     };
+};
+
+/** The company's labour welfare fund for a year at this pay (StatutoryEngine::employerLwfForYear). */
+export const lwfYearFor = (p, pay) => (p ? Math.round([...Array(12).keys()].reduce((sum, i) => sum + (lwfFor(p, pay, i + 1)?.er || 0), 0) * 100) / 100 : 0);
+
+export const settleCtc = (input, rules = {}) => {
+    // It starts at nothing and settles again while the pay it leaves asks for more (StructureFormulas::preview).
+    for (let lwfMonth = 0; ; ) {
+        const month = settleMonth({ ...input, lwfMonth }, rules);
+        const lwfYear = lwfYearFor(input.lwf, month.gross);
+        // Rounded up, so twelve months cover the year's share (WholeRupees::setAside).
+        const unit = input.whole === false ? 100 : 1;
+        const needed = Math.ceil(Math.round((lwfYear / 12) * unit * 1e4) / 1e4) / unit;
+        if (needed <= lwfMonth) return { ...month, lwfMonth, lwfYear };
+        lwfMonth = needed;
+    }
 };
 
 /* ------------------------------------------------------------------ Income tax, PF and bonus (2026-11-29)

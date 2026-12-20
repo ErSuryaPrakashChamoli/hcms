@@ -7,6 +7,7 @@ use App\Domain\Compliance\Models\ComplianceRule;
 use App\Domain\Compliance\Models\EmployeeTaxDeclaration;
 use App\Domain\Compliance\Support\StateLevies;
 use App\Domain\Compliance\Support\StatutoryContext;
+use App\Domain\Employment\Models\EmployeeStatutoryDetail;
 use App\Domain\Enterprise\Services\CountryPacks;
 use App\Domain\Payroll\Models\PayrollEntry;
 use App\Domain\Payroll\Services\PayrollComputation;
@@ -308,17 +309,23 @@ final class StatutoryEngine
     /** Whether Indian PF applies to the computation's employee (the company or establishment, and the employee). */
     public function pfApplies(PayrollComputation $c): bool
     {
-        $context = $this->context($c);
-
-        return $context->applies('EPF') && ($c->employee->statutoryDetail?->pf_applicable ?? true) && app(CountryPacks::class)->statutoryEngine($context->jurisdiction()) === 'india';
+        return self::schemeApplies('EPF', $this->context($c), $c->employee->statutoryDetail);
     }
 
     /** Whether Indian ESI applies to the computation's employee (the company or establishment, and the employee); coverage is by wages. */
     public function esiApplies(PayrollComputation $c): bool
     {
-        $context = $this->context($c);
+        return self::schemeApplies('ESI', $this->context($c), $c->employee->statutoryDetail);
+    }
 
-        return $context->applies('ESI') && ($c->employee->statutoryDetail?->esic_applicable ?? true) && app(CountryPacks::class)->statutoryEngine($context->jurisdiction()) === 'india';
+    /** The employee's own switch for each Indian scheme the company pays for (null = applies). */
+    private const EMPLOYEE_SWITCH = ['EPF' => 'pf_applicable', 'ESI' => 'esic_applicable', 'LWF' => 'lwf_applicable'];
+
+    /** Whether apply() works out an Indian scheme (EPF, ESI, LWF) for an employee: the country, the company or establishment, the employee. */
+    public static function schemeApplies(string $scheme, StatutoryContext $context, ?EmployeeStatutoryDetail $detail): bool
+    {
+        return $context->applies($scheme) && ($detail?->getAttribute(self::EMPLOYEE_SWITCH[$scheme]) ?? true)
+            && app(CountryPacks::class)->statutoryEngine($context->jurisdiction()) === 'india';
     }
 
     /**
@@ -414,6 +421,23 @@ final class StatutoryEngine
     }
 
     /**
+     * The PF administration and EDLI charges on a month's PF wages under the EPF rule in force on a date, as apply() posts them
+     * (the PF_ADMIN line); 0 without a rule or wages.
+     */
+    public function pfChargesOn(float $pfWagesFullMonth, CarbonInterface|string $on, bool $restrictToCeiling): float
+    {
+        if ($pfWagesFullMonth <= 0 || ! ($rule = $this->rules->resolve('EPF', $on))) {
+            return 0.0;
+        }
+
+        $base = $restrictToCeiling ? min($pfWagesFullMonth, (float) $rule->param('wage_ceiling')) : $pfWagesFullMonth;
+        $charges = $this->round(min($pfWagesFullMonth, (float) $rule->param('edli_wage_ceiling')) * (float) $rule->param('edli_rate'), $rule)
+            + $this->round($base * (float) $rule->param('admin_rate'), $rule);
+
+        return $rule->param('admin_minimum_scope') === 'establishment' ? $charges : max($charges, (float) $rule->param('admin_minimum', 0));
+    }
+
+    /**
      * The monthly gratuity provision rate under the GRATUITY rule in force on a date (15/26 of a month's wages for each
      * year of service, set aside a twelfth a month: 15/26/12 ≈ 4.81%), or null without a rule.
      */
@@ -422,6 +446,46 @@ final class StatutoryEngine
         $rate = $this->rules->resolve('GRATUITY', $on)?->param('rate');
 
         return is_numeric($rate) && (float) $rate > 0 ? (float) $rate : null;
+    }
+
+    /**
+     * Owner, 2026-12-20 ("everything would be part of ctc"): from this day all the company pays by law for an employee is part
+     * of the CTC, never over it — PF, the PF administration and EDLI charges, ESI and its share of the labour welfare fund.
+     * Months that ended before it were paid with the charges, the fund and (unless the structure took it out) ESI on top of
+     * the CTC; they stay as they were, also when a back-dated change works them out again (SalaryArrears).
+     */
+    public const EMPLOYER_IN_CTC_FROM = '2026-12-01';
+
+    /** Whether all the company pays by law is part of the CTC in the month of a date. */
+    public static function employerInCtc(CarbonInterface|string $on): bool
+    {
+        return Carbon::parse($on)->toDateString() >= self::EMPLOYER_IN_CTC_FROM;
+    }
+
+    /** The state whose labour welfare fund applies to an employee, as apply() decides it; null when none does. */
+    public static function lwfStateFor(StatutoryContext $context, ?EmployeeStatutoryDetail $detail): ?string
+    {
+        return filled($context->lwfState) && self::schemeApplies('LWF', $context, $detail) ? $context->lwfState : null;
+    }
+
+    /** The same for the computation's employee. */
+    public function lwfState(PayrollComputation $c): ?string
+    {
+        return self::lwfStateFor($this->context($c), $c->employee->statutoryDetail);
+    }
+
+    /**
+     * The company's share of a state's labour welfare fund for a whole year on a full month's LWF wages, under the rule in
+     * force on a date: what the CTC holds of it (StructureFormulas sets a twelfth aside each month). 0 before
+     * EMPLOYER_IN_CTC_FROM, without a state, where the state has no fund, and without a rule version.
+     */
+    public function employerLwfForYear(?string $state, float $lwfWagesFullMonth, CarbonInterface|string $on): float
+    {
+        if (blank($state) || ! self::employerInCtc($on) || $this->levies->lwf($state, $on) === false || ! ($rule = $this->rules->resolve('LWF', $on, $state))) {
+            return 0.0;
+        }
+
+        return round(array_sum(array_map(fn (int $month) => self::labourWelfareFund($rule->parameters ?? [], $lwfWagesFullMonth, $month)['employer'] ?? 0.0, range(1, 12))), 2);
     }
 
     /** Whether PF for the computation stops at the wage ceiling (the employee's own wage basis, else the establishment's). */

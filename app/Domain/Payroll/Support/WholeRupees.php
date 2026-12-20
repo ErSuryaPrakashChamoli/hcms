@@ -30,6 +30,15 @@ final class WholeRupees
     }
 
     /**
+     * Owner, 2026-12-20 ("nothing over" the CTC): what the CTC holds each month of a cost paid once or twice a year — a
+     * twelfth of the year's amount rounded up to a whole rupee (to the paisa when not on()), so twelve months cover it.
+     */
+    public static function setAside(float $year): float
+    {
+        return self::on() ? ceil(round($year / 12, 4)) : ceil(round($year / 12 * 100, 4)) / 100;
+    }
+
+    /**
      * A payslip line (earning, deduction, reimbursement or employer contribution): a whole rupee, never below 0, when
      * on(); otherwise to the paisa, as before.
      */

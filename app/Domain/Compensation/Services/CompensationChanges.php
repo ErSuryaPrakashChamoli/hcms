@@ -434,7 +434,7 @@ final class CompensationChanges
         if ($componentsMode) {
             try {
                 $ctc = app(StructureFormulas::class)->componentsCtc($version->formulaLines(), (array) ($version->parameters ?? []), $values,
-                    FormulaVariables::employeeAttributes($employee, $from), $from, (bool) ($employee->statutoryDetail?->pf_applicable ?? true));
+                    FormulaVariables::employeeAttributes($employee, $from), $from, StructureFormulas::statutoryInputs($employee, $from));
             } catch (RuntimeException $e) {
                 throw new CompensationRuleViolation("The CTC cannot be worked out from structure {$structure->code}'s components: {$e->getMessage()}");
             }

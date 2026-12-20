@@ -206,7 +206,10 @@ it('gives the same regular take-home in every month, and lists what is deducted 
     $segment = app(SalaryRevisions::class)->inForce($employee, today());
     $estimates = collect(['2026-11-01', '2026-12-01', '2027-02-01', '2027-03-01'])->mapWithKeys(fn (string $date) => [$date => app(SalaryProposalPreview::class)->figures($employee, segmentFrom($segment, $date))['estimate']]);
 
-    expect($estimates->pluck('take_home')->unique())->toHaveCount(1);
+    // 40,000 a month. November: 37,736 pay less PF 2,264, ESI 142 and PT 200. From December 2026 the CTC holds the company's ESI
+    // (602), PF charges (184) and a twelfth of Karnataka's 100 a year (9) too: 36,986 pay less PF 2,219, ESI 139 and PT 200.
+    expect($estimates->except('2026-11-01')->pluck('take_home')->unique()->values()->all())->toBe([34428.0])
+        ->and($estimates['2026-11-01']['take_home'])->toBe(35130.0);
     foreach ($estimates->only(['2026-11-01', '2026-12-01']) as $estimate) {
         $lwf = collect($estimate['some_months'])->where('scheme', 'LWF');
         expect(collect([...$estimate['employee'], ...$estimate['employer']])->pluck('code')->all())->not->toContain('LWF_EE')->not->toContain('LWF_ER')
@@ -238,7 +241,9 @@ it('counts a deduction that differs in one month at its ordinary amount, and nam
     $february = $of('2027-02-01');
 
     expect(collect($february['employee'])->firstWhere('code', 'PT')['amount'])->toBe(200.0)
-        ->and($february['take_home'])->toBe($november['take_home']);
+        // From December 2026 the company's ESI (601), PF charges (184) and a twelfth of Maharashtra's 150 a year (13) are in the CTC:
+        // 36,983 pay less PF 2,219, ESI 139 and PT 200, before that 37,736 less 2,264, 142 and 200.
+        ->and($november['take_home'])->toBe(35130.0)->and($february['take_home'])->toBe(34425.0);
     foreach ([$november, $february] as $estimate) {
         expect(collect($estimate['some_months'])->firstWhere('scheme', 'PT'))->toMatchArray(['months' => [2], 'amount' => 300.0, 'instead_of' => 200.0])
             ->and($estimate['schemes']['PT']['text'])->toContain('Professional tax: 300.00 in Feb (200.00 in the other months)')

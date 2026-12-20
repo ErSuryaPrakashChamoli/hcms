@@ -161,5 +161,5 @@ it('exposes the rule reference needed to reproduce every statutory line', functi
     foreach (['PF_EE', 'TDS'] as $code) {
         expect(($this->line)($c, $code)['basis'])->toHaveKeys(['rule_id', 'rule_code', 'rule_version', 'effective_from', 'effective_to', 'verification_status', 'rule_checksum', 'evidence_reference']);
     }
-    expect(PayrollCalculator::VERSION)->toBe('payroll-2.5');   // 2.3 reads compensation through CompensationOutput; 2.4 widens formulas; 2.5 charges half days; statutory lines unchanged
+    expect(PayrollCalculator::VERSION)->toBe('payroll-2.6');   // 2.3 reads compensation through CompensationOutput; 2.4 widens formulas; 2.5 charges half days; 2.6 has the company's LWF inside the CTC; statutory lines unchanged
 });

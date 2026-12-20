@@ -54,7 +54,10 @@ it('gives payroll, the salary preview, the structure preview and the revision br
     expect($statutory->keys()->all())->toContain('PF_EE', 'PT', 'LWF_EE')
         ->and($periodic->keys()->all())->toContain('LWF_EE')
         ->and($estimated->sortKeys()->all())->toBe($statutory->sortKeys()->all())
-        ->and($inBreakup->sortKeys()->all())->toBe($statutory->except($periodic->keys()->all())->sortKeys()->all())
+        // Owner, 2026-12-20: of the company's LWF the breakup has what the CTC sets aside for it each month (150 a year here),
+        // in the CTC and never over it, whichever months it is paid in.
+        ->and($inBreakup->except('LWF_ER')->sortKeys()->all())->toBe($statutory->except($periodic->keys()->all())->sortKeys()->all())
+        ->and((float) $breakup['employer']['LWF_ER']['amount'])->toBe(13.0)->and($breakup['employer_over'])->not->toHaveKey('LWF_ER')
         ->and(abs((float) $figures['preview']['totals']['gross'] - $payroll->gross()))->toBeLessThan(0.01)
         ->and((float) $figures['preview']['totals']['pf_employer'])->toBe($payroll->amount('PF_ER'))
         ->and(round((float) $figures['preview']['totals']['pf_wages'], 2))->toBe(round((float) collect($payroll->lines)->firstWhere('code', 'PF_EE')['basis']['wages'], 2));

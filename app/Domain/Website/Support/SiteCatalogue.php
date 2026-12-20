@@ -651,10 +651,11 @@ final class SiteCatalogue
             ."PF is compulsory when PF wages are {$pf} a month or less, the EPFO wage ceiling from {$r['pf_from']}, and contributions may be restricted to that ceiling. "
             ."An employee can opt out only if their PF wages are above {$pf} when they join and they have never been a PF member. "
             .'ESI covers such wages of '.CalculatorRules::inr((int) $r['esi_ceiling']).' a month or less ('.CalculatorRules::inr((int) $r['esi_ceiling_disability']).' for a person with a disability): '
-            ."{$pct('esi_employee')} from the employee (nil at a daily average wage of ₹".$r['esi_exempt_daily']." or less) and {$pct('esi_employer')} from the employer, over and above CTC as HumIQ shows it. "
+            ."{$pct('esi_employee')} from the employee (nil at a daily average wage of ₹".$r['esi_exempt_daily']." or less) and {$pct('esi_employer')} from the employer. "
+            ."All the employer pays by law is inside CTC: its PF, ESI and labour welfare fund (a twelfth of the year's share each month), and PF administration ({$pct('pf_admin_rate')}) and EDLI insurance ({$pct('edli_rate')}) charges. "
             ."Gratuity is {$pct('gratuity')} a month of the same wages (15/26 of a month's wages a year), inside CTC or over and above it as the employer chooses. "
             .'Professional tax and labour welfare fund depend on the state the employee works in: choose it to include them (a state without them deducts nothing); the take-home is the estimated regular monthly one, and what is collected only in some months is listed beside it with its months. '
-            .'PF administration and EDLI charges are left out. Income tax is not deducted here: it depends on the employee\'s regime and declarations.';
+            .'Income tax is not deducted here: it depends on the employee\'s regime and declarations.';
     }
 
     /** @return list<array{0: string, 1: string}> HR glossary terms and plain definitions */

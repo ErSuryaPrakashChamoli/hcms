@@ -135,6 +135,19 @@ final class StateLevies
         return $out;
     }
 
+    /**
+     * The states with a labour welfare fund on the date, for a picker: "MH" => "Maharashtra".
+     *
+     * @return array<string, string>
+     */
+    public function welfareFundStates(CarbonInterface|string|null $on = null): array
+    {
+        $states = array_filter((array) config('humiq.compliance.states'), fn (string $name, string $code) => $this->lwf($code, $on) === true, ARRAY_FILTER_USE_BOTH);
+        asort($states);
+
+        return $states;
+    }
+
     private function levied(?string $state, string $levy, CarbonInterface|string|null $on): ?bool
     {
         $change = $this->change($state, $levy, $on);

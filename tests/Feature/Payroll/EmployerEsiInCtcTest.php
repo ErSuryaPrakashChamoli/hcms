@@ -16,7 +16,11 @@ use Livewire\Livewire;
 require_once __DIR__.'/../Workflow/WorkflowTestHelpers.php';
 require_once __DIR__.'/PayrollTestHelpers.php';
 
-/* Owner, 2026-12-07: employer ESI inside CTC (esi_employer), and employee PF / ESI on the builder's Check step. */
+/*
+| Owner, 2026-12-07: employer ESI inside CTC (esi_employer), and employee PF / ESI on the builder's Check step. The months here
+| are before December 2026, when a structure held ESI inside the CTC only if a formula took it out; since then it always is
+| (EmployerCostsInCtcTest).
+*/
 
 const ESI_SPECIAL = 'max(0, ctc_monthly - basic - hra - conv - pf_employer - esi_employer)';
 
@@ -51,7 +55,7 @@ it('keeps employer ESI inside CTC: the balancing component gives it up and the b
         ->and($rows['SPECIAL'])->toBe(round(21000 - $rows['BASIC'] - $rows['HRA'] - $rows['CONV'] - $t['pf_employer'] - $t['esi_employer'], 2))
         ->and($t['breakup'])->toBe(21000.0)->and($t['difference'])->toBe(0.0);
 
-    // Over and above CTC (the Standard formula): the same ESI is worked out and shown, but the CTC does not hold it.
+    // Over and above CTC until November 2026 (the Standard formula): the same ESI is worked out and shown, but the CTC does not hold it.
     $over = ($this->preview)(252000)['totals'];
     expect($over['esi_in_ctc'])->toBeFalse()->and($over['esi_covered'])->toBeTrue()->and($over['esi_employer'])->toBeGreaterThan(0.0)
         ->and($over['breakup'])->toBe(21000.0)->and($over['gross'])->toBeGreaterThan($t['gross']);
@@ -95,7 +99,7 @@ it('pays what the preview shows: the balancing component less employer ESI, and 
         ->and(round($c->gross() + $c->amount('PF_ER') + $c->amount('ESI_ER'), 2))->toBe(21000.0);
 });
 
-it('lists esi_employer, refuses it in a structure built from amounts, and writes it into the remainder when asked', function () {
+it('lists esi_employer, refuses it in a structure built from amounts, and writes it into the remainder', function () {
     expect(FormulaVariables::reserved())->toContain('esi_employer')
         ->and($this->formulas->check(($this->lines)(ESI_SPECIAL))['errors'])->toBe([]);
 
@@ -103,25 +107,21 @@ it('lists esi_employer, refuses it in a structure built from amounts, and writes
     expect($components['errors'][0])->toContain('BASIC uses esi_employer');
 
     $special = SalaryComponent::query()->where('code', 'SPECIAL')->firstOrFail();
-    expect($this->formulas->balancingFormula(($this->lines)(), $special))->toBe('max(0, ctc_monthly - basic - hra - conv - pf_employer)')
-        ->and($this->formulas->balancingFormula(($this->lines)(), $special, true))->toBe('max(0, ctc_monthly - basic - hra - conv - pf_employer - esi_employer)');
+    expect($this->formulas->balancingFormula(($this->lines)(), $special))->toBe('max(0, ctc_monthly - basic - hra - conv - pf_employer - esi_employer)');
 });
 
-it('asks in the builder whether employer ESI is part of CTC, and shows employee PF, ESI and take-home on the check', function () {
+it('takes employer ESI out of the CTC in every structure the builder saves, and shows employee PF, ESI and take-home on the check', function () {
     Filament::getPanel('admin')->boot();
 
-    // A new structure: part of CTC unless changed; the check shows ESI for a CTC within the ceiling.
-    $page = Livewire::test(SalaryStructureBuilder::class)->assertOk()->assertSet('data.employer_esi', 'in_ctc')
+    // Nothing to choose: the check shows ESI for a CTC within the ceiling.
+    $page = Livewire::test(SalaryStructureBuilder::class)->assertOk()
         ->set('data.name', 'Shop floor')->set('data.company_id', $this->company->id)->call('next')->call('next')->call('next')->assertSet('step', 3)
         ->set('data.sample_ctc', 252000)
         ->assertSee('Employer ESI')->assertSee('ESI (employee)')->assertSee('of ESI wages')->assertSee('Take-home');
     $page->set('data.sample_ctc', 900000)->assertSee('Not covered: ESI wages');
-    $page->call('next')->assertSee('Part of CTC')->call('saveDraft')->assertNotified();
+    $page->call('next')->call('saveDraft')->assertNotified();
 
     $version = SalaryStructure::query()->where('name', 'Shop floor')->sole()->versions()->sole();
     expect($version->components()->get()->contains(fn ($line) => str_contains((string) $line->formula_override, 'esi_employer')))->toBeTrue()
-        ->and(app(StructureBuilder::class)->load($version->structure)['employer_esi'])->toBe('in_ctc');
-
-    // The Standard structure keeps employer ESI over and above CTC until someone changes it.
-    expect(app(StructureBuilder::class)->load($this->standard)['employer_esi'])->toBe('over_ctc');
+        ->and(app(StructureBuilder::class)->load($version->structure))->not->toHaveKey('employer_esi');
 });

@@ -93,8 +93,8 @@ final class NoticeRecoverySettlementSource implements SettlementSource
                 'ctc_annual' => $segment->compensation->ctcAnnual, 'variable_target_annual' => $segment->compensation->variableTargetAnnual,
                 'values' => $segment->compensation->componentValues, 'ctc_mode' => $segment->ctcMode,
                 'attributes' => FormulaVariables::employeeAttributes($employee, $on), 'days' => 30,
-                'pf_applies' => $employee->statutoryDetail?->pf_applicable ?? true, 'pf_restrict_to_ceiling' => true, 'on' => $on,
-            ] + StructureFormulas::esiInputs($employee->statutoryDetail, $on));
+                'pf_restrict_to_ceiling' => true, 'on' => $on,
+            ] + StructureFormulas::statutoryInputs($employee, $on));
         } catch (Throwable) {
             return null;
         }

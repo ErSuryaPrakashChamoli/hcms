@@ -57,7 +57,13 @@
             <div class="flex justify-between"><dt class="text-gray-500 dark:text-gray-400">Monthly CTC{{ ($t['ctc_mode'] ?? 'ctc') === 'components' ? ' (worked out from the components)' : '' }}</dt><dd class="tabular-nums">{{ $money($t['ctc_monthly']) }}</dd></div>
             <div class="flex justify-between"><dt class="text-gray-500 dark:text-gray-400">Other deductions (non-statutory)</dt><dd class="tabular-nums">{{ $money($t['deductions']) }}</dd></div>
             <div class="flex justify-between"><dt class="text-gray-500 dark:text-gray-400">Employer PF (estimate{{ $t['pf_in_ctc'] ? ', inside CTC' : '' }})</dt><dd class="tabular-nums">{{ $money($t['pf_employer']) }}</dd></div>
+            @if (($t['pf_charges'] ?? 0) > 0)
+                <div class="flex justify-between"><dt class="text-gray-500 dark:text-gray-400">PF administration and EDLI charges ({{ ($t['employer_in_ctc'] ?? false) ? 'inside' : 'over' }} CTC)</dt><dd class="tabular-nums">{{ $money($t['pf_charges']) }}</dd></div>
+            @endif
             <div class="flex justify-between"><dt class="text-gray-500 dark:text-gray-400">Employer ESI ({{ ($t['esi_covered'] ?? false) ? 'estimate'.(($t['esi_in_ctc'] ?? false) ? ', inside CTC' : ', over CTC') : 'not covered' }})</dt><dd class="tabular-nums">{{ $money($t['esi_employer'] ?? 0) }}</dd></div>
+            @if (($t['lwf_employer'] ?? 0) > 0)
+                <div class="flex justify-between"><dt class="text-gray-500 dark:text-gray-400">Employer labour welfare fund (inside CTC, {{ $money($t['lwf_employer_year']) }} a year)</dt><dd class="tabular-nums">{{ $money($t['lwf_employer']) }}</dd></div>
+            @endif
             <div class="flex justify-between"><dt class="text-gray-500 dark:text-gray-400">Employee PF and ESI</dt><dd class="tabular-nums">{{ $money(($t['pf_employee'] ?? 0) + ($t['esi_employee'] ?? 0)) }}</dd></div>
             <div class="flex justify-between"><dt class="text-gray-500 dark:text-gray-400">Employer contributions in CTC</dt><dd class="tabular-nums">{{ $money($t['employer']) }}</dd></div>
             <div class="flex justify-between font-medium"><dt>Breakup total vs CTC</dt><dd class="tabular-nums {{ abs($t['difference']) >= 1 ? 'text-warning-600 dark:text-warning-400' : '' }}">{{ $money($t['breakup']) }}{{ abs($t['difference']) >= 1 ? ' ('.($t['difference'] > 0 ? '−' : '+').$money(abs($t['difference'])).')' : '' }}</dd></div>

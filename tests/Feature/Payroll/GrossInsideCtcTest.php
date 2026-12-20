@@ -25,8 +25,8 @@ require_once __DIR__.'/PayrollTestHelpers.php';
 
 /*
 | Owner, 2026-12-10 (live: annual CTC 4,17,828 with gratuity inside it, basic at least 25,000, HRA capped at
-| ctc_monthly - basic): the CTC is the only figure uploaded; gross pay is what is left once employer PF, employer ESI
-| and gratuity come out of it. gross_monthly says so in a formula, and a breakup that comes to more than the CTC says so.
+| ctc_monthly - basic): the CTC is the only figure uploaded; gross pay is what is left once all the employer pays by law
+| (since December 2026 the PF charges and ESI too) and gratuity come out of it. gross_monthly says so in a formula, and a breakup that comes to more than the CTC says so.
 */
 
 const CAPPED_ON_CTC = 'min(0.5 * basic, ctc_monthly - basic)';
@@ -72,18 +72,18 @@ it('takes gratuity out of the CTC before the earnings when HRA is capped on gros
         ->and($t['breakup'])->toBe(34819.0)->and($t['difference'])->toBe(0.0)
         ->and(implode(' ', $preview['warnings']))->not->toContain('what is left of ctc_monthly');
 
-    // With PF: employer PF comes out of the CTC too, so gross + PF + gratuity is still the CTC, high or low.
+    // With PF: employer PF and its charges come out of the CTC too, so gross + PF + gratuity is still the CTC, high or low.
     foreach ([360000, 600000] as $ctc) {
         $t = ($this->preview)($ctc, CAPPED_ON_GROSS, true)['totals'];
         expect($t['pf_employer'])->toBeGreaterThan(0.0)->and($t['pf_in_ctc'])->toBeTrue()
             ->and($t['gross_monthly'])->toBe($t['gross'])
-            ->and(round($t['gross'] + $t['pf_employer'] + $t['gratuity'], 2))->toBe(round($ctc / 12, 2))
+            ->and(round($t['gross'] + $t['pf_employer'] + $t['pf_charges'] + $t['gratuity'], 2))->toBe(round($ctc / 12, 2))
             ->and($t['difference'])->toBe(0.0);
     }
 
-    // Over and above CTC (the company's other choice): gross_monthly leaves only employer PF out.
+    // Over and above CTC (the company's other choice): gross_monthly leaves only employer PF and its charges out.
     $over = $this->formulas->preview(($this->lines)(CAPPED_ON_GROSS), [], ['ctc_annual' => 600000, 'days' => 30, 'on' => '2026-12-31', 'pf_applies' => true, 'esi_applies' => false])['totals'];
-    expect($over['gratuity_in_ctc'])->toBeFalse()->and($over['gross_monthly'])->toBe(round(50000 - $over['pf_employer'], 2))->and($over['difference'])->toBe(0.0);
+    expect($over['gratuity_in_ctc'])->toBeFalse()->and($over['gross_monthly'])->toBe(round(50000 - $over['pf_employer'] - $over['pf_charges'], 2))->and($over['difference'])->toBe(0.0);
 });
 
 it('balances on gross_monthly without taking gratuity off twice', function () {
@@ -93,7 +93,7 @@ it('balances on gross_monthly without taking gratuity off twice', function () {
 
     expect($preview['errors'])->toBe([])->and($this->formulas->balancingCode($lines))->toBe('SPECIAL')
         ->and(collect($preview['rows'])->firstWhere('code', 'SPECIAL')['note'])->toBeNull()
-        ->and(round($t['gross'] + $t['pf_employer'] + $t['gratuity'], 2))->toBe(50000.0)->and($t['difference'])->toBe(0.0)
+        ->and(round($t['gross'] + $t['pf_employer'] + $t['pf_charges'] + $t['gratuity'], 2))->toBe(50000.0)->and($t['difference'])->toBe(0.0)
         ->and(implode(' ', $preview['warnings']))->not->toContain('no balancing component');
 });
 

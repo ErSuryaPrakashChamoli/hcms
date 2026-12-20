@@ -248,7 +248,7 @@ it('redeems points through payroll only when allowed, pays them once as a taxabl
     expect(fn () => $this->points->redeem($employee, 100, $this->hr))->toThrow(RuntimeException::class, 'not redeemed')
         ->and($lines($run))->toHaveCount(0)->and($entry->inputs['input_sources'] ?? null)->toBeNull()
         ->and((float) $entry->net_pay)->toBe((float) $baseline->net_pay)->and((float) $entry->gross)->toBe((float) $baseline->gross)
-        ->and($run->calculation_version)->toBe(PayrollCalculator::VERSION)->and(PayrollCalculator::VERSION)->toBe('payroll-2.5');
+        ->and($run->calculation_version)->toBe(PayrollCalculator::VERSION)->and(PayrollCalculator::VERSION)->toBe('payroll-2.6');
 
     $this->settings->set('engage.points.redeem_modes', ['payroll'], 'Redeem through payroll');
     expect(fn () => $this->points->redeem($employee, 100, $this->hr))->toThrow(RuntimeException::class, 'no money value');

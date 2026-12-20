@@ -620,7 +620,7 @@ final class PayrollReadiness
                 continue;
             }
 
-            $breakup = $this->breakup($employee, $date);
+            $breakup = $this->breakup($employee, $date, $this->context($employee, $period));
             if ($breakup['error'] !== null) {
                 $checks['unbalanced_ctc']['rows'][] = self::employeeRow($employee, $company, $breakup['error']);
 
@@ -822,7 +822,7 @@ final class PayrollReadiness
      *
      * @return array{error: ?string, ctc_mode: string, difference: float, breakup: float, ctc_monthly: float, gross: float, sum: \Closure(\Closure(SalaryComponent): bool): float}
      */
-    private function breakup(Employee $employee, CarbonInterface $on): array
+    private function breakup(Employee $employee, CarbonInterface $on, StatutoryContext $context): array
     {
         $none = fn (string $error) => ['error' => $error, 'ctc_mode' => 'ctc', 'difference' => 0.0, 'breakup' => 0.0, 'ctc_monthly' => 0.0, 'gross' => 0.0, 'sum' => fn () => 0.0];
         $segment = $this->payrollFor($employee, $on, $on)->last();
@@ -835,8 +835,8 @@ final class PayrollReadiness
                 'ctc_annual' => $segment->compensation->ctcAnnual, 'variable_target_annual' => $segment->compensation->variableTargetAnnual,
                 'values' => $segment->compensation->componentValues, 'ctc_mode' => $segment->ctcMode,
                 'attributes' => $this->usesAttributes($segment) ? FormulaVariables::employeeAttributes($employee, $on) : [],
-                'days' => 30, 'pf_applies' => $employee->statutoryDetail?->pf_applicable ?? true, 'pf_restrict_to_ceiling' => true, 'on' => $on,
-            ] + StructureFormulas::esiInputs($employee->statutoryDetail, $on));
+                'days' => 30, 'pf_restrict_to_ceiling' => true, 'on' => $on,
+            ] + StructureFormulas::statutoryInputs($employee, $on, $context));
         } catch (Throwable $e) {
             return $none('The breakup cannot be worked out: '.$e->getMessage());
         }

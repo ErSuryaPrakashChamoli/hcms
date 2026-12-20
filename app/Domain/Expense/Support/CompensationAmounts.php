@@ -44,8 +44,8 @@ final class CompensationAmounts
             $preview = $this->formulas->preview($lines, $segment->parameters, [
                 'ctc_annual' => $segment->compensation->ctcAnnual, 'variable_target_annual' => $segment->compensation->variableTargetAnnual,
                 'values' => $segment->compensation->componentValues, 'attributes' => FormulaVariables::employeeAttributes($employee, $on), 'days' => 30,
-                'pf_applies' => $employee->statutoryDetail?->pf_applicable ?? true, 'pf_restrict_to_ceiling' => true, 'on' => $on,
-            ] + StructureFormulas::esiInputs($employee->statutoryDetail, $on));
+                'pf_restrict_to_ceiling' => true, 'on' => $on,
+            ] + StructureFormulas::statutoryInputs($employee, $on));
         } catch (RuntimeException) {
             return null;
         }

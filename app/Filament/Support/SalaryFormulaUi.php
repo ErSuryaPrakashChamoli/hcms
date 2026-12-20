@@ -2,6 +2,7 @@
 
 namespace App\Filament\Support;
 
+use App\Domain\Compliance\Support\StateLevies;
 use App\Domain\Payroll\Models\SalaryComponent;
 use App\Domain\Payroll\Services\StructureFormulas;
 use App\Domain\Payroll\Support\FormulaVariables;
@@ -9,6 +10,7 @@ use App\Support\Tenancy\TenantContext;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\KeyValue;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
@@ -82,6 +84,7 @@ final class SalaryFormulaUi
                 Toggle::make('preview_pf')->label('Covered by PF')->default(true)->live()->dehydrated(false)->inline(false),
                 Toggle::make('preview_pf_ceiling')->label('PF on the wage ceiling only')->default(true)->live()->dehydrated(false)->inline(false),
                 Toggle::make('preview_esi')->label('Covered by ESI')->default(true)->live()->dehydrated(false)->inline(false),
+                Select::make('preview_lwf_state')->label('Welfare fund state')->options(fn () => app(StateLevies::class)->welfareFundStates())->placeholder('No welfare fund')->live()->dehydrated(false),
             ])->columnSpanFull(),
             Grid::make(['default' => 1, 'md' => 2])->schema([
                 KeyValue::make('preview_values')->label('Fixed amounts and inputs (monthly)')->keyLabel('Component code')->valueLabel('Amount')->addActionLabel('Add amount')->live(onBlur: true)->dehydrated(false),
@@ -96,6 +99,7 @@ final class SalaryFormulaUi
                             'values' => (array) $get('preview_values'), 'attributes' => (array) $get('preview_attributes'),
                             // Today's statutory rules for a version already in force; its own date for a later one.
                             'pf_applies' => $get('preview_pf') ?? true, 'pf_restrict_to_ceiling' => $get('preview_pf_ceiling') ?? true, 'esi_applies' => $get('preview_esi') ?? true,
+                            'lwf_state' => $get('preview_lwf_state'),
                             'on' => Carbon::parse($on($get) ?? now())->max(now()),
                         ]), 'failure' => null];
                     } catch (Throwable $e) {

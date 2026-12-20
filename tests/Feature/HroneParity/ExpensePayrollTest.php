@@ -110,7 +110,7 @@ it('keeps today\'s behaviour by default: approved reports wait on Pay expenses a
 
     $baseline = exeCalculate(9);
     $before = PayrollEntry::query()->where('payroll_run_id', $baseline->id)->sole();
-    expect($before->inputs['input_sources'] ?? null)->toBeNull()->and($baseline->calculation_version)->toBe(PayrollCalculator::VERSION)->and(PayrollCalculator::VERSION)->toBe('payroll-2.5');
+    expect($before->inputs['input_sources'] ?? null)->toBeNull()->and($baseline->calculation_version)->toBe(PayrollCalculator::VERSION)->and(PayrollCalculator::VERSION)->toBe('payroll-2.6');
 
     $report = exeApprovedReport($this->cab, $this->employee, $this->user, $this->hr, '2026-09-15', 1200);
     expect($report->status)->toBe('approved')->and((float) $report->net_payable)->toBe(1200.0)->and($report->payment_channel)->toBeNull()
@@ -141,7 +141,7 @@ it('pays a report scheduled from Pay expenses with the next payroll, non-taxable
     $entry = PayrollEntry::query()->where('payroll_run_id', $run->id)->sole();
     expect($line)->not->toBeNull()->and((float) $line->amount)->toBe(1200.0)->and($line->type)->toBe('reimbursement')->and($line->taxable)->toBeFalse()
         ->and($line->basis['source'])->toEqual(['key' => 'expense_report', 'ids' => [$report->id]])->and($line->basis['reports'])->toBe([$report->number])
-        ->and($run->calculation_version)->toBe('payroll-2.5')
+        ->and($run->calculation_version)->toBe('payroll-2.6')
         ->and((float) $entry->gross)->toBe((float) $before['gross'])->and((float) $entry->taxable_earnings)->toBe((float) $before['taxable_earnings'])
         ->and((float) $entry->total_deductions)->toBe((float) $before['total_deductions'])->and(round((float) $entry->net_pay - (float) $before['net_pay'], 2))->toBe(1200.0);
 

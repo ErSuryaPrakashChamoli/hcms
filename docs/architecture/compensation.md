@@ -668,13 +668,36 @@ The statutory positions behind these changes were researched first; see
     - the gratuity register lists the person as "Does not apply".
     It is a switch on the person, not on the employment type: fixed-term and contract employees do earn gratuity.
     Tests: `tests/Feature/Compliance/GratuityApplicableTest.php`.
-- **Employer costs in and over CTC.** `SalaryRevisions::side` splits employer contributions into two groups, so gross
-  pay plus the contributions in CTC still come to the CTC:
-  - `employer` (in CTC): employer PF when the structure balances against it, and the gratuity provision when the
-    company keeps it inside CTC.
-  - `employer_over` (over and above CTC): PF admin and EDLI charges, the employer's ESI and LWF, and the gratuity
-    provision when it is outside CTC. The Current salary card lists them under "Over and above CTC", and the comparison
-    adds an "Employer cost over and above CTC" section.
+- **All the company pays by law is part of the CTC (owner, 2026-12-20: "everything would be part of ctc").** Employer PF,
+  the PF administration and EDLI charges, employer ESI and the company's labour welfare fund come out of the CTC, never on
+  top of it. Only gratuity (the company's setting) and variable pay stay a choice.
+  - **From when.** Months that end on or after `StatutoryEngine::EMPLOYER_IN_CTC_FROM` (1 Dec 2026). Earlier months stay as
+    they were paid, also when a back-dated change works them out again (`SalaryArrears`): the charges and the fund over the
+    CTC, employer PF and ESI in it only where a formula took them out. Deploy before December is finalised.
+  - **How.** `StructureFormulas::preview` takes off the balancing component what its formula does not name itself
+    (`employerCostCode`, `employerCostsOff`), so no saved structure has to change; a structure with a single earning worked
+    out from the CTC gives it up there. `gross_monthly` leaves all of it out. A structure built from component amounts adds
+    it to its CTC. A structure with no such component is told so.
+  - **How it settles.** Every amount follows the pay it leaves, so it is worked out again until none changes. An amount that
+    flips between two figures by a rupee's rounding keeps the higher one, so the CTC is never exceeded. One kept while the
+    others still moved goes back to what is due if the month holds with it. ESI is settled as if covered and dropped when
+    the pay that leaves is above its limit. Where an amount flips, the payslip's own line can be a rupee (the charges: two)
+    below what was taken.
+  - **The fund** is a twelfth of the company's share for the year in the employee's state
+    (`StatutoryEngine::employerLwfForYear`), in whole rupees, rounded up so that twelve months cover the year
+    (`WholeRupees::setAside`): Maharashtra 150 a year → 13 a month, Karnataka 100 → 9, Delhi 4.50 → 1, Haryana up to 840 → 70.
+    Its lines are still posted in the fund's own months.
+  - **Who it applies to.** `StructureFormulas::statutoryInputs` gives every caller the same answer for PF, ESI and the fund:
+    the country, the establishment's or company's switch, and the employee's own (`StatutoryEngine::schemeApplies`). Nothing
+    comes off for a scheme that does not apply.
+  - **Payroll** (engine payroll-2.6) takes the same amounts off the same line and records them on the segment
+    (`employer_in_ctc`). The statutory lines are the engine's own, so returns and challans do not change.
+  - **Totals** carry `pf_charges`, `employer_in_ctc`, `lwf_employer`, `lwf_employer_year` and `lwf_state` beside
+    `pf_employer` and `esi_employer`.
+  - **Where it shows.** `SalaryRevisions::side` lists it all under `employer` (in CTC), so gross pay plus those contributions
+    come to the CTC; the letter annexure has a line for each. `employer_over` keeps gratuity outside the CTC, and ESI that
+    goes on to the end of its contribution period on a salary already above the limit, for which nothing is set aside.
+  - Tests: `tests/Feature/Payroll/EmployerCostsInCtcTest.php`.
 - **PT and LWF by state.** `StateLevies` and `StatutoryEngine::professionalTax` / `labourWelfareFund` apply; see
   `docs/compliance/pt-lwf.md`. The employee's chosen state (`pt_state_code`) is the LWF state too.
   `employee_statutory_details.lwf_applicable` (null = applies) is the LWF switch on the employee. Company statutory
@@ -710,20 +733,18 @@ Owner request: employer ESI can be part of CTC, the way employer PF already is.
   - If rounding flips between two rupee amounts, the higher one is kept, so the CTC is never exceeded.
   - `PayrollCalculator` reads the settled figure (totals `esi_employer`), so payroll pays what the preview shows.
     Employer ESI in payroll is still the statutory engine's own `ESI_ER` line.
-- **Who it applies to.** The employee's `esic_applicable` (and, in `SalaryProposalPreview`, the establishment's ESI
-  switch) decides it: `StructureFormulas::esiInputs`.
-- **Builder.** Step 2 asks "Employer ESI: Part of CTC / Over and above CTC" (`employer_esi`).
-  - New structures start as part of CTC, matching the public CTC calculator.
-  - An existing structure reads as part of CTC only when one of its formulas uses `esi_employer`, so saved structures keep
-    today's pay until someone changes them.
-  - The choice decides whether `StructureFormulas::balancingFormula` adds `- esi_employer`. It does so only when the
-    structure has ESI-counted earnings.
-- **Check step.** Shows Employer ESI in the CTC table when it is part of CTC. A "Deducted from pay" table lists PF
-  (employee), ESI (employee) with its wages, or why ESI does not cover the sample, other structure deductions, and
+- **Who it applies to.** The establishment's ESI switch and the employee's `esic_applicable` decide it:
+  `StructureFormulas::statutoryInputs`.
+- **Builder.** Until 20 Dec 2026 step 2 asked "Employer ESI: Part of CTC / Over and above CTC". It is always part of CTC
+  since then (see "All the company pays by law is part of the CTC" above), so the question is gone, and
+  `StructureFormulas::balancingFormula` always writes `- esi_employer` when the structure has ESI-counted earnings. Saved
+  formulas without it need no change.
+- **Check step.** Shows Employer ESI in the CTC table. A "Deducted from pay" table lists PF (employee), ESI (employee)
+  with its wages, or why ESI does not cover the sample, other structure deductions, and
   take-home before PT and income tax. The sample has a "Covered by ESI" switch. The structure-version preview shows
   employer ESI and employee PF + ESI too.
-- **Where it lands.** `SalaryRevisions::side` puts `ESI_ER` in the in-CTC `employer` group when the structure holds it
-  (`esi_in_ctc`). The letter annexure lists "Employer ESI" under employer contributions.
+- **Where it lands.** `SalaryRevisions::side` puts `ESI_ER` in the in-CTC `employer` group (`esi_in_ctc`). The letter
+  annexure lists "Employer ESI" under employer contributions.
 - **Tests:** `tests/Feature/Payroll/EmployerEsiInCtcTest.php`.
 
 
@@ -734,11 +755,11 @@ monthly CTC, with the gratuity provision of 1,201.92 on top. The structure had b
 `HRA = min(0.5*basic, ctc_monthly - basic)`. HRA took everything basic left of the CTC, so the balancing special
 allowance was 0 and had nothing to give up for gratuity. Payroll would have paid 1,201.92 a month over the agreed CTC.
 
-- **Market practice.** Only the annual CTC is uploaded. Gross pay is derived: CTC = gross + employer PF + employer ESI
-  (when part of CTC) + gratuity (when part of CTC). Uploading gross as well would let the two disagree.
-- **Variable.** `gross_monthly` (`FormulaVariables::PAY`) is the monthly CTC less employer PF, less employer ESI when
-  the structure keeps it inside CTC (a formula uses `esi_employer`), and less the gratuity provision when the company
-  keeps it inside CTC (statutory profile). A formula that takes "what is left" uses it:
+- **Market practice.** Only the annual CTC is uploaded. Gross pay is derived: CTC = gross + all the company pays by law
+  (employer PF and its charges, employer ESI, labour welfare fund) + gratuity (when part of CTC). Uploading gross as well would let the two disagree.
+- **Variable.** `gross_monthly` (`FormulaVariables::PAY`) is the monthly CTC less all the company pays by law (before
+  December 2026: employer PF, and employer ESI when a formula uses `esi_employer`), and less the gratuity provision when
+  the company keeps it inside CTC (statutory profile). A formula that takes "what is left" uses it:
   `HRA = min(0.5*basic, gross_monthly - basic)`, or `SPECIAL = max(0, gross_monthly - basic - hra - conv)`.
   - Using it puts employer PF inside CTC (`pf_in_ctc`), as `pf_employer` does. With PF off for the employee it is 0,
     so only gratuity comes out.
@@ -752,8 +773,8 @@ allowance was 0 and had nothing to give up for gratuity. Payroll would have paid
   that use `gross_monthly`, as it skips `gratuity_ctc`.
 - **Over the CTC is said, never hidden.**
   - The preview names the earlier formula that took what was left of `ctc_monthly` when the breakup is over the CTC:
-    "HRA takes what is left of ctc_monthly, leaving nothing for the employer PF, ESI or gratuity inside the CTC: use
-    gross_monthly there in place of ctc_monthly."
+    "HRA takes what is left of ctc_monthly, leaving nothing for the employer PF, ESI, gratuity or welfare fund inside
+    the CTC: use gross_monthly there in place of ctc_monthly."
   - `SalaryProposalPreview::checks` starts with a `ctc` check, "Breakup and CTC" on the Current salary card: "The
     breakup is ₹1,201.92 a month more than the CTC of ₹34,819." or "The breakup adds up to the CTC." The salary change
     wizard's preview shows it too.

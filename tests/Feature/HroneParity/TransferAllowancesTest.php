@@ -64,7 +64,7 @@ it('keeps payroll results unchanged when no transfer grants an allowance', funct
         ->and($entry->inputs['input_sources'] ?? null)->toBeNull()
         ->and($entry->lines()->pluck('code')->all())->toBe($codes)
         ->and((float) $entry->net_pay)->toBe((float) $before->net_pay)->and((float) $entry->gross)->toBe((float) $before->gross)
-        ->and($run->calculation_version)->toBe(PayrollCalculator::VERSION)->and(PayrollCalculator::VERSION)->toBe('payroll-2.5');
+        ->and($run->calculation_version)->toBe(PayrollCalculator::VERSION)->and(PayrollCalculator::VERSION)->toBe('payroll-2.6');
 });
 
 it('grants only pay components marked as transfer allowances, with an amount, once each', function () {

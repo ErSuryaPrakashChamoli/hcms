@@ -65,7 +65,7 @@ it('reads an input in formulas wherever it sits in the structure and never pays 
     $c = app(PayrollCalculator::class)->calculate($employee->refresh(), PayrollPeriod::for($this->company, 2026, 9));
     expect($c->amount('FUEL'))->toBe(1250.0)
         ->and(collect($c->lines)->pluck('code')->all())->not->toContain('FUEL_RATE')
-        ->and($c->inputs['calculation_version'])->toBe('payroll-2.5');
+        ->and($c->inputs['calculation_version'])->toBe('payroll-2.6');
 
     // Without a value on the compensation the input reads as 0, like a fixed amount not set.
     $other = salariedEmployee(600000, from: '2026-01-01');
@@ -106,7 +106,7 @@ it('gives a balancing component its remainder formula and refuses one that canno
     $structure = $this->structures->create(['name' => 'Flexi', 'code' => 'FLEXI_PAY', 'effective_from' => '2026-01-01', 'balancing_component_id' => $flexi->id,
         'components' => [['salary_component_id' => $basic->id, 'sort_order' => 10], ['salary_component_id' => $hra->id, 'sort_order' => 20], ['salary_component_id' => $flexi->id, 'sort_order' => 30]]], $this->preparer);
     $draft = $structure->versions()->firstOrFail();
-    expect($draft->components()->where('salary_component_id', $flexi->id)->value('formula_override'))->toBe('max(0, ctc_monthly - basic - hra - pf_employer)');
+    expect($draft->components()->where('salary_component_id', $flexi->id)->value('formula_override'))->toBe('max(0, ctc_monthly - basic - hra - pf_employer - esi_employer)');
 
     $preview = $this->formulas->preview($draft->formulaLines(), [], ['ctc_annual' => 600000] + $draft->formulaOptions());
     expect($preview['errors'])->toBe([])->and($preview['totals']['difference'])->toBe(0.0);

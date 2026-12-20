@@ -219,7 +219,7 @@
                             </ul>
                         @endif
                         @if (($pay['employer_over'] ?? []) !== [])
-                            {{-- Owner, 2026-11-28: the employer's cost the CTC does not hold (PF admin and EDLI, employer ESI and LWF, gratuity outside CTC) --}}
+                            {{-- Owner, 2026-11-28: the employer's cost the CTC does not hold: gratuity outside CTC (before December 2026 also PF admin and EDLI, employer ESI) --}}
                             <p class="pos-caption" data-employer-over>Over and above CTC · {{ $money($pay['employer_over_total']) }} a month</p>
                             <ul class="pos-paybox-list" data-employer-over-list>
                                 @foreach ($pay['employer_over'] as $code => $line)

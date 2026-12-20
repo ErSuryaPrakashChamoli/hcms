@@ -217,10 +217,9 @@ final class SalaryProposalPreview
             'ctc_annual' => $segment->compensation->ctcAnnual, 'variable_target_annual' => $segment->compensation->variableTargetAnnual,
             'values' => $segment->compensation->componentValues, 'ctc_mode' => $segment->ctcMode,
             'attributes' => $this->employeeInputs[$key]['attributes'], 'days' => 30,
-            'pf_applies' => $employee->statutoryDetail?->pf_applicable ?? true,
             'pf_restrict_to_ceiling' => $this->employeeInputs[$key]['pf_restrict_to_ceiling'],
-            // 2026-12-07: employer ESI inside CTC (esi_employer) as payroll settles it — the establishment and the employee.
-            ...array_replace(StructureFormulas::esiInputs($employee->statutoryDetail, $on), $context->applies('ESI') ? [] : ['esi_applies' => false]),
+            // Owner, 2026-12-20: all the company pays by law is part of the CTC: the schemes payroll applies to the employee.
+            ...StructureFormulas::statutoryInputs($employee, $on, $context),
             // Owner, 2026-11-28: the company decides whether gratuity is part of CTC or over and above it.
             'gratuity_in_ctc' => (bool) ($context->legacy->getAttributes()['gratuity_in_ctc'] ?? false),
             'gratuity_applies' => EmployeeStatutoryDetail::gratuityAppliesTo($employee),
@@ -384,7 +383,8 @@ final class SalaryProposalPreview
                 ->map(fn ($a, $who) => number_format($a, 0).' '.$who)->implode(' and ');
             $out['schemes'][$scheme]['state'] = 'periodic';
             $out['schemes'][$scheme]['text'] = 'Deducted only in '.RegularTakeHome::months($p['months']).($amounts !== '' ? ": {$amounts}" : '')
-                .' ('.$p['rule'].($p['verified'] ? '' : ', a draft').'), so it is not in the monthly figures.';
+                .' ('.$p['rule'].($p['verified'] ? '' : ', a draft').'), so it is not in the monthly figures.'
+                .($scheme === 'LWF' && ($setAside = (float) ($preview['totals']['lwf_employer'] ?? 0)) > 0 ? ' The company\'s share is part of the CTC: '.number_format($setAside, 0).' is set aside a month.' : '');
         }
         if ($someMonths && $special !== [] && isset($used['PT'])) {
             $usual = (float) (collect($out['employee'])->firstWhere('code', 'PT')['amount'] ?? 0.0);

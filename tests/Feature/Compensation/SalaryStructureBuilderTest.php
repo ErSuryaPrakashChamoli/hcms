@@ -140,7 +140,7 @@ it('puts components in calculation order, balances to CTC and previews a sample 
 
     expect($compiled['problems'])->toBe([])
         ->and(collect($compiled['lines'])->map(fn ($l) => [$l['component']->code, $l['formula_override']])->all())->toBe([
-            ['BASIC', 'ctc_monthly * 50 / 100'], ['HRA', 'basic * 40 / 100'], ['CONV', '1600'], ['SPECIAL', 'max(0, ctc_monthly - basic - hra - conv - pf_employer)'],
+            ['BASIC', 'ctc_monthly * 50 / 100'], ['HRA', 'basic * 40 / 100'], ['CONV', '1600'], ['SPECIAL', 'max(0, ctc_monthly - basic - hra - conv - pf_employer - esi_employer)'],
         ]);
 
     // 21 Sep 2026: employer PF is 12% of Basic up to the 25,000 wage ceiling.
@@ -192,7 +192,7 @@ it('saves a new structure for one company, adds a new component, and sends it fo
         ['HRA', 'basic * 50 / 100', 'fixed'],
         ['MEDICAL_ALLOWANCE', '1250', 'fixed'],
         ['PERFORMANCE_BONUS', 'ctc_monthly * 10 / 100', 'variable'],
-        ['SPECIAL', 'max(0, ctc_monthly - basic - hra - medical_allowance - performance_bonus - pf_employer)', 'fixed'],
+        ['SPECIAL', 'max(0, ctc_monthly - basic - hra - medical_allowance - performance_bonus - pf_employer - esi_employer)', 'fixed'],
     ]);
 
     // Another person approves it, and it is the version in force from its date.

@@ -252,8 +252,8 @@ final class SalaryRevisions
             $row('CTC a year', $b['ctc_annual'] ?? null, $a['ctc_annual'], null, true),
             ($a['variable'] !== null || ($b['variable'] ?? null) !== null) ? $row('Variable pay target (a year)', $b === null ? null : ($b['variable'] ?? 0.0), $a['variable'] ?? 0.0) : null,
         ]))];
-        // Owner, 2026-11-28: the employer's cost over and above CTC (PF admin and EDLI, employer ESI and LWF, gratuity when
-        // the company keeps it outside CTC).
+        // Owner, 2026-11-28: the employer's cost over and above CTC. Owner, 2026-12-20: from December 2026 only gratuity, when the
+        // company keeps it outside CTC (before, also the PF admin and EDLI charges and the employer's ESI).
         if ($a['employer_over'] !== [] || ($b['employer_over'] ?? []) !== []) {
             $sections[] = ['key' => 'employer_over', 'title' => 'Employer cost over and above CTC (a month)', 'rows' => [
                 ...$lines('employer_over'),
@@ -325,24 +325,39 @@ final class SalaryRevisions
         foreach ($estimate['employee'] ?? [] as $line) {
             $groups['deductions'][$line['code']] = ['name' => $line['name'], 'amount' => (float) $line['amount']];
         }
-        // Owner, 2026-11-28: the employer's statutory costs split by whether the CTC holds them. Employer PF is inside CTC when
-        // the structure balances against it (pf_employer) or is built from amounts; PF admin and EDLI charges, the employer's
-        // ESI and LWF are the employer's cost over and above CTC — the structure does not set them aside — so gross pay plus
-        // the employer contributions in CTC still come to the CTC.
-        $pfInCtc = (bool) ($preview['totals']['pf_in_ctc'] ?? false) || ($preview['totals']['ctc_mode'] ?? null) === 'components';
-        // Owner, 2026-12-07: employer ESI too, when the structure takes it out of CTC (esi_employer).
-        $esiInCtc = (bool) ($preview['totals']['esi_in_ctc'] ?? false);
+        // Owner, 2026-11-28: the employer's statutory costs split by whether the CTC holds them, so gross pay plus the employer
+        // contributions in CTC come to the CTC. Owner, 2026-12-20: it holds all of them from December 2026 — of the welfare
+        // fund, what is set aside each month, whichever months it is paid in (those are in some_months). Before, employer PF
+        // when the structure balanced against it (pf_employer) or was built from amounts, and employer ESI when the structure
+        // took it out (esi_employer). What the CTC holds is what the structure takes out of it: where a rupee's rounding flips
+        // an amount, a payslip can have a rupee less. ESI that goes on to the end of its period on a salary above the limit has
+        // nothing set aside for it, so it is over the CTC.
+        $totals = $preview['totals'];
+        $allInCtc = (bool) ($totals['employer_in_ctc'] ?? false);
+        $esi = (float) ($totals['esi_employer'] ?? 0);
+        $lwf = (float) ($totals['lwf_employer'] ?? 0);
+        $inCtc = ['PF_ER' => ($totals['pf_in_ctc'] ?? false) || ($totals['ctc_mode'] ?? null) === 'components', 'PF_ADMIN' => $allInCtc, 'ESI_ER' => ($totals['esi_in_ctc'] ?? false) && $esi > 0];
+        $taken = $allInCtc ? ['PF_ER' => (float) $totals['pf_employer'], 'PF_ADMIN' => (float) $totals['pf_charges'], 'ESI_ER' => $esi] : [];
         $employerPf = collect($estimate['employer'] ?? [])->contains(fn ($l) => $l['code'] === 'PF_ER');
         foreach ($estimate['employer'] ?? [] as $line) {
-            $group = ($line['code'] === 'PF_ER' && $pfInCtc) || ($line['code'] === 'ESI_ER' && $esiInCtc) ? 'employer' : 'employer_over';
-            $groups[$group][$line['code']] = ['name' => $line['name'], 'amount' => (float) $line['amount']];
+            if ($line['code'] === 'LWF_ER' && $lwf > 0) {
+                continue;
+            }
+            $group = ($inCtc[$line['code']] ?? false) ? 'employer' : 'employer_over';
+            $groups[$group][$line['code']] = ['name' => $line['name'], 'amount' => $group === 'employer' ? $taken[$line['code']] ?? (float) $line['amount'] : (float) $line['amount']];
         }
         // The structure's own employer-PF estimate (the part of CTC it balances against) when the statutory estimate has none.
-        if (! $employerPf && (float) ($preview['totals']['pf_employer'] ?? 0) > 0) {
-            $groups['employer']['PF_ER'] = ['name' => 'Employer PF (structure estimate)', 'amount' => (float) $preview['totals']['pf_employer']];
+        if (! $employerPf && (float) ($totals['pf_employer'] ?? 0) > 0) {
+            $groups['employer']['PF_ER'] = ['name' => 'Employer PF (structure estimate)', 'amount' => (float) $totals['pf_employer']];
+            if ($allInCtc && (float) $totals['pf_charges'] > 0) {
+                $groups['employer']['PF_ADMIN'] = ['name' => 'PF admin & EDLI charges (structure estimate)', 'amount' => (float) $totals['pf_charges']];
+            }
         }
-        if ($esiInCtc && ! isset($groups['employer']['ESI_ER']) && (float) ($preview['totals']['esi_employer'] ?? 0) > 0) {
-            $groups['employer']['ESI_ER'] = ['name' => 'Employer ESI (structure estimate)', 'amount' => (float) $preview['totals']['esi_employer']];
+        if ($inCtc['ESI_ER'] && ! isset($groups['employer']['ESI_ER'])) {
+            $groups['employer']['ESI_ER'] = ['name' => 'Employer ESI (structure estimate)', 'amount' => $esi];
+        }
+        if ($lwf > 0) {
+            $groups['employer']['LWF_ER'] = ['name' => 'Labour welfare fund (employer)', 'amount' => $lwf];
         }
         // The gratuity provision: inside CTC when the company keeps it there, otherwise over and above it.
         $gratuity = $estimate['gratuity'] ?? null;
@@ -579,10 +594,9 @@ final class SalaryRevisions
      */
     private function componentsCtc(Employee $employee, CompensationSegment $segment): float
     {
-        $employee->loadMissing('statutoryDetail');
-
         return app(StructureFormulas::class)->componentsCtc(SalaryProposalPreview::lines($segment), $segment->parameters, $segment->compensation->componentValues,
-            FormulaVariables::employeeAttributes($employee, $segment->from), $segment->from, (bool) ($employee->statutoryDetail?->pf_applicable ?? true));
+            FormulaVariables::employeeAttributes($employee, $segment->from), $segment->from,
+            StructureFormulas::statutoryInputs($employee, $segment->from, $this->preview->contextOn($employee, $segment->from)));
     }
 
     /** The same segment with another CTC and other component amounts (nothing read or stored). */

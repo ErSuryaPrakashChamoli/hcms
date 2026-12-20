@@ -8,7 +8,7 @@
         ['% of another component', 'A share of a component, usually Basic. The builder works that component out first.', 'Basic 25,000 → HRA at 40% of Basic is 10,000.', 'HRA is 40% of Basic'],
         ['Fixed amount', 'The same amount for everyone on the structure, every month. A yearly amount is paid in twelve parts.', 'Conveyance 1,600 a month. Medical 15,000 a year is 1,250 a month.', 'Conveyance is a fixed 1,600 a month'],
         ['Entered per employee', 'You type the amount on each employee’s salary (or in the salary upload).', 'Food coupons: 2,200 for some, 1,100 for others.', 'Food coupons is entered for each employee'],
-        ['Whatever is left of the CTC', 'CTC less every other component and the employer PF, so the total always equals the CTC. Use it once, usually for Special allowance.', 'CTC 50,000 − Basic 25,000 − HRA 10,000 − employer PF (say 1,800) → Special allowance 13,200.', 'Special allowance is whatever is left of the CTC'],
+        ['Whatever is left of the CTC', 'CTC less every other component and what the company pays by law, so the total always equals the CTC. Use it once, usually for Special allowance.', 'CTC 50,000 − Basic 25,000 − HRA 10,000 − the company’s PF and PF charges (say 3,250) → Special allowance 11,750.', 'Special allowance is whatever is left of the CTC'],
         ['Custom formula', 'For other rules, such as an amount per grade or city. See section 6.', 'Grade G1 gets 1,500, everyone else 2,500.', 'Shift allowance = lookup(grade, "G1", 1500, 2500)'],
     ];
     $scenarios = [
@@ -122,6 +122,7 @@
                 @else
                     <li>No EPF rule is in force on {{ $example['on']->format('j M Y') }}, so <code class="{{ $code }}">pf_employer</code> is 0 here.</li>
                 @endif
+                <li>All the company pays by law is part of the CTC, whether the formula names it or not. {{ ($t['pf_charges'] ?? 0) > 0 ? 'The PF administration and EDLI charges, '.$money($t['pf_charges']).', come off the last row after its formula. ' : '' }}So do employer ESI, for someone ESI covers, and a twelfth of the year’s labour welfare fund, in a state that has one; this example has neither.</li>
             </ul>
 
             <h4 class="font-semibold text-gray-950 dark:text-white">2. The salary breakup</h4>
@@ -137,6 +138,12 @@
                             <td class="{{ $td }}">+ PF (employer), PF_ER: {{ $pf ? $percent($pf['employer_rate']).' of '.$money($pf['base']) : 'no EPF rule in force' }}</td>
                             <td class="{{ $amount }}">{{ $money($t['pf_employer']) }}</td><td class="{{ $amount }}">{{ $money($t['pf_employer'] * 12) }}</td>
                         </tr>
+                        @if (($t['pf_charges'] ?? 0) > 0 && $t['employer_in_ctc'])
+                            <tr><td class="{{ $td }}">+ PF administration and EDLI charges, PF_ADMIN</td><td class="{{ $amount }}">{{ $money($t['pf_charges']) }}</td><td class="{{ $amount }}">{{ $money($t['pf_charges'] * 12) }}</td></tr>
+                        @endif
+                        @if ($t['esi_in_ctc'] && $t['esi_employer'] > 0)
+                            <tr><td class="{{ $td }}">+ ESI (employer), ESI_ER</td><td class="{{ $amount }}">{{ $money($t['esi_employer']) }}</td><td class="{{ $amount }}">{{ $money($t['esi_employer'] * 12) }}</td></tr>
+                        @endif
                         <tr class="{{ $total }}">
                             <td class="{{ $td }}">Cost to company (CTC){{ abs($t['difference']) >= 1 ? ', '.$money(abs($t['difference'])).($t['difference'] > 0 ? ' short of' : ' over').' monthly CTC' : '' }}</td>
                             <td class="{{ $amount }}">{{ $money($t['breakup']) }}</td><td class="{{ $amount }}">{{ $money($t['breakup'] * 12) }}</td>
@@ -158,7 +165,6 @@
             </div>
             <ul class="list-disc space-y-1.5 pl-5">
                 <li><strong>Professional tax</strong> (PT) and <strong>income tax</strong> (TDS) also come off take-home. PT follows the slab of the employee’s work state, and some states have none. TDS follows the tax regime, the employee’s declarations and pay so far this year. Neither is shown here.</li>
-                <li>Payroll also records <strong>PF admin and EDLI charges</strong> (PF_ADMIN) as an employer cost. The standard Special allowance does not take them out of CTC.</li>
                 @if ($first && isset($lop['amounts'][$first['code']]))
                     <li><strong>Loss of pay:</strong> with {{ $lop['lop_days'] }} days of loss of pay in a {{ $example['days'] }}-day month, {{ $lop['paid_days'] }} days are paid. Each prorated component is paid for {{ $lop['paid_days'] }}/{{ $example['days'] }} of the month, so {{ $first['name'] }} {{ $money($first['monthly']) }} becomes {{ $money($lop['amounts'][$first['code']]) }} and gross earnings {{ $money($t['gross']) }} become {{ $money($lop['gross']) }}. The formulas still work on full-month amounts. This uses calendar days; payroll settings can count working days or a fixed number of days instead.</li>
                 @endif

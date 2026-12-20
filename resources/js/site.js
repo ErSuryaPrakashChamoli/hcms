@@ -524,10 +524,19 @@ document.querySelectorAll('[data-ps-calc]').forEach((box) => {
             const hra = wholeRupee((basic * num('hra_pct')) / 100);
 
             // Wages under the Labour Codes: basic + DA, plus the allowances above half of all pay. PF, ESI and the gratuity
-            // provision are on them; employer PF and (inside CTC) the gratuity come out of CTC, employer ESI is over and above
-            // it, as in the application (statutory-math.js settleCtc).
+            // provision are on them; all the employer pays by law and (inside CTC) the gratuity come out of CTC, as in the
+            // application (statutory-math.js settleCtc).
+            const states = (() => {
+                try {
+                    return JSON.parse(box.dataset.states || '{}');
+                } catch {
+                    return {};
+                }
+            })();
+            const code = field('state')?.value || '';
+            const state = code ? states[code] : null;
             const gratuityInCtc = Boolean(field('gratuity_in_ctc')?.checked);
-            const input = { monthly, basic, cap: Boolean(field('pf_cap')?.checked), gratuityInCtc, esiOn: Boolean(field('esi_on')?.checked), disability: Boolean(field('esi_disability')?.checked) };
+            const input = { monthly, basic, cap: Boolean(field('pf_cap')?.checked), gratuityInCtc, esiOn: Boolean(field('esi_on')?.checked), disability: Boolean(field('esi_disability')?.checked), lwf: state?.lwf || null };
             const capBox = field('pf_cap');
 
             // PF is compulsory up to the wage ceiling; only an employee whose PF wages are above it at joining (an
@@ -546,19 +555,10 @@ document.querySelectorAll('[data-ps-calc]').forEach((box) => {
             }
             const optedOut = canOptOut && Boolean(optOutBox?.checked);
             if (capBox) capBox.disabled = optedOut;
-            const { gross, wages, pfWage, pf, pfEmployer, gratuity, covered, esiEmployer, esiEmployee, esiExempt, esiLimit } = optedOut ? settleCtc({ ...input, member: false }, r) : asMember;
+            const { gross, wages, pfWage, pf, pfEmployer, pfCharges, gratuity, covered, esiEmployer, esiEmployee, esiExempt, esiLimit, lwfMonth, lwfYear } = optedOut ? settleCtc({ ...input, member: false }, r) : asMember;
             const special = Math.max(0, gross - basic - hra);
 
-            // Professional tax and LWF: only once the state is chosen, from that state's rule version (as payroll works them out).
-            const states = (() => {
-                try {
-                    return JSON.parse(box.dataset.states || '{}');
-                } catch {
-                    return {};
-                }
-            })();
-            const code = field('state')?.value || '';
-            const state = code ? states[code] : null;
+            // Professional tax and LWF: only once the state is chosen (above), as payroll works them out.
             // A typical month is April (no special February or March amounts); the year's total shows the rest.
             const typical = 4;
             const year = [...Array(12).keys()].map((i) => i + 1);
@@ -566,7 +566,6 @@ document.querySelectorAll('[data-ps-calc]').forEach((box) => {
             let ptRow = ['Professional tax', 'Choose the state to include it'];
             let ptYearRow = null;
             let lwfEmployee = 0;
-            let lwfEmployer = 0;
             let lwfRows = [['Labour welfare fund', 'Choose the state to include it']];
             if (state) {
                 if (state.pt === false) ptRow = ['Professional tax', `None in ${state.name}`];
@@ -585,7 +584,6 @@ document.querySelectorAll('[data-ps-calc]').forEach((box) => {
                     const due = year.map((m) => ({ m, lwf: lwfFor(state.lwf, gross, m) })).filter((x) => x.lwf);
                     const inTypical = due.find((x) => x.m === typical);
                     lwfEmployee = inTypical ? inTypical.lwf.ee : 0;
-                    lwfEmployer = inTypical ? inTypical.lwf.er : 0;
                     if (!due.length) lwfRows = [['Labour welfare fund', 'Nothing due at this pay']];
                     else if (inTypical) lwfRows = [[`Labour welfare fund (${state.name})`, '− ' + inr(lwfEmployee)]];
                     else {
@@ -611,8 +609,9 @@ document.querySelectorAll('[data-ps-calc]').forEach((box) => {
             if (ptYearRow) rows.push(ptYearRow);
             rows.push(...lwfRows);
             if (!optedOut) rows.push([`Employer PF in CTC (${pct(r.pf_employer_rate)})`, inr(pfEmployer)]);
-            if (covered) rows.push([`Employer ESI over and above CTC (${pct(r.esi_employer)})`, inr(esiEmployer)]);
-            if (lwfEmployer) rows.push(['Employer LWF over and above CTC', inr(lwfEmployer)]);
+            if (pfCharges) rows.push([`PF administration and EDLI in CTC (${pct(r.pf_admin_rate + r.edli_rate)})`, inr(pfCharges)]);
+            if (covered) rows.push([`Employer ESI in CTC (${pct(r.esi_employer)})`, inr(esiEmployer)]);
+            if (lwfMonth) rows.push([`Employer LWF in CTC (${inr(lwfYear)} a year)`, inr(lwfMonth)]);
             rows.push(gratuityInCtc ? [`Gratuity in CTC (${pct(r.gratuity)} of wages)`, inr(gratuity)] : [`Gratuity over and above CTC (${pct(r.gratuity)} of wages)`, inr(gratuity)]);
             rows.push(['Monthly CTC', inr(monthly), true]);
             show(state ? 'Estimated regular monthly take-home, before income tax' : 'Estimated regular monthly take-home, before income tax, PT and LWF', inr(inHand), rows);
