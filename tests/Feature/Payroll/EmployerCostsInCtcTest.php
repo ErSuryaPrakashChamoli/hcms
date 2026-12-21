@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Compensation\Models\SalaryStructure;
+use App\Domain\Compensation\Services\CompensationStructures;
 use App\Domain\Compensation\Services\SalaryRevisions;
 use App\Domain\Compliance\Services\StatutoryEngine;
 use App\Domain\Letters\Services\LetterContext;
@@ -138,6 +139,25 @@ it('takes each amount once, whether the balance works from ctc_monthly, gross_mo
     'gratuity named in the formula' => ['max(0, ctc_monthly - basic - hra - conv - pf_employer - gratuity_ctc)', true, 600000],
     'employer ESI inside' => ['max(0, ctc_monthly - basic - hra - conv - pf_employer - esi_employer)', true, 252000],
 ]);
+
+// 2026-12-21: basic, the first line, was worked out before PF had come off, and nothing worked it out again.
+it('works basic out on gross_monthly once all of it has come off, on the payslip too', function (bool $gratuity, float $basic, float $gross) {
+    $formulas = ['BASIC' => 'gross_monthly * 0.5', 'SPECIAL' => 'max(0, ctc_monthly - basic - hra - conv - pf_employer)'];
+    $preview = $this->formulas->preview([($this->line)('BASIC', 10, $formulas['BASIC']), ($this->line)('HRA', 20), ($this->line)('CONV', 30), ($this->line)('SPECIAL', 40, $formulas['SPECIAL'])], [],
+        ['ctc_annual' => 1200000, 'values' => ['CONV' => 1600], 'on' => '2026-12-31', 'gratuity_in_ctc' => $gratuity]);
+    // 1,00,000 a month less PF of 3,000 and its charges of 250, and with the gratuity inside 4.81% of half of what is left.
+    expect($preview['totals'])->toMatchArray(['gross' => $gross, 'gross_monthly' => $gross, 'pf_employer' => 3000.0, 'pf_charges' => 250.0, 'breakup' => 100000.0])
+        ->and(collect($preview['rows'])->firstWhere('code', 'BASIC')['monthly'])->toBe($basic);
+
+    payrollCompany(['gratuity_in_ctc' => $gratuity, 'lwf_applicable' => false]);
+    $employee = salariedEmployee(1200000);
+    $structures = app(CompensationStructures::class);
+    $draft = $structures->newVersion(SalaryStructure::query()->where('code', 'STANDARD')->firstOrFail(), $this->admin, '2026-12-01');
+    $structures->updateDraft($draft, ['components' => $draft->components()->with('component')->get()
+        ->map(fn ($c) => ['formula_override' => $formulas[$c->component->code] ?? $c->formula_override] + $c->only(['salary_component_id', 'pay_nature', 'frequency', 'sort_order']))->all()], $this->admin);
+    $structures->approve($structures->submit($draft, $this->admin), tenantUser($this->tenant, ['compensation.approve']));
+    expect(($this->calc)($employee, 2026, 12)->amount('BASIC'))->toBe($basic);
+})->with(['gratuity over the CTC' => [false, 48375.0, 96750.0], 'gratuity inside it' => [true, 47240.0, 94479.0]]);
 
 it('takes it off the only component of a structure that has just one', function (string $formula) {
     $totals = fn (bool $pf) => $this->formulas->preview([($this->line)('BASIC', 10, $formula)], [], ['ctc_annual' => 600000, 'on' => '2026-12-31', 'lwf_state' => 'MH', 'pf_applies' => $pf, 'esi_applies' => false])['totals'];

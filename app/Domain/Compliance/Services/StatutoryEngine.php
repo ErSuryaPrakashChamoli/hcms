@@ -448,6 +448,12 @@ final class StatutoryEngine
         return is_numeric($rate) && (float) $rate > 0 ? (float) $rate : null;
     }
 
+    /** The BONUS rule in force on a date, by which a structure that has the statutory bonus in the CTC sets it aside; null without one. */
+    public function bonusRuleOn(CarbonInterface|string $on): ?ComplianceRule
+    {
+        return $this->rules->resolve('BONUS', $on);
+    }
+
     /**
      * Owner, 2026-12-20 ("everything would be part of ctc"): from this day all the company pays by law for an employee is part
      * of the CTC, never over it — PF, the PF administration and EDLI charges, ESI and its share of the labour welfare fund.

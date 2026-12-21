@@ -164,7 +164,7 @@ final class LetterContext
             'ctc_annual' => $pay->ctcAnnual, 'variable_target_annual' => $pay->variableTargetAnnual, 'values' => $pay->componentValues,
             'attributes' => FormulaVariables::employeeAttributes($employee, $on), 'days' => 30,
             'pf_restrict_to_ceiling' => true, 'on' => $on,
-        ] + StructureFormulas::statutoryInputs($employee, $on));
+        ] + $segment->ctcChoices() + StructureFormulas::statutoryInputs($employee, $on));
         $byCode = collect($lines)->mapWithKeys(fn (array $line) => [$line['component']->code => $line['component']]);
         $pfEmployer = ($preview['totals']['pf_in_ctc'] ?? false) ? (float) $preview['totals']['pf_employer'] : 0.0;
 
@@ -191,12 +191,14 @@ final class LetterContext
             $employer[] = ['kind' => 'line', 'label' => 'Employer PF', 'monthly' => $pfEmployer, 'annual' => round($pfEmployer * 12, 2)];
         }
         // Owner, 2026-12-20: all the company pays by law is part of the CTC (employer ESI also before, when the structure took it
-        // out: esi_employer, 2026-12-07).
+        // out: esi_employer, 2026-12-07). Owner, 2026-12-21: but PF where the structure has it over the CTC; and the statutory
+        // bonus where it has it inside.
         $totals = $preview['totals'] ?? [];
         foreach ([
-            'PF administration and EDLI charges' => ($totals['employer_in_ctc'] ?? false) ? (float) $totals['pf_charges'] : 0.0,
+            'PF administration and EDLI charges' => ($totals['employer_in_ctc'] ?? false) && ! ($totals['pf_over_ctc'] ?? false) ? (float) $totals['pf_charges'] : 0.0,
             'Employer ESI' => ($totals['esi_in_ctc'] ?? false) ? (float) $totals['esi_employer'] : 0.0,
             'Employer labour welfare fund' => (float) ($totals['lwf_employer'] ?? 0),
+            'Statutory bonus (paid once a year)' => (float) ($totals['bonus_set_aside'] ?? 0),
         ] as $label => $cost) {
             if ($cost > 0) {
                 $employer[] = ['kind' => 'line', 'label' => $label, 'monthly' => $cost, 'annual' => round($cost * 12, 2)];

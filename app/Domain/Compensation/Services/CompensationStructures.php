@@ -90,6 +90,7 @@ final class CompensationStructures
                 'effective_from' => $start->toDateString(), 'currency' => $latest?->currency ?? 'INR', 'pay_frequency' => $latest?->pay_frequency ?? 'monthly',
                 'company_id' => $latest?->company_id, 'grade_ids' => $latest?->grade_ids, 'applicability' => $latest?->applicability, 'employee_ids' => $latest?->employeeIds() ?: null, 'parameters' => $latest?->parameters,
                 'balancing_component_id' => $latest?->balancingComponentId(), 'ctc_mode' => $latest?->formulaOptions()['ctc_mode'] ?? 'ctc',
+                ...($latest?->ctcChoices() ?? []),
             ]);
             $this->writeComponents($version, ($latest?->components ?? collect())->map(fn (SalaryStructureComponent $c) => $c->only(['salary_component_id', 'formula_override', 'pay_nature', 'frequency', 'sort_order']))->all());
 
@@ -258,7 +259,9 @@ final class CompensationStructures
 
         return ['effective_from' => $from, 'currency' => $currency, 'pay_frequency' => $frequency, 'company_id' => $company, 'grade_ids' => $grades ?: null, 'applicability' => $this->applicability((array) ($data['applicability'] ?? [])),
             'employee_ids' => $this->employees((array) ($data['employee_ids'] ?? []), $company, $from), 'parameters' => $this->parameters((array) ($data['parameters'] ?? [])),
-            'balancing_component_id' => $balancing, 'ctc_mode' => $mode, 'change_note' => $data['change_note'] ?? null];
+            'balancing_component_id' => $balancing, 'ctc_mode' => $mode, 'change_note' => $data['change_note'] ?? null]
+            // Owner, 2026-12-21: whether the company's PF and the statutory bonus are part of the CTC.
+            + array_map('boolval', array_replace(SalaryStructureVersion::CTC_CHOICES, array_intersect_key($data, SalaryStructureVersion::CTC_CHOICES)));
     }
 
     /**
@@ -410,7 +413,9 @@ final class CompensationStructures
     private function checksum(SalaryStructureVersion $version): string
     {
         // BP-2: the CTC mode and balancing component join the checksum only when set, so earlier checksums reproduce.
-        $options = $version->formulaOptions();
+        // The choices of what is in the CTC (2026-12-21) join it only when they are not as before.
+        $choices = $version->ctcChoices();
+        $options = array_diff_key($version->formulaOptions(), $choices);
 
         return hash('sha256', json_encode([
             $version->only(['salary_structure_id', 'version', 'currency', 'pay_frequency', 'company_id', 'grade_ids', 'applicability']), $version->effective_from->toDateString(),
@@ -419,6 +424,7 @@ final class CompensationStructures
             $version->components()->get()->map(fn ($c) => $c->only(['salary_component_id', 'formula_override', 'pay_nature', 'frequency', 'sort_order']))->all(),
             ...($version->parameters ? [$version->parameters] : []),
             ...($options['balancing_component_id'] !== null || $options['ctc_mode'] !== 'ctc' ? [$options] : []),
+            ...($choices !== SalaryStructureVersion::CTC_CHOICES ? [$choices] : []),
         ]));
     }
 

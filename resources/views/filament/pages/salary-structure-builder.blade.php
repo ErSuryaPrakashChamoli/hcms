@@ -110,6 +110,7 @@
                                     // 2026-12-07: employee PF and ESI as payroll deducts them.
                                     $esiRate = fn (?float $rate) => rtrim(rtrim(number_format(((float) $rate) * 100, 2), '0'), '.').'%';
                                     $takeHome = round($t['gross'] - $t['deductions'] - $t['pf_employee'] - $t['esi_employee'], 2);
+                                    $companyPf = [['Employer PF', $t['pf_employer']], ...($t['pf_charges'] > 0 ? [['PF administration and insurance (EDLI)', $t['pf_charges']]] : [])];
                                 @endphp
                                 <dl class="pos-step-stats">
                                     <div class="pos-step-stat is-key"><dt>CTC a month</dt><dd>{{ $money($t['ctc_monthly']) }}</dd></div>
@@ -132,16 +133,14 @@
                                                     <td class="is-num">{{ $money($row['annual']) }}</td>
                                                 </tr>
                                             @endforeach
-                                            <tr>
-                                                <td>Employer PF</td><td>Worked out by payroll</td>
-                                                <td class="is-num">{{ $money($t['pf_employer']) }}</td><td class="is-num">{{ $money($t['pf_employer'] * 12) }}</td>
-                                            </tr>
-                                            @if ($t['pf_charges'] > 0)
-                                                <tr>
-                                                    <td>PF administration and insurance (EDLI)</td><td>Worked out by payroll</td>
-                                                    <td class="is-num">{{ $money($t['pf_charges']) }}</td><td class="is-num">{{ $money($t['pf_charges'] * 12) }}</td>
-                                                </tr>
-                                            @endif
+                                            @unless ($t['pf_over_ctc'])
+                                                @foreach ($companyPf as [$label, $amount])
+                                                    <tr>
+                                                        <td>{{ $label }}</td><td>Worked out by payroll</td>
+                                                        <td class="is-num">{{ $money($amount) }}</td><td class="is-num">{{ $money($amount * 12) }}</td>
+                                                    </tr>
+                                                @endforeach
+                                            @endunless
                                             <tr>
                                                 <td>Employer ESI</td><td>{{ $t['esi_covered'] ? $esiRate($t['esi_employer_rate']).' of '.$money($t['esi_wages']) : 'Not covered' }}</td>
                                                 <td class="is-num">{{ $money($t['esi_employer']) }}</td><td class="is-num">{{ $money($t['esi_employer'] * 12) }}</td>
@@ -152,10 +151,24 @@
                                                     <td class="is-num">{{ $money($t['lwf_employer']) }}</td><td class="is-num">{{ $money($t['lwf_employer'] * 12) }}</td>
                                                 </tr>
                                             @endif
+                                            @if ($t['bonus_in_ctc'])
+                                                <tr>
+                                                    <td>Statutory bonus</td><td>{{ match (true) { $t['bonus_set_aside'] > 0 => 'Set aside monthly, paid once a year', $t['bonus_wages'] > $t['bonus_wage_ceiling'] => 'Not due: Basic and DA are above '.$money($t['bonus_wage_ceiling']), default => 'Nothing to set aside' } }}</td>
+                                                    <td class="is-num">{{ $money($t['bonus_set_aside']) }}</td><td class="is-num">{{ $money($t['bonus_set_aside'] * 12) }}</td>
+                                                </tr>
+                                            @endif
                                             <tr>
                                                 <td><strong>Total (CTC)</strong></td><td></td>
                                                 <td class="is-num"><strong>{{ $money($t['breakup']) }}</strong></td><td class="is-num"><strong>{{ $money($t['breakup'] * 12) }}</strong></td>
                                             </tr>
+                                            @if ($t['pf_over_ctc'])
+                                                @foreach ($companyPf as [$label, $amount])
+                                                    <tr>
+                                                        <td>{{ $label }}</td><td>Over the CTC</td>
+                                                        <td class="is-num">{{ $money($amount) }}</td><td class="is-num">{{ $money($amount * 12) }}</td>
+                                                    </tr>
+                                                @endforeach
+                                            @endif
                                         </tbody>
                                     </table>
                                 </div>

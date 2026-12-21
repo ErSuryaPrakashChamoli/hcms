@@ -220,6 +220,8 @@ final class SalaryProposalPreview
             'pf_restrict_to_ceiling' => $this->employeeInputs[$key]['pf_restrict_to_ceiling'],
             // Owner, 2026-12-20: all the company pays by law is part of the CTC: the schemes payroll applies to the employee.
             ...StructureFormulas::statutoryInputs($employee, $on, $context),
+            // Owner, 2026-12-21: the structure decides whether the company's PF and the statutory bonus are part of the CTC.
+            ...$segment->ctcChoices(),
             // Owner, 2026-11-28: the company decides whether gratuity is part of CTC or over and above it.
             'gratuity_in_ctc' => (bool) ($context->legacy->getAttributes()['gratuity_in_ctc'] ?? false),
             'gratuity_applies' => EmployeeStatutoryDetail::gratuityAppliesTo($employee),

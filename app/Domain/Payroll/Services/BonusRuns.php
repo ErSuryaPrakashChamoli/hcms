@@ -152,6 +152,16 @@ final class BonusRuns
         return [$rate, 'setting'];
     }
 
+    /** The rate under one version of the rule. A percentage a run refuses counts as the rule's minimum until it is corrected. */
+    public function rateUnder(ComplianceRule $rule): float
+    {
+        try {
+            return $this->rate([$rule])[0];
+        } catch (RuntimeException) {
+            return (float) $rule->param('minimum_rate');
+        }
+    }
+
     /**
      * The rate a stored (six-decimal) rate stands for: the rule's own minimum or maximum rate when it rounds to it (8⅓% is
      * stored as 0.083333), so the bonus is never short by the rounding of the stored figure.

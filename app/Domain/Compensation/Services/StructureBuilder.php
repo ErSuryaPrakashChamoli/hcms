@@ -253,7 +253,7 @@ final class StructureBuilder
 
     /**
      * A structure's rules and settings as builder state: company_id, narrow_by / grade_ids / applicability (who it
-     * applies to), effective_from, currency, ctc_mode and the rule rows.
+     * applies to), effective_from, currency, ctc_mode, what is part of the CTC (choices) and the rule rows.
      *
      * @return array<string, mixed>
      */
@@ -261,7 +261,7 @@ final class StructureBuilder
     {
         $version = $this->versionFor($structure);
         $state = ['name' => $structure->name, 'ctc_mode' => 'ctc', 'company_id' => null, 'narrow_by' => [], 'grade_ids' => [], 'applicability' => [], 'employee_ids' => [], 'rules' => [],
-            'currency' => $this->currencies->baseCurrency(), 'effective_from' => $this->defaultStart($structure)];
+            'currency' => $this->currencies->baseCurrency(), 'effective_from' => $this->defaultStart($structure)] + self::choices(SalaryStructureVersion::CTC_CHOICES);
         if ($version === null) {
             return $state;
         }
@@ -270,7 +270,19 @@ final class StructureBuilder
         return ['rules' => $this->rowsOf($version), 'ctc_mode' => $version->formulaOptions()['ctc_mode'], 'currency' => $version->currency,
             'effective_from' => $version->isDraft() ? $version->effective_from->toDateString() : $this->defaultStart($structure),
             'company_id' => $version->company_id, 'narrow_by' => [...array_keys($restrictions), ...($version->employeeIds() !== [] ? [SalaryStructureVersion::EMPLOYEES] : [])],
-            'grade_ids' => $restrictions['grade_id'] ?? [], 'applicability' => array_diff_key($restrictions, ['grade_id' => true]), 'employee_ids' => $version->employeeIds()] + $state;
+            'grade_ids' => $restrictions['grade_id'] ?? [], 'applicability' => array_diff_key($restrictions, ['grade_id' => true]), 'employee_ids' => $version->employeeIds()] + self::choices($version->ctcChoices()) + $state;
+    }
+
+    /**
+     * Owner, 2026-12-21: whether the company's PF and the statutory bonus are part of the CTC, as the form's radios hold them
+     * (1 / 0; one not answered is as before the choice).
+     *
+     * @param  array<string, mixed>  $state
+     * @return array{pf_in_ctc: int, bonus_in_ctc: int}
+     */
+    public static function choices(array $state): array
+    {
+        return array_map(fn (mixed $inside) => (int) (bool) $inside, array_replace(SalaryStructureVersion::CTC_CHOICES, array_filter(array_intersect_key($state, SalaryStructureVersion::CTC_CHOICES), fn (mixed $answer) => $answer !== null)));
     }
 
     /** @return array<string, array<string, mixed>> a version's lines as builder rows (keyed by a fresh id each) */
@@ -440,7 +452,7 @@ final class StructureBuilder
     /**
      * The monthly breakup for a sample employee, with what to look at, in plain words.
      *
-     * @param  array{ctc?: mixed, pf?: bool, esi?: bool, gratuity_in_ctc?: bool, lwf_state?: ?string, amounts?: array<string, mixed>, on?: mixed}  $sample  amounts by builder key
+     * @param  array{ctc?: mixed, pf?: bool, esi?: bool, gratuity_in_ctc?: bool, lwf_state?: ?string, pf_in_ctc?: mixed, bonus_in_ctc?: mixed, amounts?: array<string, mixed>, on?: mixed}  $sample  amounts by builder key
      * @return array{problems: list<string>, rows: list<array<string, mixed>>, totals: array<string, mixed>, warnings: list<string>}
      */
     public function preview(array $rows, string $mode, array $sample, ?User $actor = null): array
@@ -458,7 +470,7 @@ final class StructureBuilder
         $on = rescue(fn () => Carbon::parse($sample['on'] ?? now()), now(), false)->max(now())->startOfDay();
         $result = $this->formulas->preview($compiled['lines'], [], ['ctc_mode' => $mode, 'ctc_annual' => (float) ($sample['ctc'] ?? 0), 'values' => $values, 'days' => 30,
             'pf_applies' => (bool) ($sample['pf'] ?? true), 'pf_restrict_to_ceiling' => true, 'esi_applies' => (bool) ($sample['esi'] ?? true), 'on' => $on,
-            'gratuity_in_ctc' => (bool) ($sample['gratuity_in_ctc'] ?? false), 'lwf_state' => $sample['lwf_state'] ?? null]);
+            'gratuity_in_ctc' => (bool) ($sample['gratuity_in_ctc'] ?? false), 'lwf_state' => $sample['lwf_state'] ?? null] + self::choices($sample));
 
         $byCode = collect($compiled['lines'])->keyBy(fn ($line) => $line['component']->code);
         $out = [];
@@ -533,7 +545,7 @@ final class StructureBuilder
                 'effective_from' => $state['effective_from'] ?? now()->toDateString(), 'currency' => $state['currency'] ?? $this->currencies->baseCurrency(), 'pay_frequency' => 'monthly',
                 'ctc_mode' => $mode, 'balancing_component_id' => $compiled['balancing'] !== null ? $compiled['components'][$compiled['balancing']]->id : null,
                 'parameters' => [], 'components' => $rows,
-            ];
+            ] + self::choices($state);
 
             if ($structure === null) {
                 $structure = $this->structures->create(['name' => $name, 'code' => $this->structureCode($name), 'change_note' => 'Set up with the salary structure builder.'] + $data, $actor);
@@ -547,9 +559,10 @@ final class StructureBuilder
                     $structure->update(['name' => $name]);
                 }
                 $approved = $structure->versions()->getQuery()->whereIn('status', SalaryStructureVersion::APPROVED)->reorder('version', 'desc')->first();
-                $before = $approved ? $this->toEnglish($this->rowsOf($approved)) : '';
+                $read = fn (array $rows, array $choices): string => implode("\n", [$this->toEnglish($rows), ...($approved ? SalaryStructureVersion::choiceSentences($choices) : [])]);
+                $before = $approved ? $read($this->rowsOf($approved), $approved->ctcChoices()) : '';
                 $version = $current?->isDraft() ? $current : $this->structures->newVersion($structure, $actor, $data['effective_from']);
-                $note = self::changeNote($before, $this->toEnglish($compiled['rows']));
+                $note = self::changeNote($before, $read($compiled['rows'], self::choices($state)));
                 $version = $this->structures->updateDraft($version, $data + ['change_note' => $note], $actor);
             }
             if ($submit) {

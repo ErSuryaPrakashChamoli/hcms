@@ -54,7 +54,8 @@ class PayrollCalculator
      * 2.6 = 2.5 + all the company pays by law is part of the CTC (owner, 2026-12-20): for months that end on or after
      *       StatutoryEngine::EMPLOYER_IN_CTC_FROM the balancing component gives up the PF administration and EDLI charges,
      *       employer ESI and a twelfth of the year's labour welfare fund too, named in its formula or not (2.5 paid the
-     *       charges, the fund and, unless the formula took it out, ESI on top of the CTC).
+     *       charges, the fund and, unless the formula took it out, ESI on top of the CTC). The structure version can have two
+     *       of them the other way (owner, 2026-12-21): employer PF and its charges over the CTC, and the statutory bonus in it.
      */
     public const VERSION = 'payroll-2.6';
 
@@ -191,7 +192,8 @@ class PayrollCalculator
             // take out itself comes off it, as the breakup preview settles it. The lines are still the statutory engine's own
             // (apply), the welfare fund's in its months.
             [$pfApplies, $esiApplies, $lwfState] = [$this->statutory->pfApplies($c), $this->statutory->esiApplies($c), $segment->ctcMode !== 'components' ? $this->statutory->lwfState($c) : null];
-            $employerInCtc = $segment->ctcMode !== 'components' && StatutoryEngine::employerInCtc($period->end_date) && ($pfApplies || $esiApplies || $lwfState !== null);
+            // Owner, 2026-12-21: and the statutory bonus where the structure has it in the CTC (a bonus run pays it, once a year).
+            $employerInCtc = $segment->ctcMode !== 'components' && ($segment->bonusInCtc || (StatutoryEngine::employerInCtc($period->end_date) && ($pfApplies || $esiApplies || $lwfState !== null)));
             $segmentLines = $gratuityInCtc || $pfOnCodeWages || $esiInCtc || $usesGross || $employerInCtc ? SalaryProposalPreview::lines($segment) : [];
             $balancing = $gratuityInCtc ? $this->structures->balancingCode($segmentLines) : null;
             $costsGivenBy = $employerInCtc ? $this->structures->employerCostCode($segmentLines) : null;
@@ -205,7 +207,7 @@ class PayrollCalculator
                     'esi_applies' => $esiApplies, 'esi_disability' => (bool) $employee->statutoryDetail?->isPersonWithDisability($period->end_date),
                     'esi_relief_from' => $employee->statutoryDetail?->esi_relief_from,
                     'on' => $period->end_date, 'gratuity_in_ctc' => $gratuityInCtc, 'gratuity_applies' => $gratuityApplies, 'lwf_state' => $lwfState,
-                ])['totals'] ?? []);
+                ] + $segment->ctcChoices())['totals'] ?? []);
             };
             // AUD-01 (R2): inside CTC the gratuity rate shapes gross pay, so its version is gated and recorded like any rule.
             $gratuityFor = function () use ($gratuityInCtc, $settledTotals, $c, $period): float {
@@ -216,7 +218,8 @@ class PayrollCalculator
 
                 return $amount;
             };
-            $pfEmployerFor = fn (): ?float => $pfOnCodeWages ? (float) ($settledTotals()['pf_employer'] ?? 0.0) : null;
+            // 0 in a formula where the structure has employer PF over the CTC, so nothing comes off for it.
+            $pfEmployerFor = fn (): ?float => ! $segment->pfInCtc ? 0.0 : ($pfOnCodeWages ? (float) ($settledTotals()['pf_employer'] ?? 0.0) : null);
             // HROne setup parity BP-2: input components (CTC formula tags) are values on the compensation that formulas
             // read by their lowercase code wherever they sit in the structure; they are never paid. None = as before.
             $inputValues = $items->filter(fn ($line) => $line->component->isInput())
@@ -295,7 +298,14 @@ class PayrollCalculator
                 $perComponent[$component->id]['segments'][] = ['from' => $segment->from->toDateString(), 'to' => $segment->to->toDateString(), 'full_month' => $amount, 'paid' => round($paid, 2), 'proration' => round($proration, 6)];
             }
             if ($employerInCtc) {
-                $segmentInputs[array_key_last($segmentInputs)]['employer_in_ctc'] = array_filter(array_intersect_key($settledTotals(), array_flip(['pf_employer', 'pf_charges', 'esi_employer', 'lwf_employer', 'lwf_employer_year', 'lwf_state'])));
+                $held = StatutoryEngine::employerInCtc($period->end_date) ? [...($segment->pfInCtc ? ['pf_employer', 'pf_charges'] : []), 'esi_employer', 'lwf_employer', 'lwf_employer_year', 'lwf_state'] : [];
+                $segmentInputs[array_key_last($segmentInputs)]['employer_in_ctc'] = array_filter(array_intersect_key($settledTotals(), array_flip([...$held, 'bonus_set_aside'])));
+                if (($settledTotals()['bonus_set_aside'] ?? 0) > 0) {
+                    $this->statutory->consultIfAny($c, 'BONUS', $period->end_date);
+                }
+            }
+            if (! $segment->pfInCtc) {
+                $segmentInputs[array_key_last($segmentInputs)]['pf_over_ctc'] = true;
             }
         }
 
@@ -356,7 +366,7 @@ class PayrollCalculator
     private function segments(PayrollCompensation $compensation, Carbon $start, Carbon $end): Collection
     {
         return $compensation->segments
-            ->map(fn (CompensationSegment $s) => new CompensationSegment($s->compensation, $s->from->copy()->max($start)->copy(), $s->to->copy()->min($end)->copy(), $s->components, $s->parameters, $s->ctcMode))
+            ->map(fn (CompensationSegment $s) => new CompensationSegment($s->compensation, $s->from->copy()->max($start)->copy(), $s->to->copy()->min($end)->copy(), $s->components, $s->parameters, $s->ctcMode, $s->pfInCtc, $s->bonusInCtc))
             ->filter(fn (CompensationSegment $s) => $s->from->lte($s->to))
             ->values();
     }

@@ -103,7 +103,7 @@ class SalaryStructureBuilder extends Page implements HasSchemas
         $state = $structure ? $builder->load($structure) : [
             'name' => '', 'company_id' => null, 'narrow_by' => [], 'grade_ids' => [], 'applicability' => [], 'employee_ids' => [], 'effective_from' => $builder->defaultStart(),
             'currency' => null, 'ctc_mode' => 'ctc', 'start' => 'ready', 'copy_from' => null, 'rules' => [],
-        ];
+        ] + StructureBuilder::choices([]);
         // 2026-12-10: the sample keeps gratuity inside CTC when a company of the organisation does, so the Check step shows it.
         $gratuityInCtc = CompanyStatutoryProfile::query()->where('gratuity_in_ctc', true)->exists();
         // Owner, 2026-12-20: the company's labour welfare fund is part of the CTC; the sample starts in the company's own state.
@@ -232,7 +232,7 @@ class SalaryStructureBuilder extends Page implements HasSchemas
             'ctc' => $this->data['sample_ctc'] ?? 0, 'pf' => (bool) ($this->data['sample_pf'] ?? true), 'amounts' => $amounts, 'on' => $this->data['effective_from'] ?? null,
             'esi' => (bool) ($this->data['sample_esi'] ?? true),
             'gratuity_in_ctc' => (bool) ($this->data['sample_gratuity'] ?? false), 'lwf_state' => $this->data['sample_lwf_state'] ?? null,
-        ], auth()->user());
+        ] + StructureBuilder::choices($this->data), auth()->user());
     }
 
     /**
@@ -248,6 +248,7 @@ class SalaryStructureBuilder extends Page implements HasSchemas
         $names = $compiled['names'];
         $order = array_map(fn (array $line) => $line['key'], $compiled['lines']);
         $rows = $order === [] ? $compiled['rows'] : array_replace(array_flip($order), $compiled['rows']);
+        $choices = StructureBuilder::choices($this->data);
         $date = filled($this->data['effective_from'] ?? null) ? Carbon::parse($this->data['effective_from'])->format('j M Y') : '—';
 
         return [
@@ -257,6 +258,8 @@ class SalaryStructureBuilder extends Page implements HasSchemas
                 ['For', StructureApplicabilitySchema::describeState($this->data)],
                 ['Starts', $date],
                 ['Pay is set', $this->mode() === 'components' ? 'From component amounts (the CTC is added up)' : 'From a CTC that is split into components'],
+                ['Company PF', $choices['pf_in_ctc'] ? 'Part of the CTC' : 'Over the CTC'],
+                ['Statutory bonus', $choices['bonus_in_ctc'] ? 'Part of the CTC' : 'Over the CTC'],
                 ...$this->namedElsewhere(),
             ],
             'sentences' => collect($rows)->map(fn (array $row, string $key) => [
@@ -364,6 +367,15 @@ class SalaryStructureBuilder extends Page implements HasSchemas
             Radio::make('ctc_mode')->label('How do you fix an employee’s salary?')->required()->live()
                 ->options(['ctc' => 'I give a yearly CTC, and this structure splits it', 'components' => 'I give an amount for each component, and the CTC is added up'])
                 ->descriptions(['ctc' => 'Most companies do this.', 'components' => 'Typed in for each employee.']),
+            // Owner, 2026-12-21: as the structures of the recruitment system choose it. Gratuity is chosen per company.
+            Grid::make(['default' => 1, 'md' => 2])->schema([
+                Radio::make('pf_in_ctc')->label('Company PF')->required()->live()
+                    ->options([1 => 'Part of the CTC', 0 => 'Over the CTC'])
+                    ->descriptions([1 => 'PF and its charges come out of the CTC.', 0 => 'The company pays them on top of the CTC.']),
+                Radio::make('bonus_in_ctc')->label('Statutory bonus')->required()->live()
+                    ->options([1 => 'Part of the CTC', 0 => 'Over the CTC'])
+                    ->descriptions([1 => 'Set aside from the CTC each month, paid once a year.', 0 => 'Paid once a year on top of the CTC.']),
+            ]),
             Radio::make('start')->label('Start with')->required()->live()->visible($new)
                 ->options(['ready' => 'A ready-made structure', 'copy' => 'A copy of another structure', 'blank' => 'An empty list'])
                 ->descriptions(fn (Get $get) => [
@@ -372,7 +384,12 @@ class SalaryStructureBuilder extends Page implements HasSchemas
                     'blank' => 'Add every component yourself.',
                 ]),
             Select::make('copy_from')->label('Structure to copy')->required()->searchable()->visible(fn (Get $get) => $new && $get('start') === 'copy')
-                ->options(fn () => SalaryStructure::query()->orderBy('name')->pluck('name', 'id')->all()),
+                ->options(fn () => SalaryStructure::query()->orderBy('name')->pluck('name', 'id')->all())->live()
+                ->afterStateUpdated(function (mixed $state, Set $set) {
+                    foreach (($source = SalaryStructure::query()->find((int) $state)) ? StructureBuilder::choices(app(StructureBuilder::class)->load($source)) : [] as $choice => $inside) {
+                        $set($choice, $inside);
+                    }
+                }),
         ];
     }
 

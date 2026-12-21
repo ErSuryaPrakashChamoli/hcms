@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * end date (closed once, when the next version is approved) and the status move. A correction is a new
  * version from a later date.
  */
-#[Fillable(['tenant_id', 'salary_structure_id', 'version', 'status', 'effective_from', 'effective_to', 'currency', 'pay_frequency', 'company_id', 'grade_ids', 'applicability', 'employee_ids', 'parameters', 'balancing_component_id', 'ctc_mode', 'change_note', 'checksum', 'prepared_by', 'submitted_at', 'approved_by', 'approved_at', 'decision_note', 'archived_at', 'lock_version'])]
+#[Fillable(['tenant_id', 'salary_structure_id', 'version', 'status', 'effective_from', 'effective_to', 'currency', 'pay_frequency', 'company_id', 'grade_ids', 'applicability', 'employee_ids', 'parameters', 'balancing_component_id', 'ctc_mode', 'pf_in_ctc', 'bonus_in_ctc', 'change_note', 'checksum', 'prepared_by', 'submitted_at', 'approved_by', 'approved_at', 'decision_note', 'archived_at', 'lock_version'])]
 class SalaryStructureVersion extends Model
 {
     use Auditable, BelongsToTenant, HasEffectiveDates;
@@ -35,7 +35,7 @@ class SalaryStructureVersion extends Model
     /** Approved versions: part of the structure's effective-dated history. */
     public const APPROVED = ['scheduled', 'active', 'superseded'];
 
-    public const CONTENT = ['salary_structure_id', 'version', 'effective_from', 'currency', 'pay_frequency', 'company_id', 'grade_ids', 'applicability', 'employee_ids', 'parameters', 'balancing_component_id', 'ctc_mode', 'change_note'];
+    public const CONTENT = ['salary_structure_id', 'version', 'effective_from', 'currency', 'pay_frequency', 'company_id', 'grade_ids', 'applicability', 'employee_ids', 'parameters', 'balancing_component_id', 'ctc_mode', 'pf_in_ctc', 'bonus_in_ctc', 'change_note'];
 
     /** HROne setup parity BP-2: built from CTC (balanced to it, as before) or from component amounts (CTC worked out from them). */
     /** The "narrow by" choice for named employees in a form (kept in employee_ids, not in a position column). */
@@ -46,7 +46,10 @@ class SalaryStructureVersion extends Model
 
     public const CTC_MODES = ['ctc' => 'From CTC (components add up to the CTC)', 'components' => 'From component amounts (CTC is worked out)'];
 
-    protected $attributes = ['status' => 'draft', 'currency' => 'INR', 'pay_frequency' => 'monthly', 'ctc_mode' => 'ctc', 'lock_version' => 0];
+    /** Owner, 2026-12-21: what the structure chooses to have in the CTC or over it, as every version before the choice has it. */
+    public const CTC_CHOICES = ['pf_in_ctc' => true, 'bonus_in_ctc' => false];
+
+    protected $attributes = ['status' => 'draft', 'currency' => 'INR', 'pay_frequency' => 'monthly', 'ctc_mode' => 'ctc', 'lock_version' => 0] + self::CTC_CHOICES;
 
     protected static function booted(): void
     {
@@ -75,6 +78,8 @@ class SalaryStructureVersion extends Model
             'parameters' => 'array',
             'applicability' => 'array',
             'employee_ids' => 'array',
+            'pf_in_ctc' => 'boolean',
+            'bonus_in_ctc' => 'boolean',
             'submitted_at' => 'datetime',
             'approved_at' => 'datetime',
             'archived_at' => 'datetime',
@@ -148,10 +153,29 @@ class SalaryStructureVersion extends Model
         return $id !== null ? (int) $id : null;
     }
 
-    /** @return array{ctc_mode: string, balancing_component_id: ?int} what the formula check and preview need besides the lines */
+    /** @return array{ctc_mode: string, balancing_component_id: ?int, pf_in_ctc: bool, bonus_in_ctc: bool} what the formula check and preview need besides the lines */
     public function formulaOptions(): array
     {
-        return ['ctc_mode' => (string) ($this->getAttributes()['ctc_mode'] ?? 'ctc'), 'balancing_component_id' => $this->balancingComponentId()];
+        return ['ctc_mode' => (string) ($this->getAttributes()['ctc_mode'] ?? 'ctc'), 'balancing_component_id' => $this->balancingComponentId()] + $this->ctcChoices();
+    }
+
+    /** @return array{pf_in_ctc: bool, bonus_in_ctc: bool} whether the company's PF and the statutory bonus are part of the CTC (CTC_CHOICES) */
+    public function ctcChoices(): array
+    {
+        return array_map('boolval', array_replace(self::CTC_CHOICES, array_filter(array_intersect_key($this->getAttributes(), self::CTC_CHOICES), fn (mixed $value) => $value !== null)));
+    }
+
+    /**
+     * The choices as sentences: "Company PF is part of the CTC".
+     *
+     * @param  array{pf_in_ctc: bool, bonus_in_ctc: bool}  $choices
+     * @return list<string>
+     */
+    public static function choiceSentences(array $choices): array
+    {
+        $where = fn (bool $inside): string => $inside ? 'part of the CTC' : 'over the CTC';
+
+        return ['Company PF is '.$where($choices['pf_in_ctc']), 'Statutory bonus is '.$where($choices['bonus_in_ctc'])];
     }
 
     public function balancingComponent(): BelongsTo

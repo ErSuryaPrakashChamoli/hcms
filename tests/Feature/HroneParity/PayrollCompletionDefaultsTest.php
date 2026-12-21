@@ -77,7 +77,7 @@ it('computes the same run, bank file and engine version before and after every d
     // A structure version naming its CTC mode and balancing component (SPECIAL already balances to CTC, last).
     $special = SalaryComponent::query()->where('code', 'SPECIAL')->firstOrFail();
     $version = approveStructureVersion('STANDARD', '2026-02-01', [], ['ctc_mode' => 'ctc', 'balancing_component_id' => $special->id]);
-    expect($version->formulaOptions())->toBe(['ctc_mode' => 'ctc', 'balancing_component_id' => $special->id])
+    expect($version->formulaOptions())->toBe(['ctc_mode' => 'ctc', 'balancing_component_id' => $special->id, 'pf_in_ctc' => true, 'bonus_in_ctc' => false])
         ->and($version->components()->where('salary_component_id', $special->id)->value('formula_override'))->toBeNull();
     // Both employees paid by bank transfer, explicitly.
     foreach ([$a, $b] as $e) {

@@ -379,7 +379,7 @@ final class SalaryAssignments
             approvedAt: null,
         );
 
-        return new CompensationSegment($snapshot, $from->copy(), $from->copy(), $components, array_map('floatval', (array) ($version->parameters ?? [])), $version->formulaOptions()['ctc_mode']);
+        return new CompensationSegment($snapshot, $from->copy(), $from->copy(), $components, array_map('floatval', (array) ($version->parameters ?? [])), $version->formulaOptions()['ctc_mode'], ...array_values($version->ctcChoices()));
     }
 
     /** The segment of a compensation change's proposal (Print breakup on the salary structure requests). */

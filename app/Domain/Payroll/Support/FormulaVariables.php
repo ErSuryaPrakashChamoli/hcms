@@ -22,14 +22,14 @@ final class FormulaVariables
         'ctc_monthly' => ['Annual CTC ÷ 12', 'ctc_monthly * 0.50'],
         // Owner, 2026-12-10: CTC = gross pay + what the employer pays inside it (market practice), so a formula that takes
         // "what is left" works from gross_monthly — ctc_monthly would hand the earnings the employer PF and gratuity too.
-        'gross_monthly' => ['Gross pay inside the CTC: monthly CTC less all the company pays by law (employer PF and its administration and EDLI charges, employer ESI, labour welfare fund) and the gratuity provision when part of CTC', 'min(basic * 0.50, gross_monthly - basic)'],
+        'gross_monthly' => ['Gross pay inside the CTC: monthly CTC less all the company pays by law (employer PF and its administration and EDLI charges, employer ESI, labour welfare fund), and the gratuity provision and statutory bonus when part of CTC', 'min(basic * 0.50, gross_monthly - basic)'],
         'variable_target_annual' => ['Annual variable-pay target on the compensation (0 when none)', 'variable_target_annual / 12'],
         'days_in_period' => ['Calendar days in the payroll month', 'basic / days_in_period'],
         'paid_days' => ['Days paid this month, after joining / exit dates and loss of pay', 'if(paid_days >= 20, 1500, 0)'],
         'lop_days' => ['Loss-of-pay days this month', 'if(lop_days == 0, 2000, 0)'],
         'overtime_hours' => ['Approved overtime this month, in hours', 'overtime_hours * basic / 26 / 8 * 2'],
         'overtime_minutes' => ['Approved overtime this month, in minutes', 'overtime_minutes / 60 * 250'],
-        'pf_employer' => ['Estimated employer PF on the PF wages of the components above, for balancing to CTC', 'max(0, ctc_monthly - basic - hra - pf_employer)'],
+        'pf_employer' => ['Estimated employer PF on the PF wages of the components above, for balancing to CTC; 0 where the structure has the company PF over the CTC', 'max(0, ctc_monthly - basic - hra - pf_employer)'],
         // Owner, 2026-12-20: employer ESI is always part of the CTC, like all the company pays by law.
         'esi_employer' => ['Employer ESI on the ESI wages of the whole breakup: covered when the wages it leaves are within the ESI ceiling, else 0. It is part of CTC: without it in the balancing formula, payroll takes it off the balancing component anyway', 'max(0, ctc_monthly - basic - hra - pf_employer - esi_employer)'],
         // Owner, 2026-11-28: gratuity part of CTC or over and above it, chosen by the company (Statutory profiles).

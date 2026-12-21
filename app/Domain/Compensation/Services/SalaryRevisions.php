@@ -331,12 +331,15 @@ final class SalaryRevisions
         // when the structure balanced against it (pf_employer) or was built from amounts, and employer ESI when the structure
         // took it out (esi_employer). What the CTC holds is what the structure takes out of it: where a rupee's rounding flips
         // an amount, a payslip can have a rupee less. ESI that goes on to the end of its period on a salary above the limit has
-        // nothing set aside for it, so it is over the CTC.
+        // nothing set aside for it, so it is over the CTC. Owner, 2026-12-21: the structure can have the company's PF and its
+        // charges over the CTC, and the statutory bonus in it.
         $totals = $preview['totals'];
         $allInCtc = (bool) ($totals['employer_in_ctc'] ?? false);
         $esi = (float) ($totals['esi_employer'] ?? 0);
         $lwf = (float) ($totals['lwf_employer'] ?? 0);
-        $inCtc = ['PF_ER' => ($totals['pf_in_ctc'] ?? false) || ($totals['ctc_mode'] ?? null) === 'components', 'PF_ADMIN' => $allInCtc, 'ESI_ER' => ($totals['esi_in_ctc'] ?? false) && $esi > 0];
+        $bonus = (float) ($totals['bonus_set_aside'] ?? 0);
+        $pfOver = (bool) ($totals['pf_over_ctc'] ?? false);
+        $inCtc = ['PF_ER' => ! $pfOver && (($totals['pf_in_ctc'] ?? false) || ($totals['ctc_mode'] ?? null) === 'components'), 'PF_ADMIN' => $allInCtc && ! $pfOver, 'ESI_ER' => ($totals['esi_in_ctc'] ?? false) && $esi > 0];
         $taken = $allInCtc ? ['PF_ER' => (float) $totals['pf_employer'], 'PF_ADMIN' => (float) $totals['pf_charges'], 'ESI_ER' => $esi] : [];
         $employerPf = collect($estimate['employer'] ?? [])->contains(fn ($l) => $l['code'] === 'PF_ER');
         foreach ($estimate['employer'] ?? [] as $line) {
@@ -348,9 +351,9 @@ final class SalaryRevisions
         }
         // The structure's own employer-PF estimate (the part of CTC it balances against) when the statutory estimate has none.
         if (! $employerPf && (float) ($totals['pf_employer'] ?? 0) > 0) {
-            $groups['employer']['PF_ER'] = ['name' => 'Employer PF (structure estimate)', 'amount' => (float) $totals['pf_employer']];
+            $groups[$pfOver ? 'employer_over' : 'employer']['PF_ER'] = ['name' => 'Employer PF (structure estimate)', 'amount' => (float) $totals['pf_employer']];
             if ($allInCtc && (float) $totals['pf_charges'] > 0) {
-                $groups['employer']['PF_ADMIN'] = ['name' => 'PF admin & EDLI charges (structure estimate)', 'amount' => (float) $totals['pf_charges']];
+                $groups[$pfOver ? 'employer_over' : 'employer']['PF_ADMIN'] = ['name' => 'PF admin & EDLI charges (structure estimate)', 'amount' => (float) $totals['pf_charges']];
             }
         }
         if ($inCtc['ESI_ER'] && ! isset($groups['employer']['ESI_ER'])) {
@@ -358,6 +361,9 @@ final class SalaryRevisions
         }
         if ($lwf > 0) {
             $groups['employer']['LWF_ER'] = ['name' => 'Labour welfare fund (employer)', 'amount' => $lwf];
+        }
+        if ($bonus > 0) {
+            $groups['employer']['STATUTORY_BONUS'] = ['name' => 'Statutory bonus (paid once a year)', 'amount' => $bonus];
         }
         // The gratuity provision: inside CTC when the company keeps it there, otherwise over and above it.
         $gratuity = $estimate['gratuity'] ?? null;
@@ -596,7 +602,7 @@ final class SalaryRevisions
     {
         return app(StructureFormulas::class)->componentsCtc(SalaryProposalPreview::lines($segment), $segment->parameters, $segment->compensation->componentValues,
             FormulaVariables::employeeAttributes($employee, $segment->from), $segment->from,
-            StructureFormulas::statutoryInputs($employee, $segment->from, $this->preview->contextOn($employee, $segment->from)));
+            $segment->ctcChoices() + StructureFormulas::statutoryInputs($employee, $segment->from, $this->preview->contextOn($employee, $segment->from)));
     }
 
     /** The same segment with another CTC and other component amounts (nothing read or stored). */
@@ -606,7 +612,7 @@ final class SalaryRevisions
         $snapshot = new CompensationSnapshot($c->assignmentId, $c->employeeId, $c->changeId, $c->changeType, $c->structureId, $c->structureVersionId, $c->structureCode,
             $c->currency, $c->payFrequency, $ctcAnnual, $c->variableTargetAnnual, array_map('floatval', $values), $c->effectiveFrom, $c->effectiveTo, $c->approvedAt);
 
-        return new CompensationSegment($snapshot, $segment->from, $segment->to, $segment->components, $segment->parameters, $segment->ctcMode);
+        return new CompensationSegment($snapshot, $segment->from, $segment->to, $segment->components, $segment->parameters, $segment->ctcMode, $segment->pfInCtc, $segment->bonusInCtc);
     }
 
     private function sameCurrency(CompensationSnapshot $current, mixed $currency): bool

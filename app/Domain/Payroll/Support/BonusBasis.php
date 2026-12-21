@@ -104,6 +104,17 @@ final class BonusBasis
         return round((float) $entry->lines->filter(fn ($l) => in_array($l->classification, self::PAID_CLASSES, true) && $l->type === 'earning')->sum('amount'), 2);
     }
 
+    /**
+     * The bonus of a full year at one month's wages (basic + DA), as a bonus run works it out: a twelfth of it is what a CTC
+     * that holds the bonus sets aside each month.
+     */
+    public static function ofYear(float $fullMonth, ComplianceRule $rule, float $rate): float
+    {
+        $ceiling = (float) $rule->param('calculation_ceiling');
+
+        return max(round(($ceiling > 0 ? min($fullMonth, $ceiling) : $fullMonth) * 12 * $rate, 2), (float) $rule->param('minimum_amount', 0));
+    }
+
     /** The minimum bonus on the wages for bonus: the rule's minimum rate, or its minimum amount if higher. */
     public static function minimum(float $bonusWages, ComplianceRule $rule): float
     {

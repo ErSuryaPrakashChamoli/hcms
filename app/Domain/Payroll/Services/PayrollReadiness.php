@@ -836,7 +836,7 @@ final class PayrollReadiness
                 'values' => $segment->compensation->componentValues, 'ctc_mode' => $segment->ctcMode,
                 'attributes' => $this->usesAttributes($segment) ? FormulaVariables::employeeAttributes($employee, $on) : [],
                 'days' => 30, 'pf_restrict_to_ceiling' => true, 'on' => $on,
-            ] + StructureFormulas::statutoryInputs($employee, $on, $context));
+            ] + $segment->ctcChoices() + StructureFormulas::statutoryInputs($employee, $on, $context));
         } catch (Throwable $e) {
             return $none('The breakup cannot be worked out: '.$e->getMessage());
         }

@@ -670,7 +670,8 @@ The statutory positions behind these changes were researched first; see
     Tests: `tests/Feature/Compliance/GratuityApplicableTest.php`.
 - **All the company pays by law is part of the CTC (owner, 2026-12-20: "everything would be part of ctc").** Employer PF,
   the PF administration and EDLI charges, employer ESI and the company's labour welfare fund come out of the CTC, never on
-  top of it. Only gratuity (the company's setting) and variable pay stay a choice.
+  top of it. Gratuity (the company's setting) and variable pay stay a choice, and since 2026-12-21 a structure may put PF
+  over the CTC (next item).
   - **From when.** Months that end on or after `StatutoryEngine::EMPLOYER_IN_CTC_FROM` (1 Dec 2026). Earlier months stay as
     they were paid, also when a back-dated change works them out again (`SalaryArrears`): the charges and the fund over the
     CTC, employer PF and ESI in it only where a formula took them out. Deploy before December is finalised.
@@ -680,7 +681,9 @@ The statutory positions behind these changes were researched first; see
     it to its CTC. A structure with no such component is told so.
   - **How it settles.** Every amount follows the pay it leaves, so it is worked out again until none changes. An amount that
     flips between two figures by a rupee's rounding keeps the higher one, so the CTC is never exceeded. One kept while the
-    others still moved goes back to what is due if the month holds with it. ESI is settled as if covered and dropped when
+    others still moved goes back to what is due if the month holds with it. No month is settled before every formula has
+    read the same amounts, so basic can be a percentage of `gross_monthly` (until 2026-12-21 it was then worked out before
+    PF had come off). ESI is settled as if covered and dropped when
     the pay that leaves is above its limit. Where an amount flips, the payslip's own line can be a rupee (the charges: two)
     below what was taken.
   - **The fund** is a twelfth of the company's share for the year in the employee's state
@@ -698,6 +701,21 @@ The statutory positions behind these changes were researched first; see
     come to the CTC; the letter annexure has a line for each. `employer_over` keeps gratuity outside the CTC, and ESI that
     goes on to the end of its contribution period on a salary already above the limit, for which nothing is set aside.
   - Tests: `tests/Feature/Payroll/EmployerCostsInCtcTest.php`.
+- **Company PF and the statutory bonus: in the CTC or over it (owner, 2026-12-21).** Two choices of a structure version,
+  `pf_in_ctc` (default true) and `bonus_in_ctc` (default false), so that the payslip matches an offer RecruitmentEdge made
+  with the same choices. The defaults are what every structure did before, and leave its checksum as it was. They hold in
+  every month the version covers.
+  - **PF over the CTC.** Nothing comes off the pay for PF or its charges, and `pf_employer` reads 0 in formulas. PF is still
+    worked out and paid in full, and the employee's own share is still deducted.
+  - **Bonus in the CTC.** A twelfth of the year's bonus comes off the balancing component and out of `gross_monthly`. It is
+    worked out as a bonus run pays it (`BonusBasis::ofYear`): on basic + DA up to the calculation ceiling, at the company's
+    percentage (`BonusRuns::rateUnder`), less a bonus the structure already pays every month. Above the eligibility ceiling
+    nothing is set aside, settled as ESI is. No formula names it and no payslip line shows it: it is paid once a year by
+    Pay → Process bonus.
+  - **Where it shows.** Totals carry `pf_over_ctc`, `bonus_in_ctc`, `bonus_set_aside`, `bonus_wages` and
+    `bonus_wage_ceiling`. `SalaryRevisions::side` lists the bonus under `employer` and PF over the CTC under
+    `employer_over`; the letter annexure has a line for the bonus, and none for PF over the CTC. Payroll records `pf_over_ctc` and `bonus_set_aside` on the segment.
+  - Tests: `tests/Feature/Payroll/CtcChoicesTest.php`.
 - **PT and LWF by state.** `StateLevies` and `StatutoryEngine::professionalTax` / `labourWelfareFund` apply; see
   `docs/compliance/pt-lwf.md`. The employee's chosen state (`pt_state_code`) is the LWF state too.
   `employee_statutory_details.lwf_applicable` (null = applies) is the LWF switch on the employee. Company statutory

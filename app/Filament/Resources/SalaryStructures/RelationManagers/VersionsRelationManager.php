@@ -66,6 +66,7 @@ class VersionsRelationManager extends RelationManager
                         // HROne setup parity BP-2: how CTC is handled and which component balances to it.
                         ...($record->formulaOptions()['ctc_mode'] !== 'ctc' || $record->balancingComponentId() !== null ? [TextEntry::make('ctc_mode')->label('CTC')
                             ->state(SalaryStructureVersion::CTC_MODES[$record->formulaOptions()['ctc_mode']].($record->balancingComponent ? ' · balanced by '.$record->balancingComponent->code : ''))] : []),
+                        TextEntry::make('ctc_choices')->label('Part of the CTC, or over it')->state(implode(' · ', SalaryStructureVersion::choiceSentences($record->ctcChoices()))),
                         ...$record->components()->with('component')->get()
                             ->map(fn ($c) => TextEntry::make("c{$c->id}")->label("{$c->sort_order}. {$c->component?->name} ({$c->component?->code})")
                                 ->state(ucfirst($c->pay_nature).' · '.str_replace('_', '-', $c->frequency).' · '.($c->component?->isInput() ? 'input from the employee\'s compensation, read by formulas, never paid' : (($formula = $c->component?->formulaFor($c->formula_override)) ? $formula.(filled($c->formula_override) ? ' (override)' : '') : 'fixed amount from the employee\'s compensation'))))->all(),

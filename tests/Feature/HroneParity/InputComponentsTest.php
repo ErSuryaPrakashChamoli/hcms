@@ -159,5 +159,5 @@ it('sets the CTC mode and balancing component in the structure builder', functio
     expect(collect($state['rules'])->firstWhere('component', (string) $special->id)['how'])->toBe('balance');
 
     $version = $builder->save(['effective_from' => '2026-10-01'] + $state, $standard, $this->hr);
-    expect($version->formulaOptions())->toBe(['ctc_mode' => 'ctc', 'balancing_component_id' => $special->id]);
+    expect($version->formulaOptions())->toBe(['ctc_mode' => 'ctc', 'balancing_component_id' => $special->id, 'pf_in_ctc' => true, 'bonus_in_ctc' => false]);
 });
