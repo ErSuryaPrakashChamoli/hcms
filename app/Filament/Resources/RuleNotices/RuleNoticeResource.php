@@ -8,6 +8,7 @@ use App\Domain\Compliance\Services\RuleVerifications;
 use App\Domain\Identity\Models\User;
 use App\Filament\Resources\RuleNotices\Pages\ListRuleNotices;
 use App\Filament\Resources\StatutoryRegistrations\StatutoryRegistrationResource;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -56,7 +57,7 @@ class RuleNoticeResource extends Resource
                     ->schema([
                         TextEntry::make('summary'),
                         TextEntry::make('references')->state(fn (ComplianceRuleNotice $record) => collect($record->references)->map(fn ($r) => $r['title'].($r['url'] ? ' — '.$r['url'] : '').(isset($r['sha256']) ? ' — sha256 '.$r['sha256'] : ''))->all())->listWithLineBreaks(),
-                        TextEntry::make('retrieved_at')->date(),
+                        TextEntry::make('retrieved_at')->date(timezone: fn () => ViewerClock::zone()),
                         TextEntry::make('resolution_note')->placeholder('—'),
                     ]),
                 Action::make('resolve')->icon('heroicon-m-check')->requiresConfirmation()

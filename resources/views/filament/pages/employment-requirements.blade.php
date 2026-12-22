@@ -94,7 +94,7 @@
                     <details class="mt-2 text-sm"><summary>Recent checks of a company's own values ending</summary>
                         <ul class="mt-1 grid gap-1">
                             @foreach ($companyRuns as $item)
-                                <li>{{ $item->company?->name }} · {{ $item->created_at?->format('j M Y H:i') }} · {{ ['covered' => 'ended and covered', 'refused' => 'not ended'][$item->outcome] ?? $item->status }}{{ $item->error ? ': '.$item->error : '' }}</li>
+                                <li>{{ $item->company?->name }} · {{ \App\Support\Tenancy\ViewerClock::at($item->created_at)?->format('j M Y H:i') }} · {{ ['covered' => 'ended and covered', 'refused' => 'not ended'][$item->outcome] ?? $item->status }}{{ $item->error ? ': '.$item->error : '' }}</li>
                             @endforeach
                         </ul>
                     </details>

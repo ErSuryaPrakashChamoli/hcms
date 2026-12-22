@@ -10,6 +10,7 @@ use App\Domain\Performance\Services\PerformanceRelationships;
 use App\Domain\Performance\Support\PerformanceLabels;
 use App\Filament\Resources\OneOnOnes\Pages\ManageOneOnOnes;
 use App\Filament\Support\PerformanceActions;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -71,7 +72,7 @@ class OneOnOneResource extends Resource
                 Select::make('manager_id')->label($organisation ? 'Host' : 'Manager')->required()->searchable()->default(fn () => $me?->id)
                     ->disabled(fn (string $operation) => $organisation && ! $admin && $operation === 'create')->dehydrated()
                     ->options(fn () => Employee::query()->with('person')->employed()->get()->mapWithKeys(fn ($e) => [$e->id => "{$e->employee_code} · {$e->person?->full_name}"])->all()),
-                DateTimePicker::make('scheduled_at')->native(false)->required()->default(now()->addDay()->setTime(10, 0)),
+                DateTimePicker::make('scheduled_at')->native(false)->required()->default(fn () => ViewerClock::now()->addDay()->setTime(10, 0)),
                 Select::make('status')->options(OneOnOne::STATUSES)->default('scheduled')->required(),
                 Textarea::make('agenda')->rows(3)->columnSpanFull(),
             ]),

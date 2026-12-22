@@ -6,6 +6,7 @@ use App\Domain\Feedback\Models\FeedbackRequest;
 use App\Domain\Feedback\Services\FeedbackRequests;
 use App\Domain\Feedback\Support\FeedbackQuestions;
 use App\Filament\Resources\FeedbackRequests\Pages\ListFeedbackRequests;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
@@ -138,7 +139,7 @@ class FeedbackRequestResource extends Resource
     public static function answerEntries(FeedbackRequest $request): array
     {
         $entries = array_map(fn (array $q) => TextEntry::make('answer_'.$q['key'])->label($q['title'])->state(FeedbackQuestions::display($q, $request->answers[$q['key']] ?? null)), (array) $request->questions);
-        $entries[] = TextEntry::make('given')->label('Given')->state(trim(($request->submitter?->name ?? '').' · '.$request->submitted_at?->format('d M Y H:i'), ' ·'));
+        $entries[] = TextEntry::make('given')->label('Given')->state(trim(($request->submitter?->name ?? '').' · '.ViewerClock::at($request->submitted_at)?->format('d M Y H:i'), ' ·'));
 
         return $entries;
     }

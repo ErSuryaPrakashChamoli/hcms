@@ -17,6 +17,7 @@ use App\Filament\Support\AdvanceRecoveryActions;
 use App\Filament\Support\EmployeeFilters;
 use App\Filament\Support\ExpenseRegisters;
 use App\Http\Controllers\ParityFileController;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
@@ -174,12 +175,12 @@ class ExpenseAdvanceResource extends Resource
                     }),
                 // HROne parity XO-1 (matrix 26 §26.3.1 #2, #3): requested / decided dates, decided by and whom a waiting
                 // advance waits with — for the HR side, hidden until chosen (the preset views show them).
-                TextColumn::make('created_at')->label('Requested on')->date()->sortable()->visible(fn () => static::oversees())->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('created_at')->label('Requested on')->date(timezone: fn () => ViewerClock::zone())->sortable()->visible(fn () => static::oversees())->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('waiting_with')->label('Waiting with')->state(fn (ExpenseAdvance $r) => ExpenseRegisters::advanceWaitingWith($r))->placeholder('—')->wrap()
                     ->visible(fn () => static::oversees())->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('decided_at')->label('Decided on')->date()->sortable()->placeholder('—')->visible(fn () => static::oversees())->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('decided_at')->label('Decided on')->date(timezone: fn () => ViewerClock::zone())->sortable()->placeholder('—')->visible(fn () => static::oversees())->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('decider.name')->label('Decided by')->placeholder('—')->visible(fn () => static::oversees())->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('cancel_refused_at')->label('Cancellation refused on')->date()->placeholder('—')->visible(fn () => static::oversees())->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('cancel_refused_at')->label('Cancellation refused on')->date(timezone: fn () => ViewerClock::zone())->placeholder('—')->visible(fn () => static::oversees())->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('status')->options(ExpenseAdvance::STATUSES)->multiple(),

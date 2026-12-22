@@ -28,6 +28,7 @@ use App\Domain\Payroll\Models\PayrollPrerunCheck;
 use App\Domain\Payroll\Models\SalaryHold;
 use App\Domain\Payroll\Models\VariablePayRequest;
 use App\Domain\Platform\Services\SettingsRepository;
+use App\Support\Tenancy\ViewerClock;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use RuntimeException;
@@ -243,7 +244,7 @@ final class PayrollRunChecklist
                 // Only an item that has something to look at needs a tick.
                 'needs_tick' => in_array($status, [self::WARNING, self::PENDING_APPROVAL], true),
                 'ticked' => $current, 'lapsed' => $tick !== null && ! $current,
-                'checked_by' => $tick?->checker?->name, 'checked_at' => $tick?->checked_at?->format('j M Y, H:i'), 'as_of' => $asOf->format('j M Y, H:i'),
+                'checked_by' => $tick?->checker?->name, 'checked_at' => ViewerClock::at($tick?->checked_at)?->format('j M Y, H:i'), 'as_of' => $asOf->format('j M Y, H:i'),
             ];
         }
 

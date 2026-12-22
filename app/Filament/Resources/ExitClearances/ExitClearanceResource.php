@@ -9,6 +9,7 @@ use App\Filament\Resources\ExitClearances\Pages\ListExitClearances;
 use App\Filament\Support\BulkRecordActions;
 use App\Filament\Support\EmployeeFilters;
 use App\Filament\Support\ExitActions;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Resources\Resource;
@@ -99,7 +100,7 @@ class ExitClearanceResource extends Resource
                 TextColumn::make('due_on')->label('Due')->date()->sortable()->placeholder('—')->color(fn (ExitClearance $record) => $record->isOverdue() ? 'danger' : null),
                 TextColumn::make('exitCase.clearance_started_at')->label('Assigned')->date()->placeholder('Not started')->toggleable(),
                 TextColumn::make('expected_on')->label('Expected')->date()->placeholder('—')->toggleable(),
-                TextColumn::make('cleared_at')->label('Completed')->date()->placeholder('—'),
+                TextColumn::make('cleared_at')->label('Completed')->date(timezone: fn () => ViewerClock::zone())->placeholder('—'),
                 TextColumn::make('recoverable_amount')->label('Recover')->numeric(2)->placeholder('—')->toggleable(),
                 TextColumn::make('evidence_name')->label('Evidence')->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('exitCase.status')->label('Exit status')->badge()->color('gray')->formatStateUsing(fn (?string $state) => config("humiq.exit.statuses.{$state}", $state))->toggleable(),

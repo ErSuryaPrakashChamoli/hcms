@@ -10,6 +10,7 @@ use App\Filament\Resources\DocumentShareBatches\Pages\ViewDocumentShareBatch;
 use App\Filament\Resources\DocumentShareBatches\RelationManagers\ItemsRelationManager;
 use App\Filament\Support\DocumentShareActions;
 use App\Filament\Support\EmployeeFilters;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\TextEntry;
@@ -90,7 +91,7 @@ class DocumentShareBatchResource extends Resource
                     ->state(fn (DocumentShareBatch $record) => implode(', ', (array) ($record->unused_files ?? [])))->visible(fn (DocumentShareBatch $record) => filled($record->unused_files)),
                 TextEntry::make('error')->label('Stopped because')->color('danger')->columnSpanFull()->visible(fn (DocumentShareBatch $record) => filled($record->error)),
                 TextEntry::make('unpublished_at')->label('Unpublished')->columnSpanFull()->visible(fn (DocumentShareBatch $record) => $record->unpublished_at !== null)
-                    ->state(fn (DocumentShareBatch $record) => $record->unpublished_at?->format('j M Y H:i').' by '.($record->unpublisher?->name ?? '—').': '.$record->unpublish_reason),
+                    ->state(fn (DocumentShareBatch $record) => ViewerClock::at($record->unpublished_at)?->format('j M Y H:i').' by '.($record->unpublisher?->name ?? '—').': '.$record->unpublish_reason),
             ]),
         ]);
     }

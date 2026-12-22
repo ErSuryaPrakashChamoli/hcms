@@ -15,6 +15,7 @@ use App\Filament\Resources\LetterSchedules\RelationManagers\ItemsRelationManager
 use App\Filament\Resources\LetterTemplates\LetterTemplateResource;
 use App\Filament\Support\AudienceCriteriaSchema;
 use App\Filament\Support\ServiceDeskActions;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -127,7 +128,7 @@ class LetterScheduleResource extends Resource
                 TextColumn::make('run_at')->label('Scheduled date')->dateTime()->placeholder('—'),
                 TextColumn::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => LetterSchedule::STATUSES[$state] ?? $state),
                 TextColumn::make('letters_count')->label('Letters'),
-                TextColumn::make('created_at')->label('Created on')->date()->sortable(),
+                TextColumn::make('created_at')->label('Created on')->date(timezone: fn () => ViewerClock::zone())->sortable(),
             ])
             ->defaultSort('id', 'desc')
             ->filters([SelectFilter::make('status')->options(LetterSchedule::STATUSES), SelectFilter::make('trigger')->label('Event frequency')->options(LetterSchedule::TRIGGERS)])

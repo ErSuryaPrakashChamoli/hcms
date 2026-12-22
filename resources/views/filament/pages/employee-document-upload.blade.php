@@ -81,7 +81,7 @@
                 <div class="pos-di-hero-body">
                     <span class="pos-di-eyebrow">Employee documents upload #{{ $batch->id }}</span>
                     <h2 class="pos-di-title">{{ number_format($batch->file_count) }} {{ \Illuminate\Support\Str::plural('file', $batch->file_count) }} from {{ $batch->zip_count }} {{ \Illuminate\Support\Str::plural('zip', $batch->zip_count) }}</h2>
-                    <p class="pos-di-sub">{{ $batch->zipNames() }} · uploaded by {{ $batch->creator?->name ?? '—' }}, {{ $batch->created_at?->format('d M Y, H:i') }} · {{ \App\Domain\Documents\Models\DocumentUploadBatch::EXISTING[$batch->option('existing', 'version')][0] ?? '' }} when one is on file</p>
+                    <p class="pos-di-sub">{{ $batch->zipNames() }} · uploaded by {{ $batch->creator?->name ?? '—' }}, {{ \App\Support\Tenancy\ViewerClock::at($batch->created_at)?->format('d M Y, H:i') }} · {{ \App\Domain\Documents\Models\DocumentUploadBatch::EXISTING[$batch->option('existing', 'version')][0] ?? '' }} when one is on file</p>
                 </div>
                 <div class="pos-di-hero-side">
                     <span class="pos-di-chip" data-tone="tone"><x-filament::icon icon="heroicon-m-check-circle" class="size-4" />{{ \App\Filament\Pages\EmployeeDocumentUpload::statusLabel($batch) }}</span>
@@ -183,7 +183,7 @@
                                     <td class="is-strong">{{ $upload->zipNames(1) }}</td>
                                     <td>{{ \App\Filament\Pages\EmployeeDocumentUpload::statusLabel($upload) }}</td>
                                     <td class="is-quiet">{{ $upload->summary() }}</td>
-                                    <td class="is-quiet">{{ $upload->created_at?->format('d M Y, H:i') }} · {{ $upload->creator?->name ?? '—' }}</td>
+                                    <td class="is-quiet">{{ \App\Support\Tenancy\ViewerClock::at($upload->created_at)?->format('d M Y, H:i') }} · {{ $upload->creator?->name ?? '—' }}</td>
                                     <td class="is-end"><a class="pos-link" href="{{ \App\Filament\Pages\EmployeeDocumentUpload::getUrl(['batch' => $upload->id]) }}" wire:navigate>Open</a></td>
                                 </tr>
                             @endforeach

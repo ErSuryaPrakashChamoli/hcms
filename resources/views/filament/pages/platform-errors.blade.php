@@ -46,8 +46,8 @@
                                 <td class="pe-4">{{ $e->last_source }}<div class="text-xs text-gray-500">{{ \Illuminate\Support\Str::limit((string) $e->last_context, 60) }}</div></td>
                                 <td class="pe-4">{{ $e->last_tenant_id ? ($tenants[$e->last_tenant_id] ?? '#'.$e->last_tenant_id) : '—' }}</td>
                                 <td class="pe-4">{{ number_format($e->occurrences) }}</td>
-                                <td class="pe-4">{{ $e->first_seen_at?->format('Y-m-d H:i') }}</td>
-                                <td class="pe-4">{{ $e->last_seen_at?->format('Y-m-d H:i') }}</td>
+                                <td class="pe-4">{{ \App\Support\Tenancy\ViewerClock::at($e->first_seen_at)?->format('Y-m-d H:i') }}</td>
+                                <td class="pe-4">{{ \App\Support\Tenancy\ViewerClock::at($e->last_seen_at)?->format('Y-m-d H:i') }}</td>
                                 <td><x-filament::badge size="sm" :color="$e->status === 'open' ? 'danger' : 'success'">{{ ucfirst($e->status) }}</x-filament::badge></td>
                             </tr>
                         @endforeach
@@ -67,11 +67,11 @@
                 <dt class="text-gray-500">Class</dt><dd class="font-mono text-xs">{{ $selected->exception_class }}</dd>
                 <dt class="text-gray-500">Where</dt><dd class="font-mono text-xs">{{ $selected->file }}:{{ $selected->line }}</dd>
                 <dt class="text-gray-500">Count</dt><dd>{{ number_format($selected->occurrences) }}</dd>
-                <dt class="text-gray-500">First / last seen</dt><dd>{{ $selected->first_seen_at?->format('Y-m-d H:i:s') }} · {{ $selected->last_seen_at?->format('Y-m-d H:i:s') }}</dd>
+                <dt class="text-gray-500">First / last seen</dt><dd>{{ \App\Support\Tenancy\ViewerClock::at($selected->first_seen_at)?->format('Y-m-d H:i:s') }} · {{ \App\Support\Tenancy\ViewerClock::at($selected->last_seen_at)?->format('Y-m-d H:i:s') }}</dd>
                 <dt class="text-gray-500">Environment</dt><dd>{{ $selected->environment }}</dd>
                 <dt class="text-gray-500">Last source</dt><dd>{{ $selected->last_source }}{{ $selected->last_context ? ' · '.$selected->last_context : '' }}</dd>
                 <dt class="text-gray-500">Last tenant</dt><dd>{{ $selected->last_tenant_id ? ($this->tenantNames([$selected])[$selected->last_tenant_id] ?? '#'.$selected->last_tenant_id) : '—' }}</dd>
-                <dt class="text-gray-500">Status</dt><dd>{{ ucfirst($selected->status) }}{{ $selected->resolved_at ? ' · '.$selected->resolved_at->format('Y-m-d H:i').($selected->resolver ? ' by '.$selected->resolver->name : '') : '' }}</dd>
+                <dt class="text-gray-500">Status</dt><dd>{{ ucfirst($selected->status) }}{{ $selected->resolved_at ? ' · '.\App\Support\Tenancy\ViewerClock::at($selected->resolved_at)?->format('Y-m-d H:i').($selected->resolver ? ' by '.$selected->resolver->name : '') : '' }}</dd>
                 @foreach (collect($selected->sample ?? [])->except(['trace', 'previous', 'environment'])->filter(fn ($v) => $v !== null && $v !== '') as $key => $value)
                     <dt class="text-gray-500">{{ ucfirst(str_replace('_', ' ', $key)) }}</dt><dd class="break-all font-mono text-xs">{{ is_scalar($value) ? $value : json_encode($value, JSON_UNESCAPED_SLASHES) }}</dd>
                 @endforeach

@@ -3,6 +3,7 @@
 namespace App\Domain\Attendance\Notifications;
 
 use App\Domain\Attendance\Models\AttendanceDevice;
+use App\Support\Tenancy\ViewerClock;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -19,7 +20,7 @@ class DeviceSilent extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        $last = $this->device->last_seen_at?->format('d M Y H:i') ?? 'never';
+        $last = ViewerClock::at($this->device->last_seen_at)?->format('d M Y H:i') ?? 'never';
 
         return (new MailMessage)
             ->subject("Attendance device {$this->device->name} has stopped sending punches")

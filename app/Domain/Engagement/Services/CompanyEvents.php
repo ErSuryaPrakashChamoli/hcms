@@ -23,6 +23,7 @@ use App\Domain\Identity\Services\CurrentEmployee;
 use App\Domain\Organisation\Models\Location;
 use App\Support\Csv\SpreadsheetCell;
 use App\Support\Tenancy\TenantContext;
+use App\Support\Tenancy\ViewerClock;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use DateTimeZone;
@@ -508,7 +509,7 @@ final class CompanyEvents
             foreach ($invitations as $invitation) {
                 $row = [$invitation->employee?->employee_code, $invitation->employee?->person?->full_name, $invitation->employee?->currentPosition?->department?->name,
                     $invitation->statusLabel(), CompanyEventInvitation::SOURCES[$invitation->source] ?? $invitation->source, $invitation->nominator?->person?->full_name,
-                    $invitation->responded_at?->format('Y-m-d H:i')];
+                    ViewerClock::at($invitation->responded_at)?->format('Y-m-d H:i')];
                 foreach ($sessions as $s) {
                     $mark = $marks[$s->id.':'.$invitation->employee_id] ?? null;
                     $row[] = $mark === null ? '' : ($mark ? 'Attended' : 'Absent');

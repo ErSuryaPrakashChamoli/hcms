@@ -13,6 +13,7 @@ use App\Domain\Performance\Services\PerformanceRelationships;
 use App\Filament\Resources\Initiatives\Pages\ManageInitiatives;
 use App\Filament\Support\PerformanceActions;
 use App\Filament\Support\PerformanceRegisters;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -142,7 +143,7 @@ class InitiativeResource extends Resource
                 TextEntry::make('due_date')->label('Due date')->date()->placeholder('—'),
                 TextEntry::make('status')->badge()->formatStateUsing(fn (string $state) => config("humiq.performance.initiative_statuses.{$state}", $state)),
                 TextEntry::make('progress')->label('Completion')->suffix('%'),
-                TextEntry::make('completed_at')->label('Completed on')->date()->placeholder('—'),
+                TextEntry::make('completed_at')->label('Completed on')->date(timezone: fn () => ViewerClock::zone())->placeholder('—'),
                 TextEntry::make('description')->columnSpanFull()->placeholder('—'),
                 TextEntry::make('outcome')->columnSpanFull()->visible(fn (Initiative $record) => filled($record->outcome)),
                 TextEntry::make('cancel_reason')->label('Cancellation reason')->columnSpanFull()->visible(fn (Initiative $record) => filled($record->cancel_reason)),

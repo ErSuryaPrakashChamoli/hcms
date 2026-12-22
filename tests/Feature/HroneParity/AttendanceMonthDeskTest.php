@@ -49,9 +49,12 @@ use App\Domain\Platform\Services\SettingsRepository;
 use App\Filament\Pages\RunAttendance;
 use App\Filament\Pages\TimeOfficeDesk;
 use App\Filament\Resources\AttendanceArrears\Pages\ListAttendanceArrears;
+use App\Support\Observability\QueueHeartbeat;
 use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 
 require_once __DIR__.'/../Attendance/AttendanceTestHelpers.php';
@@ -323,6 +326,39 @@ it('processes the month in the background for the people chosen, with progress a
 
     // Nobody chosen: nothing is queued.
     expect(fn () => app(AttendanceMonthRuns::class)->start($this->company->id, 2026, 9, collect(), $this->hr))->toThrow(RuntimeException::class, 'Nobody to process in Sep 2026');
+
+    // 2026-12-22: the run's times read on the organisation's clock (India), not the server's UTC (10:00).
+    $this->tenant->forceFill(['timezone' => 'Asia/Kolkata'])->save();
+    Livewire::withQueryParams(['company' => (string) $this->company->id, 'month' => '2026-10'])->test(RunAttendance::class)->call('load')
+        ->assertSee('Started 3 Nov, 15:30')->assertSee('finished 3 Nov, 15:30')->assertDontSee('Started 3 Nov, 10:00');
+});
+
+it('processes the month on the web server when no queue worker runs, and closes a run left waiting for one', function () {
+    // 2026-12-22: production ran no worker, so a run sat at "Processing… 0 of 62" for good.
+    config(['queue.default' => 'database']);
+    Cache::forget(QueueHeartbeat::KEY);
+    $old = AttendanceMonthRun::create(['company_id' => $this->company->id, 'year' => 2026, 'month' => 10, 'start_date' => '2026-10-01', 'end_date' => '2026-10-31', 'status' => 'running', 'total' => 2, 'started_by' => $this->hr->id]);
+    expect($old->isStalled())->toBeFalse(); // just queued: a worker may still take it
+    $this->travel(5)->minutes();
+    expect($old->refresh()->isStalled())->toBeTrue();
+
+    $page = Livewire::withQueryParams(['company' => (string) $this->company->id, 'month' => '2026-10'])->test(RunAttendance::class)->call('load')
+        ->assertSee('Not finished · 0 of 2 · no background worker took it. Process again.')->assertDontSee('Processing…');
+    expect($page->instance()->hasRunningRun())->toBeFalse(); // the page stops waiting on it
+
+    Queue::fake();
+    $run = app(AttendanceMonthRuns::class)->start($this->company->id, 2026, 10, collect([$this->asha, $this->ravi]), $this->hr);
+    Queue::assertNothingPushed();
+    expect($old->refresh()->status)->toBe('stopped')->and($old->finished_at)->not->toBeNull()
+        ->and($run->refresh()->status)->toBe('running')->and($run->done)->toBe(0);
+
+    app()->terminate(); // the page has answered: the web server works the run out
+    expect($run->refresh()->status)->toBe('completed')->and($run->done)->toBe(2)->and($run->failed)->toBe(0)
+        ->and(AttendanceRecord::query()->where('employee_id', $this->asha->id)->whereDate('date', '>=', '2026-10-01')->whereDate('date', '<=', '2026-10-31')->count())->toBe(31)
+        ->and(AttendanceRecord::query()->where('employee_id', $this->ravi->id)->whereDate('date', '>=', '2026-10-01')->whereDate('date', '<=', '2026-10-31')->count())->toBe(31)
+        ->and(NotificationDelivery::query()->where('event', AttendanceMonthRuns::EVENT)->where('channel', 'in_app')->count())->toBe(1);
+    Livewire::withQueryParams(['company' => (string) $this->company->id, 'month' => '2026-10'])->test(RunAttendance::class)->call('load')
+        ->assertSee('Processed · 2 of 2')->assertSee('Not finished · 0 of 2')->assertDontSee('Process again.');
 });
 
 it('counts failed jobs, completes a run once, and refuses a closed month or a person without the right', function () {

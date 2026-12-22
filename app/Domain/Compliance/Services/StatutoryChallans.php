@@ -22,6 +22,7 @@ use App\Domain\Organisation\Models\LegalEntity;
 use App\Domain\Organisation\Models\Location;
 use App\Domain\Payroll\Models\PayrollEntry;
 use App\Support\Storage\FileSafety;
+use App\Support\Tenancy\ViewerClock;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
@@ -552,9 +553,9 @@ final class StatutoryChallans
             'penalty' => (float) $challan->penalty,
             'total' => $challan->total(),
             'status' => StatutoryChallan::STATUSES[$challan->status] ?? $challan->status,
-            'recorded' => trim(($challan->recorder?->name ?? '—').' · '.$challan->recorded_at?->format('d M Y H:i')),
-            'verified' => $challan->verified_at ? trim(($challan->verifier?->name ?? '—').' · '.$challan->verified_at->format('d M Y H:i')) : null,
-            'cancelled' => $challan->cancelled_at ? trim(($challan->canceller?->name ?? '—').' · '.$challan->cancelled_at->format('d M Y H:i').' · '.$challan->cancel_reason) : null,
+            'recorded' => trim(($challan->recorder?->name ?? '—').' · '.ViewerClock::at($challan->recorded_at)?->format('d M Y H:i')),
+            'verified' => $challan->verified_at ? trim(($challan->verifier?->name ?? '—').' · '.ViewerClock::at($challan->verified_at)?->format('d M Y H:i')) : null,
+            'cancelled' => $challan->cancelled_at ? trim(($challan->canceller?->name ?? '—').' · '.ViewerClock::at($challan->cancelled_at)?->format('d M Y H:i').' · '.$challan->cancel_reason) : null,
             'notes' => $challan->notes,
             'receipt' => $challan->receipt_name,
             'allocations' => $allocations->map(fn (StatutoryChallanAllocation $a) => [

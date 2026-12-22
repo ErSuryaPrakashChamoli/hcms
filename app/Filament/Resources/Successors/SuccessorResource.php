@@ -14,6 +14,7 @@ use App\Domain\Succession\Services\Readiness;
 use App\Domain\Succession\Services\SuccessionPlans;
 use App\Filament\Resources\Successors\Pages\ManageSuccessors;
 use App\Filament\Support\TalentActions;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -66,7 +67,7 @@ class SuccessorResource extends Resource
                 TextColumn::make('plan.position.title')->label('Critical position')->wrap(),
                 TextColumn::make('current_readiness')->label('Readiness')
                     ->formatStateUsing(fn (?string $state) => config("humiq.talent.readiness_levels.{$state}", $state))->placeholder('Not assessed')->badge()->color('gray'),
-                TextColumn::make('added_at')->date(),
+                TextColumn::make('added_at')->date(timezone: fn () => ViewerClock::zone()),
                 TextColumn::make('status')->badge()->color(fn (string $state) => $state === 'active' ? 'success' : 'gray'),
             ])
             ->filters([SelectFilter::make('status')->options(['active' => 'Active', 'removed' => 'Removed'])->default('active')])

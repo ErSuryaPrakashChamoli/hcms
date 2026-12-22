@@ -12,6 +12,7 @@ use App\Filament\Resources\LeaveEncashmentBatches\Pages\ListLeaveEncashmentBatch
 use App\Filament\Resources\LeaveEncashmentBatches\Pages\ViewLeaveEncashmentBatch;
 use App\Filament\Resources\LeaveEncashmentBatches\RelationManagers\EncashmentsRelationManager;
 use App\Filament\Support\EmployeeFilters;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
@@ -99,7 +100,7 @@ class LeaveEncashmentBatchResource extends Resource
                 TextEntry::make('active')->label('Not undone')->state(fn (LeaveEncashmentBatch $record) => self::activeSummary($record))->visible(fn (LeaveEncashmentBatch $record) => $record->processed_at !== null),
                 TextEntry::make('note')->label('Comments')->placeholder('—'),
                 TextEntry::make('unprocessed')->label('Last unprocessed')->columnSpan(3)->visible(fn (LeaveEncashmentBatch $record) => $record->unprocessed_at !== null)
-                    ->state(fn (LeaveEncashmentBatch $record) => $record->unprocessed_at?->format('d M Y H:i').' by '.($record->unprocessor?->name ?? '—').': '.$record->unprocess_reason),
+                    ->state(fn (LeaveEncashmentBatch $record) => ViewerClock::at($record->unprocessed_at)?->format('d M Y H:i').' by '.($record->unprocessor?->name ?? '—').': '.$record->unprocess_reason),
                 TextEntry::make('applicability')->label('Applicability')->columnSpan(3)->state(fn (LeaveEncashmentBatch $record) => self::whoLabel((array) $record->applicability)),
             ]),
             Section::make('Skipped')->collapsible()->visible(fn (LeaveEncashmentBatch $record) => self::skipped($record) !== [])->schema([
@@ -119,7 +120,7 @@ class LeaveEncashmentBatchResource extends Resource
                 TextColumn::make('employee_count')->label('No of employees')->numeric(),
                 TextColumn::make('encashed_days')->label('Days encashed')->numeric(maxDecimalPlaces: 2)->toggleable(),
                 TextColumn::make('creator.name')->label('Leave encash by')->placeholder('—'),
-                TextColumn::make('processed_at')->label('Leave encashment date')->date()->placeholder('—')->sortable(),
+                TextColumn::make('processed_at')->label('Leave encashment date')->date(timezone: fn () => ViewerClock::zone())->placeholder('—')->sortable(),
                 TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => LeaveEncashmentBatch::STATUSES[$state] ?? $state)->color(fn (string $state) => self::statusColor($state)),
                 TextColumn::make('approver.name')->label('Decided by')->placeholder('—')->toggleable(),
                 TextColumn::make('created_at')->label('Made on')->dateTime()->sortable()->toggleable(isToggledHiddenByDefault: true),

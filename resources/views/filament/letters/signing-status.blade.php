@@ -12,11 +12,11 @@
             <span class="text-gray-500 dark:text-gray-400">{{ $method }}</span>
         @endif
         @if ($request->isOpen())
-            <span class="text-gray-500 dark:text-gray-400">· Expires {{ $request->expires_at?->format('j M Y, H:i') }}</span>
+            <span class="text-gray-500 dark:text-gray-400">· Expires {{ \App\Support\Tenancy\ViewerClock::at($request->expires_at)?->format('j M Y, H:i') }}</span>
         @elseif ($request->completed_at)
-            <span class="text-gray-500 dark:text-gray-400">· {{ $request->completed_at->format('j M Y, H:i') }}</span>
+            <span class="text-gray-500 dark:text-gray-400">· {{ \App\Support\Tenancy\ViewerClock::at($request->completed_at)?->format('j M Y, H:i') }}</span>
         @elseif ($request->closed_at)
-            <span class="text-gray-500 dark:text-gray-400">· {{ $request->closed_at->format('j M Y, H:i') }}@if ($request->close_reason) · {{ $request->close_reason }}@endif</span>
+            <span class="text-gray-500 dark:text-gray-400">· {{ \App\Support\Tenancy\ViewerClock::at($request->closed_at)?->format('j M Y, H:i') }}@if ($request->close_reason) · {{ $request->close_reason }}@endif</span>
         @endif
     </div>
     <ol class="space-y-1 text-sm">
@@ -24,9 +24,9 @@
             <li>
                 {{ $signer->position }}. {{ $signer->name }} <span class="text-gray-500 dark:text-gray-400">· {{ $signer->roleLabel() }} ·</span>
                 @if ($signer->status === 'signed')
-                    Signed {{ $signer->signed_at?->format('j M Y, H:i') }}
+                    Signed {{ \App\Support\Tenancy\ViewerClock::at($signer->signed_at)?->format('j M Y, H:i') }}
                 @elseif ($signer->status === 'declined')
-                    Declined {{ $signer->declined_at?->format('j M Y, H:i') }}@if ($signer->decline_reason): {{ $signer->decline_reason }}@endif
+                    Declined {{ \App\Support\Tenancy\ViewerClock::at($signer->declined_at)?->format('j M Y, H:i') }}@if ($signer->decline_reason): {{ $signer->decline_reason }}@endif
                 @elseif ($request->isOpen() && $request->currentSigner()?->id === $signer->id)
                     Their turn
                 @else

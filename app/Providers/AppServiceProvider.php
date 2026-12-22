@@ -428,7 +428,10 @@ use App\Support\Observability\ErrorTracker;
 use App\Support\Observability\QueueHeartbeat;
 use App\Support\Observability\SuppressUndeliverableMail;
 use App\Support\Tenancy\TenantContext;
+use App\Support\Tenancy\ViewerClock;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\TimePicker;
+use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Events\PasswordReset;
@@ -567,6 +570,13 @@ class AppServiceProvider extends ServiceProvider
         $this->propagateTenantToQueuedJobs();
         $this->registerObservability();
         $this->trustConfiguredProxies();
+        // 2026-12-22: times are stored in UTC; every Filament date-time column, entry and picker shows (and takes) them on
+        // the viewer's clock (their own zone, else the organisation's). Date-only and time-only fields are not moved. Attendance's
+        // typed punches and regularisation times stay on the server clock (set on each picker): attendance is worked out on
+        // that clock while a location has no time zone (AttendanceTimezone), so the two must move together.
+        FilamentTimezone::set(fn () => ViewerClock::zone());
+        // A time on its own (a shift's start, a cut-off, a reminder at 09:00) is a wall-clock setting, never a moment: kept as typed.
+        TimePicker::configureUsing(fn (TimePicker $picker) => $picker->timezone(fn () => config('app.timezone')));
         // QA audit 2026-11-12: a file field's value is a path the browser can set ($wire.set(...)). Only a file uploaded
         // in that form, or the one its record already holds, may reach the code that copies, serves or deletes it —
         // Filament's own check is off by default. A form filled from elsewhere allows its own folder (SetupCentre).

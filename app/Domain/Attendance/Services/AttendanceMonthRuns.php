@@ -9,11 +9,14 @@ use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Notifications\Services\Notifier;
+use App\Support\Observability\QueueHeartbeat;
+use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
+use Throwable;
 
 /**
  * HROne parity TX-3 (matrix 24 §24.5.3 #11, #13, #14): calculate a company's attendance month for the people chosen, in
@@ -21,6 +24,10 @@ use RuntimeException;
  * exit); each job moves the run's counters; the last one completes the run and tells the person who started it in the
  * app and by e-mail (notification event attendance.month_processed). Calculation itself is the processor's, unchanged:
  * days locked or in a closed month keep their values.
+ *
+ * 2026-12-22: with no queue worker running (production ran none: a run sat at "0 of 62"), the web server works the run
+ * out right after the page answered, one employee at a time, moving the same counters; a run left waiting for a worker
+ * that never came is closed as stopped when the month is processed again.
  */
 final class AttendanceMonthRuns
 {
@@ -57,17 +64,74 @@ final class AttendanceMonthRuns
         if ($jobs === []) {
             throw new RuntimeException("Nobody to process in {$label} with these choices.");
         }
+        $web = self::onWebServer();
 
-        return DB::transaction(function () use ($companyId, $year, $month, $start, $end, $jobs, $actor, $filters, $label) {
+        $run = DB::transaction(function () use ($companyId, $year, $month, $start, $end, $jobs, $actor, $filters, $label, $web) {
+            $this->stopStalled($companyId, $year, $month);
             $run = new AttendanceMonthRun(['company_id' => $companyId, 'year' => $year, 'month' => $month, 'start_date' => $start, 'end_date' => $end,
                 'status' => 'running', 'total' => count($jobs), 'done' => 0, 'failed' => 0, 'filters' => $filters ?: null, 'started_by' => $actor->id]);
-            $run->withAuditReason("Attendance of {$label} queued for ".count($jobs).' employee(s)')->save();
-            foreach ($jobs as $employeeId => [$from, $to]) {
-                ProcessAttendanceRange::dispatch($employeeId, $from, $to, $run->id)->afterCommit();
+            $run->withAuditReason("Attendance of {$label} ".($web ? 'processed by the web server' : 'queued').' for '.count($jobs).' employee(s)')->save();
+            if (! $web) {
+                foreach ($jobs as $employeeId => [$from, $to]) {
+                    ProcessAttendanceRange::dispatch($employeeId, $from, $to, $run->id)->afterCommit();
+                }
             }
 
             return $run;
         });
+
+        if ($web) {
+            // A month for every employee takes a while: the work after the answer must not be cut off by the time limit.
+            @set_time_limit(0);
+            $tenant = app(TenantContext::class)->current();
+            $runId = (int) $run->id;
+            app()->terminating(fn () => $tenant === null ? $this->work($runId, $jobs) : app(TenantContext::class)->runAs($tenant, fn () => $this->work($runId, $jobs)));
+        }
+
+        return $run;
+    }
+
+    /** No queue worker is running (and jobs do not run inside the request): the web server does the work itself. */
+    public static function onWebServer(): bool
+    {
+        return ! QueueHeartbeat::inline() && ! QueueHeartbeat::alive();
+    }
+
+    /**
+     * The run's employees one after another, after the page answered (no worker). One that fails is counted as failed
+     * and the rest go on; each moves the run's counters as a queued job would, and the last completes the run.
+     *
+     * @param  array<int, array{0: string, 1: string}>  $jobs  employee id => [first date, last date]
+     */
+    public function work(int $runId, array $jobs): void
+    {
+        $processor = app(AttendanceProcessor::class);
+        foreach ($jobs as $employeeId => [$from, $to]) {
+            try {
+                $employee = Employee::query()->find($employeeId);
+                if ($employee !== null) {
+                    $processor->processRange($employee, $from, $to);
+                }
+                $ok = true;
+            } catch (Throwable $e) {
+                report($e);
+                $ok = false;
+            }
+            $this->tick($runId, $ok);
+        }
+    }
+
+    /** Close the month's runs that wait for a worker that is not there (AttendanceMonthRun::isStalled): a new run replaces them. */
+    private function stopStalled(int $companyId, int $year, int $month): void
+    {
+        $stalled = AttendanceMonthRun::query()->where('company_id', $companyId)->where('year', $year)->where('month', $month)
+            ->where('status', 'running')->get()->filter(fn (AttendanceMonthRun $run) => $run->isStalled());
+        foreach ($stalled as $run) {
+            if (AttendanceMonthRun::query()->whereKey($run->id)->where('status', 'running')->update(['status' => 'stopped', 'finished_at' => now()]) === 1) {
+                $this->audit->record(AuditAction::StatusChange, 'attendance', $run->refresh(), [], "Attendance of {$run->label()} stopped: no queue worker took it ({$run->done} of {$run->total} done)",
+                    metadata: ['done' => $run->done, 'failed' => $run->failed, 'total' => $run->total]);
+            }
+        }
     }
 
     /** One employee of the run reached the end (done, or failed for good after its retries). */

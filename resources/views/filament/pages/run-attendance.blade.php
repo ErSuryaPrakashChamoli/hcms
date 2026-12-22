@@ -207,13 +207,14 @@
                     @if ($p['runs']->isNotEmpty())
                         <ol class="pos-step-tasks">
                             @foreach ($p['runs'] as $run)
-                                <li class="pos-step-task" data-run="{{ $run->id }}" @if ($run->status !== 'running') data-done @endif>
+                                @php $stuck = $run->status === 'stopped' || $run->isStalled(); @endphp
+                                <li class="pos-step-task" data-run="{{ $run->id }}" @if ($run->status !== 'running' || $stuck) data-done @endif>
                                     <span class="pos-step-task-n" aria-hidden="true">
-                                        @if ($run->status === 'running')<x-filament::loading-indicator class="pos-step-task-check" />@else<x-filament::icon icon="heroicon-m-check" class="pos-step-task-check" />@endif
+                                        @if ($stuck)<x-filament::icon icon="heroicon-m-exclamation-triangle" class="pos-step-task-check" />@elseif ($run->status === 'running')<x-filament::loading-indicator class="pos-step-task-check" />@else<x-filament::icon icon="heroicon-m-check" class="pos-step-task-check" />@endif
                                     </span>
                                     <span class="pos-step-task-text">
-                                        <strong>{{ $run->status === 'running' ? 'Processing…' : 'Processed' }} · {{ $run->done }} of {{ $run->total }}{{ $run->failed > 0 ? ' · '.$run->failed.' failed' : '' }}</strong>
-                                        <span>Started {{ $run->created_at?->format('j M, H:i') }}{{ $run->starter ? ' by '.$run->starter->name : '' }}{{ $run->finished_at ? ' · finished '.$run->finished_at->format('j M, H:i') : '' }}@if ($run->filters) · {{ implode(' · ', $run->filters) }}@endif</span>
+                                        <strong>{{ $stuck ? 'Not finished' : ($run->status === 'running' ? 'Processing…' : 'Processed') }} · {{ $run->done }} of {{ $run->total }}{{ $run->failed > 0 ? ' · '.$run->failed.' failed' : '' }}{{ $run->status === 'running' && $stuck ? ' · no background worker took it. Process again.' : '' }}</strong>
+                                        <span>Started {{ \App\Support\Tenancy\ViewerClock::at($run->created_at)?->format('j M, H:i') }}{{ $run->starter ? ' by '.$run->starter->name : '' }}{{ $run->finished_at ? ' · finished '.\App\Support\Tenancy\ViewerClock::at($run->finished_at)?->format('j M, H:i') : '' }}@if ($run->filters) · {{ implode(' · ', $run->filters) }}@endif</span>
                                         <span class="pos-step-meter" style="--pct: {{ $run->progress() }}; --tone: var(--pos-primary)" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $run->progress() }}" aria-label="Progress"><span></span></span>
                                     </span>
                                 </li>

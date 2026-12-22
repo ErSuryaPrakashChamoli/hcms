@@ -13,6 +13,7 @@ use App\Filament\Resources\ImprovementPlans\Pages\ManageImprovementPlans;
 use App\Filament\Support\EmployeeFilters;
 use App\Filament\Support\PerformanceActions;
 use App\Filament\Support\PerformanceRegisters;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -118,9 +119,9 @@ class ImprovementPlanResource extends Resource
                 TextColumn::make('pending_checkpoints_count')->label('Open checkpoints')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('outcome')->limit(60)->placeholder('—')->wrap(),
                 // HROne parity GO-1 (§27.5.1 #5, #6): request and approval facts and the approval trail, for performance HR.
-                TextColumn::make('created_at')->label('Requested')->date()->sortable()->description(fn (ImprovementPlan $record) => $record->creator?->name)
+                TextColumn::make('created_at')->label('Requested')->date(timezone: fn () => ViewerClock::zone())->sortable()->description(fn (ImprovementPlan $record) => $record->creator?->name)
                     ->toggleable()->visible(fn () => PerformanceRegisters::hrSide()),
-                TextColumn::make('approved_at')->label('Approved')->date()->placeholder('—')->sortable()->description(fn (ImprovementPlan $record) => $record->approver?->name)
+                TextColumn::make('approved_at')->label('Approved')->date(timezone: fn () => ViewerClock::zone())->placeholder('—')->sortable()->description(fn (ImprovementPlan $record) => $record->approver?->name)
                     ->toggleable()->visible(fn () => PerformanceRegisters::hrSide()),
                 TextColumn::make('approval_trail')->label('Approval')->placeholder('—')->toggleable(isToggledHiddenByDefault: true)
                     ->state(fn (ImprovementPlan $record) => PerformanceRegisters::approvalLabel($record, in_array($record->status, ['pending_approval', 'pending_outcome'], true)))

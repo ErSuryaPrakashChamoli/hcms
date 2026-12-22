@@ -9,6 +9,7 @@ use App\Domain\Recognition\Models\Recognition;
 use App\Domain\Recognition\Services\Recognitions;
 use App\Filament\Resources\Recognitions\Pages\ListRecognitions;
 use App\Http\Controllers\ParityFileController;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -60,7 +61,7 @@ class RecognitionResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('created_at')->label('Given on')->date()->sortable(),
+                TextColumn::make('created_at')->label('Given on')->date(timezone: fn () => ViewerClock::zone())->sortable(),
                 TextColumn::make('badge.name')->label('Badge')->icon(fn (Recognition $record) => $record->badge?->icon)->searchable(),
                 TextColumn::make('employee.person.display_name')->label('To')->description(fn (Recognition $record) => $record->employee?->employee_code),
                 TextColumn::make('giver.name')->label('From'),

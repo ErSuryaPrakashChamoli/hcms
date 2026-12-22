@@ -102,7 +102,7 @@
                             <div class="mt-1 flex flex-wrap items-center justify-between gap-2" data-adjustment="{{ $adjustment->id }}" data-adjustment-status="{{ $adjustment->status }}">
                                 <div>
                                     <p>{{ $adjustment->describe() }} · {{ \App\Domain\Attendance\Models\PaidDayAdjustment::number((float) $adjustment->paid_days_before) }} → {{ \App\Domain\Attendance\Models\PaidDayAdjustment::number((float) $adjustment->paid_days_after) }} when saved · {{ \App\Domain\Attendance\Models\PaidDayAdjustment::STATUSES[$adjustment->status] ?? $adjustment->status }}</p>
-                                    <p class="text-xs text-gray-500">{{ $adjustment->reason }} · {{ $adjustment->creator?->name }} · {{ $adjustment->created_at?->format('j M Y, H:i') }}</p>
+                                    <p class="text-xs text-gray-500">{{ $adjustment->reason }} · {{ $adjustment->creator?->name }} · {{ \App\Support\Tenancy\ViewerClock::at($adjustment->created_at)?->format('j M Y, H:i') }}</p>
                                     @if (! $adjustment->isActive())<p class="text-xs text-gray-500">Reversed{{ $adjustment->reverser ? ' by '.$adjustment->reverser->name : '' }}{{ $adjustment->reversed_at ? ' on '.$adjustment->reversed_at->format('j M Y') : '' }}: {{ $adjustment->reversal_reason }}</p>@endif
                                 </div>
                                 @if ($adjustment->isActive() && $this->canAdjust() && $breakdown['refusal'] === null)

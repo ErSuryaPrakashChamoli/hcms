@@ -13,6 +13,7 @@ use App\Domain\Performance\Services\PerformanceRelationships;
 use App\Domain\Performance\Support\AppraisalVisibility;
 use App\Domain\Platform\Services\SettingsRepository;
 use App\Filament\Resources\Appraisals\AppraisalResource;
+use App\Support\Tenancy\ViewerClock;
 use Filament\Actions\Action;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -54,7 +55,7 @@ class PerformanceRelationManager extends RelationManager
                 TextColumn::make('final_rating')->label('Final')->placeholder('—')->weight('bold')->state(AppraisalResource::rating('final_rating')),
                 TextColumn::make('final_label')->label('Label')->placeholder('—')->state(AppraisalResource::rating('final_label')),
                 TextColumn::make('templateVersion.version')->label('Template')->prefix('v')->placeholder('—')->toggleable(),
-                TextColumn::make('locked_at')->label('Locked')->date()->placeholder('—')->toggleable(),
+                TextColumn::make('locked_at')->label('Locked')->date(timezone: fn () => ViewerClock::zone())->placeholder('—')->toggleable(),
                 TextColumn::make('promotion_recommended')->label('Promotion')->formatStateUsing(fn ($state) => $state ? 'Recommended' : '—')->placeholder('—')->state(AppraisalResource::rating('promotion_recommended')),
             ])
             ->defaultSort('id', 'desc')

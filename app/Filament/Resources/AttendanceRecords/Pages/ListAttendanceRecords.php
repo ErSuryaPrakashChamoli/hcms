@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\AttendanceRecords\Pages;
 
-use App\Domain\Attendance\Jobs\ProcessAttendanceRange;
+use App\Domain\Attendance\Imports\AttendanceSheetImports;
 use App\Domain\Attendance\Models\Shift;
 use App\Domain\Attendance\Services\AttendanceProcessor;
 use App\Domain\Attendance\Services\PunchIngestion;
@@ -74,7 +74,7 @@ class ListAttendanceRecords extends PeopleListRecords
                 ->authorize(fn () => auth()->user()->can('attendance.punch'))
                 ->schema([
                     Select::make('employee_id')->label('Employee')->options(fn () => CreateEmployee::managerOptions())->searchable()->required(),
-                    DateTimePicker::make('punched_at')->seconds(false)->native(false)->required()->default(now()),
+                    DateTimePicker::make('punched_at')->seconds(false)->native(false)->timezone(fn () => config('app.timezone'))->required()->default(now()),
                     Select::make('direction')->options(['auto' => 'Auto', 'in' => 'In', 'out' => 'Out'])->default('auto'),
                     Textarea::make('note')->required()->maxLength(255),
                 ])
@@ -106,10 +106,10 @@ class ListAttendanceRecords extends PeopleListRecords
                         return;
                     }
                     $ids = $data['employee_ids'] ?: Employee::query()->employed()->pluck('id')->all();
-                    foreach ($ids as $id) {
-                        ProcessAttendanceRange::dispatch((int) $id, Carbon::parse($data['from'])->toDateString(), Carbon::parse($data['to'])->toDateString());
-                    }
-                    Notification::make()->success()->title(count($ids).' employee(s) queued for '.Carbon::parse($data['from'])->format('d M').' – '.Carbon::parse($data['to'])->format('d M Y'))->send();
+                    // 2026-12-22: by the queue worker when one runs, else by this web server after the page answered.
+                    $range = [Carbon::parse($data['from'])->toDateString(), Carbon::parse($data['to'])->toDateString()];
+                    $how = AttendanceSheetImports::recalculate(collect($ids)->mapWithKeys(fn ($id) => [(int) $id => $range])->all());
+                    Notification::make()->success()->title(count($ids).' employee(s) '.($how === 'web' ? 'being processed' : 'queued').' for '.Carbon::parse($data['from'])->format('d M').' – '.Carbon::parse($data['to'])->format('d M Y'))->send();
                 }),
         ];
     }

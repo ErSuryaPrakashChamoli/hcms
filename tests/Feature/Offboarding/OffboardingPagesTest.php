@@ -10,6 +10,7 @@ use App\Filament\Pages\DataExportPage;
 use App\Filament\Pages\PlatformOffboardingPage;
 use App\Filament\Pages\PlatformRetentionPoliciesPage;
 use App\Support\Tenancy\TenantContext;
+use App\Support\Tenancy\ViewerClock;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
@@ -93,7 +94,7 @@ it('shows a tenant user only their own organisation\'s exports, and never anothe
     actAsTenant($this->tenant); // as the panel's tenant middleware would
 
     expect(Livewire::test(DataExportPage::class)->instance()->exports()->pluck('id')->all())->toBe([$mine->id]);
-    Livewire::test(DataExportPage::class)->assertSee($mine->created_at->format('Y-m-d H:i'))
+    Livewire::test(DataExportPage::class)->assertSee(ViewerClock::at($mine->created_at)->format('Y-m-d H:i')) // on the viewer's clock (2026-12-22)
         ->assertDontSee($theirs->reference)
         ->callAction('passphrase', arguments: ['export' => $theirs->id])
         ->assertNotified('Export not found.')->assertSet('revealed', null);

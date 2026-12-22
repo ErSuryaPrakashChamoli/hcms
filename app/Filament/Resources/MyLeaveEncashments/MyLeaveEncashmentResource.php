@@ -7,6 +7,7 @@ use App\Domain\Leave\Models\LeaveEncashment;
 use App\Domain\Leave\Services\LeaveAdjustments;
 use App\Filament\Resources\LeaveEncashments\LeaveEncashmentResource;
 use App\Filament\Resources\MyLeaveEncashments\Pages\ListMyLeaveEncashments;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
@@ -69,7 +70,7 @@ class MyLeaveEncashmentResource extends Resource
                     'approved', 'paid' => 'success', 'rejected' => 'danger', 'cancelled' => 'gray', default => 'warning',
                 }),
                 TextColumn::make('reviewer.name')->label('Decided by')->placeholder('—'),
-                TextColumn::make('created_at')->label('Asked on')->date(),
+                TextColumn::make('created_at')->label('Asked on')->date(timezone: fn () => ViewerClock::zone()),
             ])
             ->defaultSort('id', 'desc')
             ->recordActions([

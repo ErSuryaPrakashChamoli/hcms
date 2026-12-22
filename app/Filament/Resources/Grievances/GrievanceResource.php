@@ -10,6 +10,7 @@ use App\Filament\Resources\Grievances\Pages\ListGrievances;
 use App\Filament\Resources\Grievances\Pages\ViewGrievance;
 use App\Filament\Resources\Grievances\RelationManagers\HistoryRelationManager;
 use App\Filament\Resources\Grievances\RelationManagers\NotesRelationManager;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\TextEntry;
@@ -98,7 +99,7 @@ class GrievanceResource extends Resource
                     ->color(fn (Grievance $record) => $record->first_responded_at === null && $record->first_response_due_at?->isPast() ? 'danger' : null)
                     ->visible(fn (Grievance $record) => $record->first_response_due_at !== null && self::handles($record)),
                 TextEntry::make('escalation_level')->label('Escalated')->badge()->color('danger')
-                    ->formatStateUsing(fn (Grievance $record) => 'Level '.$record->escalation_level.($record->escalated_at ? ' · '.$record->escalated_at->format('d M Y H:i') : ''))
+                    ->formatStateUsing(fn (Grievance $record) => 'Level '.$record->escalation_level.($record->escalated_at ? ' · '.ViewerClock::at($record->escalated_at)?->format('d M Y H:i') : ''))
                     ->visible(fn (Grievance $record) => (int) $record->escalation_level > 0 && self::handles($record)),
                 TextEntry::make('access')->label('Also visible to')->state(fn (Grievance $record) => User::forCurrentTenant()->whereIn('id', $record->access_user_ids ?? [])->pluck('name')->implode(', '))->placeholder('Handlers only'),
                 TextEntry::make('details')->columnSpanFull(),

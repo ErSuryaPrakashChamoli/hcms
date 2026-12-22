@@ -2,8 +2,8 @@
 <div class="space-y-4 text-sm">
     <dl class="grid gap-3 md:grid-cols-3">
         <div><dt class="text-gray-500">Status</dt><dd>{{ \App\Domain\People\Models\ProfileChangeRequest::STATUSES[$request->status] ?? $request->status }}@if ($request->route) · {{ \App\Domain\People\Models\ProfileChangeRequest::ROUTES[$request->route] ?? $request->route }}@endif</dd></div>
-        <div><dt class="text-gray-500">Requested on</dt><dd>{{ $request->created_at?->format('j M Y, H:i') }}</dd></div>
-        <div><dt class="text-gray-500">Decided</dt><dd>@if ($request->decided_at){{ $request->decided_at->format('j M Y, H:i') }}@if ($request->decider) · {{ $request->decider->name }}@endif @else — @endif</dd></div>
+        <div><dt class="text-gray-500">Requested on</dt><dd>{{ \App\Support\Tenancy\ViewerClock::at($request->created_at)?->format('j M Y, H:i') }}</dd></div>
+        <div><dt class="text-gray-500">Decided</dt><dd>@if ($request->decided_at){{ \App\Support\Tenancy\ViewerClock::at($request->decided_at)?->format('j M Y, H:i') }}@if ($request->decider) · {{ $request->decider->name }}@endif @else — @endif</dd></div>
     </dl>
     <p><span class="text-gray-500">Your reason:</span> {{ $request->comment }}</p>
     @if (($request->document_ids ?? []) !== [])

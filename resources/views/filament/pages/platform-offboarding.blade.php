@@ -35,12 +35,12 @@
             @if ($case)
                 <dl class="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[14rem_1fr]">
                     <dt class="text-gray-500">Offboarding</dt><dd>{{ $case->reference }} · {{ ucfirst($case->status->value) }}</dd>
-                    <dt class="text-gray-500">Requested</dt><dd>{{ $case->requested_at?->format('Y-m-d H:i') }} — {{ $case->reason }}</dd>
+                    <dt class="text-gray-500">Requested</dt><dd>{{ \App\Support\Tenancy\ViewerClock::at($case->requested_at)?->format('Y-m-d H:i') }} — {{ $case->reason }}</dd>
                     <dt class="text-gray-500">Customer reference</dt><dd>{{ $case->customer_reference ?? '—' }}</dd>
                     <dt class="text-gray-500">End of service</dt><dd>{{ $case->service_end_date?->toDateString() ?? '—' }}</dd>
-                    <dt class="text-gray-500">Closed</dt><dd>{{ $case->closed_at ? $case->closed_at->format('Y-m-d H:i').' (was '.$case->closed_from_status.')' : '—' }}</dd>
+                    <dt class="text-gray-500">Closed</dt><dd>{{ $case->closed_at ? \App\Support\Tenancy\ViewerClock::at($case->closed_at)?->format('Y-m-d H:i').' (was '.$case->closed_from_status.')' : '—' }}</dd>
                     <dt class="text-gray-500">Export waived</dt><dd>{{ $case->export_waived_at ? $case->export_waived_at->format('Y-m-d').': '.$case->export_waiver_reason : '—' }}</dd>
-                    <dt class="text-gray-500">Deletion started</dt><dd>{{ $case->deletion_started_at?->format('Y-m-d H:i') ?? 'No' }}</dd>
+                    <dt class="text-gray-500">Deletion started</dt><dd>{{ \App\Support\Tenancy\ViewerClock::at($case->deletion_started_at)?->format('Y-m-d H:i') ?? 'No' }}</dd>
                 </dl>
             @else
                 <p class="text-sm text-gray-600 dark:text-gray-300">No offboarding.</p>
@@ -196,7 +196,7 @@
                         @if ($deletion->status->value === 'failed'){{ ($this->deletionRetryAction)(['deletion' => $deletion->id]) }}@endif
                         @if ($deletion->certificate){{ ($this->certificateDownloadAction)(['deletion' => $deletion->id]) }}@endif
                     </div>
-                    <div class="mt-1 text-gray-600 dark:text-gray-300">Planned by #{{ $deletion->requested_by }} {{ $deletion->requested_at?->format('Y-m-d H:i') }}: {{ $deletion->request_reason }}@if ($deletion->approved_by) · approved by #{{ $deletion->approved_by }} {{ $deletion->approved_at?->format('Y-m-d H:i') }}@endif @if ($deletion->failure)<br><span class="text-danger-600 dark:text-danger-400">{{ $deletion->failure }}</span>@endif</div>
+                    <div class="mt-1 text-gray-600 dark:text-gray-300">Planned by #{{ $deletion->requested_by }} {{ \App\Support\Tenancy\ViewerClock::at($deletion->requested_at)?->format('Y-m-d H:i') }}: {{ $deletion->request_reason }}@if ($deletion->approved_by) · approved by #{{ $deletion->approved_by }} {{ \App\Support\Tenancy\ViewerClock::at($deletion->approved_at)?->format('Y-m-d H:i') }}@endif @if ($deletion->failure)<br><span class="text-danger-600 dark:text-danger-400">{{ $deletion->failure }}</span>@endif</div>
                     @php($steps = $this->directory()->steps($deletion->id))
                     @if ($deletion->status->value === 'completed')
                         @php($outstanding = $steps->where('kind', 'external')->where('status', '!=', \App\Domain\Offboarding\Models\TenantDeletionStep::EXTERNAL_CONFIRMED))

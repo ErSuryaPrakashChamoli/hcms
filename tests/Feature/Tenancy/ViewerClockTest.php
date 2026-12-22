@@ -1,6 +1,7 @@
 <?php
 
 use App\Support\Tenancy\ViewerClock;
+use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Support\Carbon;
 
 /* The greeting and today's date follow the viewer's clock, not the server's UTC clock. */
@@ -45,4 +46,17 @@ it('falls back to the server clock for an unknown zone', function () {
     $this->actingAs(tenantUser($tenant, ['*'], ['timezone' => null]));
 
     expect(ViewerClock::zone())->toBe(config('app.timezone'));
+});
+
+it('shows a stored UTC moment on the viewer’s clock, in hand-made text and in every Filament date-time field', function () {
+    $tenant = provisionTenant('Clock Four');
+    $tenant->forceFill(['timezone' => 'Asia/Kolkata'])->save();
+    actAsTenant($tenant);
+    $this->actingAs(tenantUser($tenant, ['*'], ['timezone' => null]));
+
+    $stored = Carbon::parse('2026-12-22 10:40:00', 'UTC');
+    expect(ViewerClock::at($stored)->format('j M, H:i'))->toBe('22 Dec, 16:10')
+        ->and($stored->format('H:i'))->toBe('10:40') // the value itself is not moved
+        ->and(ViewerClock::at(null))->toBeNull()
+        ->and(FilamentTimezone::get())->toBe('Asia/Kolkata');
 });

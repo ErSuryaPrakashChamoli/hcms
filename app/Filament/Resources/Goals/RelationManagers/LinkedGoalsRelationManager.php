@@ -10,6 +10,7 @@ use App\Domain\Performance\Support\PerformanceLabels;
 use App\Filament\Resources\Goals\GoalResource;
 use App\Filament\Support\EmployeeFilters;
 use App\Filament\Support\PerformanceActions;
+use App\Support\Tenancy\ViewerClock;
 use Filament\Actions\Action;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Support\Icons\Heroicon;
@@ -80,8 +81,8 @@ class LinkedGoalsRelationManager extends RelationManager
                 TextColumn::make('last_period')->label('Last check-in')->placeholder('—')
                     ->state(fn (GoalAlignment $record) => self::lastCheckIn($record)?->periodLabel() ?? self::lastCheckIn($record)?->created_at?->format('d M Y'))
                     ->description(fn (GoalAlignment $record) => self::lastCheckIn($record)?->note),
-                TextColumn::make('linked_at')->label('Linked on')->date(),
-                TextColumn::make('unlinked_at')->label('Unlinked on')->date()->placeholder('Still linked'),
+                TextColumn::make('linked_at')->label('Linked on')->date(timezone: fn () => ViewerClock::zone()),
+                TextColumn::make('unlinked_at')->label('Unlinked on')->date(timezone: fn () => ViewerClock::zone())->placeholder('Still linked'),
             ])
             ->defaultSort('linked_at', 'desc')
             ->filters([

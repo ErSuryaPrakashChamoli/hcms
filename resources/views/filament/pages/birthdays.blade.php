@@ -21,7 +21,7 @@
                                 <p class="pos-stream-title">{{ $wish->senderEmployee?->person?->display_name ?? $wish->sender?->name ?? 'A colleague' }}</p>
                                 <p class="pos-body whitespace-pre-line">{{ $wish->message }}</p>
                             </div>
-                            <span class="pos-stream-meta">{{ $wish->created_at->format('H:i') }}</span>
+                            <span class="pos-stream-meta">{{ \App\Support\Tenancy\ViewerClock::at($wish->created_at)?->format('H:i') }}</span>
                         </div>
                     @endforeach
                 </div>

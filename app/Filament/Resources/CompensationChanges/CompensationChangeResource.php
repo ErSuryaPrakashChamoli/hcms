@@ -13,6 +13,7 @@ use App\Filament\Resources\CompensationChanges\Pages\ManageCompensationChanges;
 use App\Filament\Support\CompensationActions;
 use App\Filament\Support\EmployeeFilters;
 use App\Filament\Support\PayrollRegisters;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -84,7 +85,7 @@ class CompensationChangeResource extends Resource
                 TextColumn::make('approver.name')->label('Approved by')->placeholder('—')->wrap()->toggleable(),
                 TextColumn::make('reference')->limit(10)->tooltip(fn (CompensationChange $record) => $record->reference)->toggleable(isToggledHiddenByDefault: true),
                 // HROne parity PO-2 (§25.2.3 #1): request date and the tax regime of the employee's declaration this financial year.
-                TextColumn::make('created_at')->label('Request date')->date()->sortable()->toggleable(),
+                TextColumn::make('created_at')->label('Request date')->date(timezone: fn () => ViewerClock::zone())->sortable()->toggleable(),
                 TextColumn::make('tax_regime')->label('Tax regime')->toggleable(isToggledHiddenByDefault: true)
                     ->state(fn (CompensationChange $record) => SalaryStructureRegister::regimeLabel(app(DeclaredRegimes::class)->forEmployees([(int) $record->employee_id])[(int) $record->employee_id] ?? null)),
             ])

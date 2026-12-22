@@ -69,9 +69,9 @@
     @if ($selected)
         <x-filament::section :heading="$selected->reference.' · '.$selected->title" description="The organisation sees your status and response.">
             <dl class="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[14rem_1fr]">
-                <dt class="text-gray-500">Status</dt><dd><x-filament::badge size="sm" :color="$selected->status->getColor()">{{ $selected->status->getLabel() }}</x-filament::badge>@if ($selected->status_changed_at) since {{ $selected->status_changed_at->format('Y-m-d H:i') }}@endif</dd>
+                <dt class="text-gray-500">Status</dt><dd><x-filament::badge size="sm" :color="$selected->status->getColor()">{{ $selected->status->getLabel() }}</x-filament::badge>@if ($selected->status_changed_at) since {{ \App\Support\Tenancy\ViewerClock::at($selected->status_changed_at)?->format('Y-m-d H:i') }}@endif</dd>
                 <dt class="text-gray-500">Organisation</dt><dd>{{ $selected->tenant?->name ?? '—' }}@if ($selected->tenant) ({{ $selected->tenant->slug }}, {{ $selected->tenant->status?->getLabel() }})@endif</dd>
-                <dt class="text-gray-500">Sent by</dt><dd>{{ $selected->submitter?->name ?? 'no longer a user' }}@if ($selected->submitter?->email) · {{ $selected->submitter->email }}@endif · {{ $selected->submitted_at?->format('Y-m-d H:i') }}</dd>
+                <dt class="text-gray-500">Sent by</dt><dd>{{ $selected->submitter?->name ?? 'no longer a user' }}@if ($selected->submitter?->email) · {{ $selected->submitter->email }}@endif · {{ \App\Support\Tenancy\ViewerClock::at($selected->submitted_at)?->format('Y-m-d H:i') }}</dd>
                 <dt class="text-gray-500">Module · process</dt><dd>{{ \App\Domain\ProductFeedback\Services\ProductIdeas::moduleLabel($selected->module) }} · {{ $selected->process }}</dd>
                 <dt class="text-gray-500">Kind</dt><dd>{{ $selected->kind?->question() }}</dd>
                 <dt class="text-gray-500">The challenge</dt><dd class="whitespace-pre-line [overflow-wrap:anywhere]">{{ $selected->challenge }}</dd>

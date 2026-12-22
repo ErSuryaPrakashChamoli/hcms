@@ -9,6 +9,7 @@ use App\Filament\Resources\Employees\Pages\ListEmployees;
 use App\Filament\Support\BulkRecordActions;
 use App\Filament\Support\EmployeeFilters;
 use App\Filament\Support\SeparationActions;
+use App\Support\Tenancy\ViewerClock;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
@@ -47,7 +48,7 @@ class EmployeesTable
                     ->formatStateUsing(fn (?string $state, Employee $record) => (BgvCase::STATUSES[$state] ?? $state).(($result = $record->latestBgvCase?->overall_result) && $result !== 'pending' ? ' · '.(BgvCase::RESULTS[$result] ?? $result) : ''))
                     ->visible(fn () => auth()->user()?->hasPermission('bgv.view') ?? false)
                     ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('created_at')->label('Added on')->date()->sortable()->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('created_at')->label('Added on')->date(timezone: fn () => ViewerClock::zone())->sortable()->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('lifecycle_state')->label('Status')->options(LifecycleState::class)->multiple(),

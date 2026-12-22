@@ -4,6 +4,7 @@ namespace App\Filament\Support;
 
 use App\Domain\Compliance\Models\StatutoryReturn;
 use App\Domain\Compliance\Services\Returns\ReturnGenerators;
+use App\Support\Tenancy\ViewerClock;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
@@ -110,7 +111,7 @@ abstract class StatutoryReturnResourceBase extends Resource
                         ->map(fn ($e) => collect(app(ReturnGenerators::class)->for($record->return_type)->present($e, false))->except(['issues', 'calculated', 'rule'])->map(fn ($v, $k) => is_array($v) ? $k.'='.json_encode($v) : "{$k}={$v}")->implode(' · '))->all())->listWithLineBreaks(),
             ]),
             Section::make('Actions')->collapsible()->collapsed()->schema([
-                TextEntry::make('actions')->hiddenLabel()->state(fn (StatutoryReturn $record) => $record->actions()->with('user')->get()->map(fn ($a) => $a->created_at?->format('Y-m-d H:i').' · '.$a->action.' '.($a->from_status ?? '∅').' → '.($a->to_status ?? '∅').' · '.($a->user?->name ?? 'system').' · '.$a->source.($a->reason ? ' · '.$a->reason : ''))->all())->listWithLineBreaks(),
+                TextEntry::make('actions')->hiddenLabel()->state(fn (StatutoryReturn $record) => $record->actions()->with('user')->get()->map(fn ($a) => ViewerClock::at($a->created_at)?->format('Y-m-d H:i').' · '.$a->action.' '.($a->from_status ?? '∅').' → '.($a->to_status ?? '∅').' · '.($a->user?->name ?? 'system').' · '.$a->source.($a->reason ? ' · '.$a->reason : ''))->all())->listWithLineBreaks(),
             ]),
         ]);
     }

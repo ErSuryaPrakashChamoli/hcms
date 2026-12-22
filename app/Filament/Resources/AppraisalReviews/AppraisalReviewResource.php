@@ -13,6 +13,7 @@ use App\Filament\Resources\Appraisals\AppraisalResource;
 use App\Filament\Support\BulkRecordActions;
 use App\Filament\Support\EmployeeFilters;
 use App\Filament\Support\PerformanceRegisters;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Resources\Resource;
@@ -116,7 +117,7 @@ class AppraisalReviewResource extends Resource
                 })
                     ->formatStateUsing(fn (string $state) => self::STATUSES[$state] ?? $state),
                 TextColumn::make('due_on')->label('Due')->placeholder('—')->state(fn (AppraisalReview $record) => $record->status === 'pending' ? self::dueOn($record) : null),
-                TextColumn::make('created_at')->label('Created')->date()->sortable(),
+                TextColumn::make('created_at')->label('Created')->date(timezone: fn () => ViewerClock::zone())->sortable(),
                 TextColumn::make('submitted_at')->label('Submitted')->dateTime()->placeholder('—')->sortable(),
                 TextColumn::make('overall_rating')->label('Overall')->placeholder('—')->toggleable(isToggledHiddenByDefault: true)
                     // The performance policy's per-level visibility (HP-8i) still decides, as on the Reviews tab.

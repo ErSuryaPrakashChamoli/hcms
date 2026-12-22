@@ -16,6 +16,7 @@ use App\Filament\Support\EmployeeFilters;
 use App\Filament\Support\Pages\Concerns\HasRegisterTools;
 use App\Filament\Support\Pages\RegisterTablePage;
 use App\Support\Csv\SpreadsheetCell;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
@@ -245,7 +246,7 @@ class AdvanceRecovery extends RegisterTablePage
                     ->color(fn (Employee $r) => $this->missedNote((int) $r->id) !== null ? 'danger' : null),
                 TextColumn::make('automatic_from')->label('Automatic recovery')->placeholder('—')
                     ->state(fn (Employee $r) => filled($r->getAttributes()['automatic_from'] ?? null) ? 'from '.CarbonImmutable::parse($r->getAttributes()['automatic_from'])->format('d M Y') : null),
-                TextColumn::make('last_report_at')->label('Last report submitted')->date()->placeholder('Never')->sortable(query: $sortBy('last_report_at')),
+                TextColumn::make('last_report_at')->label('Last report submitted')->date(timezone: fn () => ViewerClock::zone())->placeholder('Never')->sortable(query: $sortBy('last_report_at')),
                 TextColumn::make('recovered_total')->label('Recovered so far')->numeric(2)->toggleable(),
             ])
             ->defaultSort(fn (Builder $query) => $query->orderBy('oldest_settle_by')->orderBy('employees.employee_code'))
@@ -278,7 +279,7 @@ class AdvanceRecovery extends RegisterTablePage
                 TextColumn::make('settlement_recovered')->label('In the full and final settlement')->numeric(2)->toggleable(),
                 TextColumn::make('refunded_total')->label('Paid back outside payroll')->numeric(2),
                 TextColumn::make('last_recovered_on')->label('Last recovered on')->date()->sortable(query: $sortBy('last_recovered_on')),
-                TextColumn::make('last_report_at')->label('Last report submitted')->date()->placeholder('Never')->toggleable(),
+                TextColumn::make('last_report_at')->label('Last report submitted')->date(timezone: fn () => ViewerClock::zone())->placeholder('Never')->toggleable(),
             ])
             ->defaultSort(fn (Builder $query) => $query->orderByDesc('last_recovered_on')->orderBy('employees.employee_code'))
             ->recordActions([

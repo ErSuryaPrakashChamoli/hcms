@@ -10,6 +10,7 @@ use App\Filament\Resources\TrainingSessions\Pages\EditTrainingSession;
 use App\Filament\Resources\TrainingSessions\Pages\ListTrainingSessions;
 use App\Filament\Resources\TrainingSessions\RelationManagers\AttendeesRelationManager;
 use App\Filament\Support\LearningActions;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -65,8 +66,8 @@ class TrainingSessionResource extends Resource
                 TextInput::make('capacity')->numeric()->minValue(1)->placeholder('Unlimited'),
             ]),
             Section::make('When and where')->columns(2)->schema([
-                DateTimePicker::make('starts_at')->native(false)->required()->default(now()->addWeek()->setTime(10, 0)),
-                DateTimePicker::make('ends_at')->native(false)->required()->default(now()->addWeek()->setTime(13, 0))->after('starts_at'),
+                DateTimePicker::make('starts_at')->native(false)->required()->default(fn () => ViewerClock::now()->addWeek()->setTime(10, 0)),
+                DateTimePicker::make('ends_at')->native(false)->required()->default(fn () => ViewerClock::now()->addWeek()->setTime(13, 0))->after('starts_at'),
                 TextInput::make('venue')->maxLength(255)->visible(fn (Get $get) => $get('mode') === 'classroom'),
                 TextInput::make('meeting_url')->url()->maxLength(255)->visible(fn (Get $get) => $get('mode') === 'virtual'),
             ]),

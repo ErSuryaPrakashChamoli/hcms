@@ -11,6 +11,7 @@ use App\Domain\Payroll\Models\SalaryComponent;
 use App\Domain\Payroll\Services\BonusRuns;
 use App\Filament\Support\EmployeeFilters;
 use App\Filament\Support\PayrollRegisters;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -200,7 +201,7 @@ class BonusProcessing extends Page implements HasTable
             'calculation_ceiling' => $rule?->param('calculation_ceiling'),
             'deadline' => $run?->payment_deadline?->format('d M Y') ?? ($rule && is_numeric($rule->param('payment_within_months')) ? $end->copy()->startOfDay()->addMonthsNoOverflow((int) $rule->param('payment_within_months'))->format('d M Y') : null),
             'open_year' => $end->isFuture(),
-            'run' => $run === null ? null : ['prepared' => $run->prepared_at?->format('d M Y H:i'), 'by' => $run->preparer?->name, 'recalculated' => $run->recalculated_at?->format('d M Y H:i'), 'rate' => $run->percentLabel()],
+            'run' => $run === null ? null : ['prepared' => ViewerClock::at($run->prepared_at)?->format('d M Y H:i'), 'by' => $run->preparer?->name, 'recalculated' => ViewerClock::at($run->recalculated_at)?->format('d M Y H:i'), 'rate' => $run->percentLabel()],
             'counts' => [
                 'employees' => $lines->count(),
                 'included' => $lines->where('included', true)->count(),

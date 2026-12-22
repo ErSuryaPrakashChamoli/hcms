@@ -15,6 +15,7 @@ use App\Filament\Support\EmployeeFilters;
 use App\Filament\Support\LeaveActions;
 use App\Filament\Support\TimeOfficeDetailEntries;
 use App\Filament\Support\TimeOfficeRegisters;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Forms\Components\DatePicker;
 use Filament\Infolists\Components\TextEntry;
@@ -160,7 +161,7 @@ class LeaveRequestResource extends Resource
                 TextEntry::make('cancel_requested_at')->label('Cancellation requested')->dateTime()->placeholder('—'),
                 TextEntry::make('cancel_reason')->label('Cancellation reason')->placeholder('—'),
                 TextEntry::make('cancellation_decided')->label('Cancellation decided')->state(fn (LeaveRequest $r) => $r->cancellation_reviewed_at
-                    ? $r->cancellation_reviewed_at->format('d M Y H:i').($r->cancellation_reviewed_by ? ' by '.(User::query()->whereKey($r->cancellation_reviewed_by)->value('name') ?? '—') : '') : null)->placeholder('—'),
+                    ? ViewerClock::at($r->cancellation_reviewed_at)?->format('d M Y H:i').($r->cancellation_reviewed_by ? ' by '.(User::query()->whereKey($r->cancellation_reviewed_by)->value('name') ?? '—') : '') : null)->placeholder('—'),
             ]),
         ]);
     }

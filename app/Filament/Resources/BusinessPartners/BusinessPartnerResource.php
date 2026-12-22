@@ -15,6 +15,7 @@ use App\Filament\Resources\BusinessPartners\Pages\ManageBusinessPartners;
 use App\Filament\Resources\Users\UserResource;
 use App\Filament\Support\AuditReasonField;
 use App\Filament\Support\PartnerForms;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
@@ -115,7 +116,7 @@ class BusinessPartnerResource extends Resource
                     ->color(fn (BusinessPartner $record) => self::signInColor($record->signInState())),
                 TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => BusinessPartner::STATUSES[$state] ?? $state)
                     ->color(fn (string $state) => $state === 'active' ? 'success' : 'gray'),
-                TextColumn::make('created_at')->label('Added on')->date()->sortable()->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('created_at')->label('Added on')->date(timezone: fn () => ViewerClock::zone())->sortable()->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters(self::filters())
             ->defaultSort('first_name')

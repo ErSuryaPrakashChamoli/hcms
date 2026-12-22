@@ -16,6 +16,7 @@ use App\Filament\Resources\ExpenseReports\RelationManagers\LinesRelationManager;
 use App\Filament\Resources\ExpenseReports\RelationManagers\PartsRelationManager;
 use App\Filament\Support\EmployeeFilters;
 use App\Filament\Support\ExpenseReview;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -158,7 +159,7 @@ class ExpenseReportResource extends Resource
             ]),
             Section::make('Payment')->columns(4)->visible(fn (ExpenseReport $r) => ($r->paid_on !== null || $r->isScheduledForPayroll()) && static::showsPayment($r))->schema([
                 TextEntry::make('payment_status')->label('Payment')->state(fn (ExpenseReport $r) => $r->paymentStatus()),
-                TextEntry::make('payment_scheduled_at')->label('Scheduled for payroll on')->date()->visible(fn (ExpenseReport $r) => $r->paid_on === null),
+                TextEntry::make('payment_scheduled_at')->label('Scheduled for payroll on')->date(timezone: fn () => ViewerClock::zone())->visible(fn (ExpenseReport $r) => $r->paid_on === null),
                 // HROne parity XO-4 (§26.4.4 #16, §26.4.3 #22): the payroll month chosen, how an outside payment was made, the note.
                 TextEntry::make('pay_month')->label('Pay month')->state(fn (ExpenseReport $r) => $r->payment_scheduled_for?->format('M Y'))
                     ->visible(fn (ExpenseReport $r) => $r->payment_scheduled_for !== null && ($r->paid_on === null || $r->payment_channel === 'payroll')),

@@ -19,6 +19,7 @@ use App\Domain\Performance\Models\OneOnOne;
 use App\Domain\Platform\Services\SettingsRepository;
 use App\Domain\Recognition\Models\Recognition;
 use App\Support\Tenancy\TenantContext;
+use App\Support\Tenancy\ViewerClock;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -157,7 +158,7 @@ final class TeamCalendar
                 fn (TimeOfficeRequest $r) => $kind === 'overtime' ? ($r->minutes ? 'Overtime · '.intdiv((int) $r->minutes, 60).' h '.((int) $r->minutes % 60).' min' : 'Overtime') : 'Comp-off'),
             'one_on_one' => $this->records($viewer, $inTeam(OneOnOne::query()->with('employee.person')->where('status', '!=', 'cancelled')
                 ->whereBetween('scheduled_at', [$start->toDateTimeString(), $end->toDateTimeString()])), 'scheduled_at',
-                fn (OneOnOne $o) => 'One-on-one · '.$o->scheduled_at->format('H:i')),
+                fn (OneOnOne $o) => 'One-on-one · '.ViewerClock::at($o->scheduled_at)?->format('H:i')),
             'pip_end' => $this->records($viewer, $inTeam(ImprovementPlan::query()->with('employee.person')->whereIn('status', ['active', 'extended', 'pending_outcome'])
                 ->whereBetween('end_date', $days)), 'end_date', fn () => 'Improvement plan ends'),
             'initiative_due' => $this->records($viewer, $inTeam(Initiative::query()->with('employee.person')->whereIn('status', ['planned', 'in_progress'])

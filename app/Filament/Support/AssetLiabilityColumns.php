@@ -3,6 +3,7 @@
 namespace App\Filament\Support;
 
 use App\Domain\Assets\Models\AssetLiability;
+use App\Support\Tenancy\ViewerClock;
 use Filament\Tables\Columns\TextColumn;
 
 /** Matrix row L: the columns of an asset charge list (the asset page and the exit case). */
@@ -21,7 +22,7 @@ final class AssetLiabilityColumns
                 'pending' => 'warning', 'open' => 'danger', 'recovered' => 'success', default => 'gray'
             })->formatStateUsing(fn (string $state) => AssetLiability::STATUSES[$state] ?? $state),
             TextColumn::make('reason')->wrap()->placeholder('—'),
-            TextColumn::make('created_at')->label('Raised on')->date(),
+            TextColumn::make('created_at')->label('Raised on')->date(timezone: fn () => ViewerClock::zone()),
             TextColumn::make('raiser.name')->label('Raised by')->placeholder('—')->toggleable(),
             TextColumn::make('closer.name')->label('Closed by')->placeholder('—')->toggleable(),
             TextColumn::make('closed_note')->label('Closing note')->placeholder('—')->wrap()->toggleable(),

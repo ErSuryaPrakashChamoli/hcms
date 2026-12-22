@@ -199,7 +199,7 @@ class RunAttendance extends Page implements HasTable
     {
         $overview = $this->overview();
 
-        return $overview !== null && ! isset($overview['error']) && $overview['processing']['runs']->contains(fn ($run) => $run->status === 'running');
+        return $overview !== null && ! isset($overview['error']) && $overview['processing']['runs']->contains(fn ($run) => $run->status === 'running' && ! $run->isStalled());
     }
 
     public function canProcess(): bool
@@ -298,8 +298,9 @@ class RunAttendance extends Page implements HasTable
                     [$start, $end] = app(AttendanceMonthCloses::class)->window((int) $this->companyId(), $year, $month);
                     $employees = app(AttendanceMonthPopulation::class)->filtered((int) $this->companyId(), $start, $end, $data);
                     $run = app(AttendanceMonthRuns::class)->start((int) $this->companyId(), $year, $month, $employees, auth()->user(), $this->filterLabels($data));
-                    Notification::make()->success()->title('Your request to process in background has been submitted')
-                        ->body("{$run->total} employee(s) queued for {$run->label()}.")->persistent()->send();
+                    $web = AttendanceMonthRuns::onWebServer();
+                    Notification::make()->success()->title($web ? 'Processing started' : 'Your request to process in background has been submitted')
+                        ->body($web ? "{$run->total} employee(s) for {$run->label()}." : "{$run->total} employee(s) queued for {$run->label()}.")->persistent()->send();
                     $this->afterChange();
                 } catch (RuntimeException $e) {
                     Notification::make()->danger()->title('Cannot process')->body($e->getMessage())->persistent()->send();

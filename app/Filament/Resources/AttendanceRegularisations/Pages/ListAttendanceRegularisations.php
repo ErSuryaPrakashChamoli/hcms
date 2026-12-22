@@ -85,8 +85,8 @@ class ListAttendanceRegularisations extends PeopleListRecords
                 RequestChrome::header(fn (?Get $get) => RequestChrome::picked($get?->__invoke('employee_id'))),
                 DatePicker::make('date')->label('Attendance date')->native(false)->required()->maxDate(today()),
                 Select::make('type')->label('Request type')->options(fn () => (array) config('humiq.attendance.regularisation_types'))->required()->native(false),
-                DateTimePicker::make('requested_in')->label('Check-in')->seconds(false)->native(false),
-                DateTimePicker::make('requested_out')->label('Check-out')->seconds(false)->native(false)->after('requested_in'),
+                DateTimePicker::make('requested_in')->label('Check-in')->seconds(false)->native(false)->timezone(fn () => config('app.timezone')),
+                DateTimePicker::make('requested_out')->label('Check-out')->seconds(false)->native(false)->timezone(fn () => config('app.timezone'))->after('requested_in'),
                 Textarea::make('reason')->required()->maxLength(255),
                 AttendanceActions::attachmentsField(),
                 Radio::make('decision')->label('After raising it')->required()->default('approve')

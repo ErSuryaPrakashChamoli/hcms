@@ -16,7 +16,7 @@
         $newEnquiries = $this->newEnquiries();
         $brief = $live === null
             ? 'Not live yet: "/" still opens the workspace sign-in.'
-            : (! $status['enabled'] ? 'Published but switched off: "/" opens the workspace sign-in.' : 'Live at '.url('/').' since '.$live->published_at?->format('j M Y, H:i').($live->publisher ? ' (published by '.$live->publisher->name.')' : '').'.');
+            : (! $status['enabled'] ? 'Published but switched off: "/" opens the workspace sign-in.' : 'Live at '.url('/').' since '.\App\Support\Tenancy\ViewerClock::at($live->published_at)?->format('j M Y, H:i').($live->publisher ? ' (published by '.$live->publisher->name.')' : '').'.');
     @endphp
 
     <x-pos.masthead icon="heroicon-m-globe-alt" :eyebrow="$isStudio ? 'Website studio' : 'Platform'" title="Public website" :brief="$brief">
@@ -247,7 +247,7 @@
                                         <p class="pos-site-row-meta">
                                             <a href="mailto:{{ $enquiry->email }}" class="underline">{{ $enquiry->email }}</a>@if ($enquiry->phone) · <a href="tel:{{ $enquiry->phone }}" class="underline">{{ $enquiry->phone }}</a>@if ($enquiry->phone_verified_at) <x-filament::badge color="success" size="sm" icon="heroicon-m-check-badge">Verified</x-filament::badge>@else <x-filament::badge color="gray" size="sm">Not verified</x-filament::badge>@endif @endif
                                             @if ($enquiry->team_size) · {{ \App\Domain\Website\Services\Enquiries::TEAM_SIZES[$enquiry->team_size] ?? $enquiry->team_size }} employees @endif
-                                            · {{ $enquiry->created_at?->format('j M Y, H:i') }}@if ($enquiry->source_path) · from <span class="font-mono">{{ $enquiry->source_path }}</span>@endif
+                                            · {{ \App\Support\Tenancy\ViewerClock::at($enquiry->created_at)?->format('j M Y, H:i') }}@if ($enquiry->source_path) · from <span class="font-mono">{{ $enquiry->source_path }}</span>@endif
                                         </p>
                                         @if ($source = \App\Domain\Website\Services\Enquiries::attributionSummary($enquiry->attribution))
                                             <p class="pos-site-row-meta"><x-filament::badge color="info" size="sm" icon="heroicon-m-signal">{{ $source }}</x-filament::badge>
@@ -292,7 +292,7 @@
                                         <p class="pos-site-row-meta">
                                             <span class="font-mono">/{{ $draft->blogBase() }}/{{ $post->slug }}</span>
                                             @if ($post->category) · {{ $post->category }}@endif
-                                            · {{ $post->published_at ? ($post->isScheduled() ? 'goes live '.$post->published_at->format('j M Y, H:i') : $post->published_at->format('j M Y')) : 'not published' }}
+                                            · {{ $post->published_at ? ($post->isScheduled() ? 'goes live '.\App\Support\Tenancy\ViewerClock::at($post->published_at)?->format('j M Y, H:i') : $post->published_at->format('j M Y')) : 'not published' }}
                                             · {{ $post->readingMinutes() }} min read
                                             @if ($post->editor) · last edit by {{ $post->editor->name }} {{ $post->updated_at?->diffForHumans() }}@endif
                                         </p>
@@ -407,7 +407,7 @@
                             @foreach ($versions as $version)
                                 <li class="pos-site-row" wire:key="rev-{{ $version->id }}">
                                     <div class="min-w-0 flex-1">
-                                        <p class="pos-site-row-title">{{ $version->published_at?->format('j M Y, H:i') }}
+                                        <p class="pos-site-row-title">{{ \App\Support\Tenancy\ViewerClock::at($version->published_at)?->format('j M Y, H:i') }}
                                             <x-filament::badge :color="$version->status === \App\Domain\Website\Enums\RevisionStatus::Published ? 'success' : 'gray'" size="sm">{{ $version->status->label() }}</x-filament::badge></p>
                                         <p class="pos-site-row-meta">{{ $version->publisher?->name ?? 'Unknown' }}@if ($version->note) · “{{ $version->note }}”@endif</p>
                                     </div>

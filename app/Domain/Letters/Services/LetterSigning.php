@@ -19,6 +19,7 @@ use App\Domain\Letters\Support\ESign\SigningUpdate;
 use App\Domain\Notifications\Services\Notifier;
 use App\Domain\Platform\Models\Tenant;
 use App\Support\Tenancy\TenantContext;
+use App\Support\Tenancy\ViewerClock;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
@@ -388,7 +389,7 @@ final class LetterSigning
                     return 0;
                 }
                 $this->loadFor($request);
-                $this->close($request, LetterSigningRequest::EXPIRED, null, 'Not signed by '.$request->expires_at->format('j M Y, H:i'), AuditAction::StatusChange, 'expired');
+                $this->close($request, LetterSigningRequest::EXPIRED, null, 'Not signed by '.ViewerClock::at($request->expires_at)?->format('j M Y, H:i'), AuditAction::StatusChange, 'expired');
 
                 return 1;
             });
@@ -654,7 +655,7 @@ final class LetterSigning
             throw new RuntimeException('This signing request is '.mb_strtolower($request->statusLabel()).'.');
         }
         if ($request->isPastExpiry()) {
-            $this->close($request, LetterSigningRequest::EXPIRED, null, 'Not signed by '.$request->expires_at->format('j M Y, H:i'), AuditAction::StatusChange, 'expired');
+            $this->close($request, LetterSigningRequest::EXPIRED, null, 'Not signed by '.ViewerClock::at($request->expires_at)?->format('j M Y, H:i'), AuditAction::StatusChange, 'expired');
 
             return 'expired';
         }

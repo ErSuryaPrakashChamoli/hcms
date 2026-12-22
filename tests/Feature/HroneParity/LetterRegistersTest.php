@@ -42,6 +42,7 @@ use App\Filament\Resources\Letters\Pages\ListLetters;
 use App\Filament\Resources\Letters\Pages\ViewLetter;
 use App\Filament\Resources\LetterSchedules\LetterScheduleResource;
 use App\Filament\Resources\LetterSchedules\Pages\CreateLetterSchedule;
+use App\Support\Tenancy\ViewerClock;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -516,7 +517,10 @@ it('renders the letter screens, acts from the letter page, and keeps schedules t
     Livewire::test(CreateLetterSchedule::class)->fillForm(['name' => 'Through the form', 'letter_template_id' => $template->id, 'trigger' => 'one_time', 'publish' => 'later',
         'run_at' => '2026-11-01 10:00', 'audience' => 'employees', 'employee_ids' => [(string) $this->employee->id]])->call('create')->assertHasNoFormErrors();
     $schedule = LetterSchedule::query()->where('name', 'Through the form')->sole();
-    expect($schedule->status)->toBe('active')->and($schedule->run_at->format('Y-m-d H:i'))->toBe('2026-11-01 10:00');
+    // 2026-12-22: the time is typed on the viewer's clock (the organisation's, India) and kept as the moment it is (UTC).
+    expect($schedule->status)->toBe('active')->and(ViewerClock::zone())->toBe('Asia/Kolkata')
+        ->and($schedule->run_at->copy()->utc()->format('Y-m-d H:i'))->toBe('2026-11-01 04:30')
+        ->and(ViewerClock::at($schedule->run_at)->format('Y-m-d H:i'))->toBe('2026-11-01 10:00');
     $this->get(LetterScheduleResource::getUrl('view', ['record' => $schedule]))->assertOk()->assertSee('One time · publish later');
 
     $other = provisionTenant('Other');

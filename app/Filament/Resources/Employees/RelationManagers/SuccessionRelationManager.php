@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Employees\RelationManagers;
 
 use App\Domain\Succession\Models\Successor;
+use App\Support\Tenancy\ViewerClock;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -29,8 +30,8 @@ class SuccessionRelationManager extends RelationManager
                 TextColumn::make('plan.position.title')->label('Critical position'),
                 TextColumn::make('current_readiness')->label('Readiness')
                     ->formatStateUsing(fn (?string $state) => config("humiq.talent.readiness_levels.{$state}", $state))->placeholder('Not assessed'),
-                TextColumn::make('added_at')->date(),
-                TextColumn::make('removed_at')->date()->placeholder('—'),
+                TextColumn::make('added_at')->date(timezone: fn () => ViewerClock::zone()),
+                TextColumn::make('removed_at')->date(timezone: fn () => ViewerClock::zone())->placeholder('—'),
                 TextColumn::make('status')->badge()->color(fn (string $state) => $state === 'active' ? 'success' : 'gray'),
             ])
             ->defaultSort('id', 'desc');

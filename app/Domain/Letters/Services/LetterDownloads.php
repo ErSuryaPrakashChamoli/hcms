@@ -10,6 +10,7 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Letters\Jobs\BuildLetterDownload;
 use App\Domain\Letters\Models\Letter;
 use App\Domain\Letters\Models\LetterDownload;
+use App\Support\Tenancy\ViewerClock;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Gate;
@@ -193,7 +194,7 @@ final class LetterDownloads
     {
         rescue(function () use ($actor, $download) {
             $actor->notifyNow(Notification::make()->title('Letters ready to download')
-                ->body($download->included.' letter(s) in one zip'.($download->skipped > 0 ? ', '.$download->skipped.' not included' : '').'. The link works until '.$download->expires_at?->format('d M Y H:i').'.')
+                ->body($download->included.' letter(s) in one zip'.($download->skipped > 0 ? ', '.$download->skipped.' not included' : '').'. The link works until '.ViewerClock::at($download->expires_at)?->format('d M Y H:i').'.')
                 ->icon('heroicon-o-arrow-down-tray')->iconColor($download->skipped > 0 ? 'warning' : 'success')
                 ->actions([Action::make('download')->label('Download zip')->url(self::url($download))])->toDatabase());
         }, report: true);

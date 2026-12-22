@@ -5,6 +5,7 @@ namespace App\Domain\Attendance\Models;
 use App\Domain\Audit\Concerns\Auditable;
 use App\Domain\Identity\Models\User;
 use App\Domain\Organisation\Models\Company;
+use App\Support\Observability\QueueHeartbeat;
 use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -21,7 +22,8 @@ class AttendanceMonthRun extends Model
 {
     use Auditable, BelongsToTenant;
 
-    public const STATUSES = ['running' => 'Running', 'completed' => 'Completed'];
+    /** 2026-12-22: "stopped" = closed without finishing (no worker ever took it); a new run of the month replaces it. */
+    public const STATUSES = ['running' => 'Running', 'completed' => 'Completed', 'stopped' => 'Stopped'];
 
     protected $attributes = ['status' => 'running'];
 
@@ -49,6 +51,17 @@ class AttendanceMonthRun extends Model
     public function progress(): int
     {
         return $this->total > 0 ? (int) min(100, floor(($this->done + $this->failed) * 100 / $this->total)) : 100;
+    }
+
+    /**
+     * 2026-12-22: still running, but nothing has moved for a while and no queue worker is running, so nothing will: its
+     * jobs wait for a worker that is not there (production ran none and the run sat at "0 of 62"). Shown as not finished,
+     * the page stops waiting on it, and the next Process closes it.
+     */
+    public function isStalled(): bool
+    {
+        return $this->status === 'running' && ! QueueHeartbeat::inline() && ! QueueHeartbeat::alive()
+            && ($this->updated_at ?? $this->created_at)?->lt(now()->subSeconds(QueueHeartbeat::FRESH_SECONDS)) === true;
     }
 
     public function company(): BelongsTo

@@ -10,6 +10,7 @@ use App\Domain\Experience\BulkOperations\ChangeAttendanceStatusOperation;
 use App\Domain\Platform\Services\SettingsRepository;
 use App\Filament\Pages\AttendanceCalendar;
 use App\Livewire\Attendance\DayDrawer;
+use App\Support\Tenancy\ViewerClock;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
@@ -42,8 +43,8 @@ final class AttendanceActions
                 ->fillForm(fn (AttendanceRecord $record) => ['requested_in' => $record->first_in, 'requested_out' => $record->last_out, 'type' => in_array('missed_punch', $record->exceptions ?? [], true) ? 'missed_punch' : null])
                 ->schema([
                     Select::make('type')->options(config('humiq.attendance.regularisation_types'))->required(),
-                    DateTimePicker::make('requested_in')->label('In')->seconds(false)->native(false),
-                    DateTimePicker::make('requested_out')->label('Out')->seconds(false)->native(false)->after('requested_in'),
+                    DateTimePicker::make('requested_in')->label('In')->seconds(false)->native(false)->timezone(fn () => config('app.timezone')),
+                    DateTimePicker::make('requested_out')->label('Out')->seconds(false)->native(false)->timezone(fn () => config('app.timezone'))->after('requested_in'),
                     Textarea::make('reason')->required()->maxLength(255),
                     self::attachmentsField(),
                 ])
@@ -155,8 +156,8 @@ final class AttendanceActions
             TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => config("humiq.attendance.statuses.{$state}", $state))->color(fn (string $state) => match ($state) {
                 'present', 'wfh', 'on_duty' => 'success', 'half_day', 'incomplete' => 'warning', 'absent' => 'danger', default => 'gray',
             }),
-            TextColumn::make('first_in')->label('In')->time('H:i')->placeholder('—'),
-            TextColumn::make('last_out')->label('Out')->time('H:i')->placeholder('—'),
+            TextColumn::make('first_in')->label('In')->time('H:i', fn (AttendanceRecord $record) => $record->timezone ?: ViewerClock::zone())->placeholder('—'),
+            TextColumn::make('last_out')->label('Out')->time('H:i', fn (AttendanceRecord $record) => $record->timezone ?: ViewerClock::zone())->placeholder('—'),
             TextColumn::make('worked_minutes')->label('Worked')->formatStateUsing(fn (int $state) => $state ? sprintf('%d:%02d', intdiv($state, 60), $state % 60) : '—'),
             TextColumn::make('late_minutes')->label('Late')->suffix(' m')->placeholder('—')->formatStateUsing(fn ($state) => $state ?: null)->color('danger'),
             TextColumn::make('overtime_minutes')->label('OT')->formatStateUsing(fn (int $state, AttendanceRecord $record) => $state ? "{$record->overtime_approved_minutes}/{$state} m" : '—'),

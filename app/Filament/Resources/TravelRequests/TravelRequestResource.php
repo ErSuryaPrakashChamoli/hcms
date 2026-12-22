@@ -14,6 +14,7 @@ use App\Filament\Resources\TravelRequests\RelationManagers\LegsRelationManager;
 use App\Filament\Resources\TravelRequests\RelationManagers\PartsRelationManager;
 use App\Filament\Support\EmployeeFilters;
 use App\Filament\Support\ExpenseRegisters;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
@@ -156,12 +157,12 @@ class TravelRequestResource extends Resource
                     }),
                 // HROne parity XO-1 (matrix 26 §26.2.1 #2, #3, #6, #7): requested / decided dates, decided by and whom a
                 // waiting trip waits with — for the HR side, hidden until chosen (the preset views show them).
-                TextColumn::make('submitted_at')->label('Requested on')->date()->sortable()->visible(fn () => static::oversees())->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('submitted_at')->label('Requested on')->date(timezone: fn () => ViewerClock::zone())->sortable()->visible(fn () => static::oversees())->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('waiting_with')->label('Waiting with')->state(fn (TravelRequest $r) => ExpenseRegisters::tripWaitingWith($r))->placeholder('—')->wrap()
                     ->visible(fn () => static::oversees())->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('decided_at')->label('Decided on')->date()->sortable()->placeholder('—')->visible(fn () => static::oversees())->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('decided_at')->label('Decided on')->date(timezone: fn () => ViewerClock::zone())->sortable()->placeholder('—')->visible(fn () => static::oversees())->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('decider.name')->label('Decided by')->placeholder('—')->visible(fn () => static::oversees())->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('cancel_refused_at')->label('Cancellation refused on')->date()->placeholder('—')->visible(fn () => static::oversees())->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('cancel_refused_at')->label('Cancellation refused on')->date(timezone: fn () => ViewerClock::zone())->placeholder('—')->visible(fn () => static::oversees())->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('status')->options(TravelRequest::STATUSES)->multiple(),

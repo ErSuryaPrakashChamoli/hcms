@@ -21,6 +21,7 @@ use App\Domain\Employment\Imports\UploadStanding;
 use App\Domain\Organisation\Models\Company;
 use App\Filament\Pages\DataImport;
 use App\Filament\Resources\CompensationCycles\CompensationCycleResource;
+use App\Support\Tenancy\ViewerClock;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
@@ -416,7 +417,7 @@ final class ImportActions
         return [
             'tone' => "--pos-tone: var(--pos-hue-{$hue}); --pos-tone-bg: var(--pos-hue-{$hue}-bg);",
             'icon' => $icon, 'module' => $module, 'title' => $process['label'] ?? ImportTypes::label((string) $import->type),
-            'file' => $import->original_name, 'uploader' => $import->uploader?->name ?? 'someone', 'uploadedAt' => $import->created_at?->format('j M Y, H:i'),
+            'file' => $import->original_name, 'uploader' => $import->uploader?->name ?? 'someone', 'uploadedAt' => ViewerClock::at($import->created_at)?->format('j M Y, H:i'),
             'intent' => $modes[ImportMode::of($import)->value][0] ?? null, 'status' => ucfirst($status),
             'steps' => ['Uploaded', 'Columns matched', 'Rows checked', 'Approved', 'Run'],
             'current' => match ($status) {

@@ -5,6 +5,7 @@ namespace App\Filament\Support;
 use App\Domain\Enterprise\Models\WebhookDelivery;
 use App\Domain\Enterprise\Models\WebhookDeliveryAttempt;
 use App\Domain\Enterprise\Services\Webhooks;
+use App\Support\Tenancy\ViewerClock;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Forms\Components\Textarea;
@@ -59,7 +60,7 @@ final class WebhookDeliveryActions
     public static function history(WebhookDelivery $record): array
     {
         return WebhookDeliveryAttempt::query()->where('webhook_delivery_id', $record->id)->orderBy('attempt')->orderBy('id')->get()
-            ->map(fn (WebhookDeliveryAttempt $a) => '#'.$a->attempt.' · '.$a->attempted_at?->format('d M Y H:i:s').' · '.($a->response_code ? 'HTTP '.$a->response_code : 'no response')
+            ->map(fn (WebhookDeliveryAttempt $a) => '#'.$a->attempt.' · '.ViewerClock::at($a->attempted_at)?->format('d M Y H:i:s').' · '.($a->response_code ? 'HTTP '.$a->response_code : 'no response')
                 .' · '.$a->duration_ms.' ms'.($a->signed_with_previous ? ' · also signed with the previous secret' : '')
                 .(filled($a->response_excerpt) ? ' · '.mb_substr((string) $a->response_excerpt, 0, 160) : ''))
             ->all();

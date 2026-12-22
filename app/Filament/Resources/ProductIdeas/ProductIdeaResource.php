@@ -9,6 +9,7 @@ use App\Domain\ProductFeedback\Services\ProductIdeas;
 use App\Filament\Resources\ProductIdeas\Pages\ListProductIdeas;
 use App\Filament\Resources\ProductIdeas\Pages\ViewProductIdea;
 use App\Http\Controllers\ParityFileController;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\FileUpload;
@@ -153,7 +154,7 @@ class ProductIdeaResource extends Resource
                 TextColumn::make('status')->badge(),
                 TextColumn::make('platform_response')->label('Markedge\'s response')->limit(60)->placeholder('—')->toggleable(),
                 TextColumn::make('submitter.name')->label('Sent by')->placeholder('—')->toggleable(),
-                TextColumn::make('submitted_at')->label('Sent on')->date('j M Y')->sortable(),
+                TextColumn::make('submitted_at')->label('Sent on')->date('j M Y', fn () => ViewerClock::zone())->sortable(),
                 TextColumn::make('status_changed_at')->label('Status since')->since()->toggleable(),
             ])
             ->filters([

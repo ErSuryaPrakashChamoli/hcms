@@ -30,6 +30,7 @@ use App\Filament\Resources\OneOnOnes\OneOnOneResource;
 use App\Filament\Resources\Tickets\TicketResource;
 use App\Filament\Resources\TrainingSessions\TrainingSessionResource;
 use App\Support\Tenancy\TenantContext;
+use App\Support\Tenancy\ViewerClock;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -144,14 +145,14 @@ final class HomeBlocks
                 ->whereBetween('scheduled_at', [$start, $end])->where('status', 'scheduled')->orderBy('scheduled_at')->limit(5)->get()
                 ->each(function (OneOnOne $o) use (&$items, $me) {
                     $other = (int) $o->manager_id === (int) $me->id ? $o->employee : $o->manager;
-                    $items[] = ['time' => $o->scheduled_at->format('H:i'), 'title' => 'One-on-one with '.($other?->display_name ?? '—'), 'detail' => Str::limit((string) $o->agenda, 60) ?: 'Agenda and notes in one place',
+                    $items[] = ['time' => ViewerClock::at($o->scheduled_at)?->format('H:i'), 'title' => 'One-on-one with '.($other?->display_name ?? '—'), 'detail' => Str::limit((string) $o->agenda, 60) ?: 'Agenda and notes in one place',
                         'action' => 'Open', 'url' => rescue(fn () => OneOnOneResource::getUrl('index'), null, false), 'tone' => 'violet'];
                 });
             TrainingSessionAttendee::query()->with('session')->where('employee_id', $me->id)->whereNotIn('status', ['cancelled', 'waitlisted'])
                 ->whereHas('session', fn ($q) => $q->whereBetween('starts_at', [$start, $end]))->limit(3)->get()
                 ->each(function (TrainingSessionAttendee $a) use (&$items) {
                     $s = $a->session;
-                    $items[] = ['time' => $s->starts_at->format('H:i'), 'title' => $s->title, 'detail' => ucfirst((string) $s->mode).($s->venue ? ' · '.$s->venue : ''),
+                    $items[] = ['time' => ViewerClock::at($s->starts_at)?->format('H:i'), 'title' => $s->title, 'detail' => ucfirst((string) $s->mode).($s->venue ? ' · '.$s->venue : ''),
                         'action' => $s->meeting_url ? 'Join' : 'View', 'url' => $s->meeting_url ?: rescue(fn () => TrainingSessionResource::getUrl('index'), null, false), 'tone' => 'teal'];
                 });
             $leave = LeaveRequest::query()->with('leaveType')->where('employee_id', $me->id)->where('status', 'approved')->whereDate('from_date', '<=', $start)->whereDate('to_date', '>=', $start)->first();

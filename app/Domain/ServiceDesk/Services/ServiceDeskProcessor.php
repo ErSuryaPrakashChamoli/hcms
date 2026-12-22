@@ -14,6 +14,7 @@ use App\Domain\ServiceDesk\Exceptions\ServiceDeskRuleViolation;
 use App\Domain\ServiceDesk\Models\ServiceDeskReminderLog;
 use App\Domain\ServiceDesk\Models\Ticket;
 use App\Domain\ServiceDesk\Support\EscalationLadder;
+use App\Support\Tenancy\ViewerClock;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
@@ -194,7 +195,7 @@ final class ServiceDeskProcessor
                 continue; // responded, paused, closed or escalated since it was read
             }
             $this->notices->send($users, $level['channels'], self::TICKET_TEMPLATE_KEY, 'HR request '.$ticket->number.' ('.$ticket->serviceName().'): '.strtolower($what)." (level {$n})",
-                ['number' => $ticket->number, 'level' => $n, 'overdue' => $what, 'due' => $ticket->due_at?->format('d M Y H:i'), 'priority' => $ticket->priority], 'servicedesk.ticket.escalated', $ticket);
+                ['number' => $ticket->number, 'level' => $n, 'overdue' => $what, 'due' => ViewerClock::at($ticket->due_at)?->format('d M Y H:i'), 'priority' => $ticket->priority], 'servicedesk.ticket.escalated', $ticket);
             $made++;
         }
 

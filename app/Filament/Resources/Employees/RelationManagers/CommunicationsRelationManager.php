@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Employees\RelationManagers;
 
 use App\Domain\Communication\Models\AnnouncementRead;
 use App\Domain\Communication\Models\CommunicationRecipient;
+use App\Support\Tenancy\ViewerClock;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -34,7 +35,7 @@ class CommunicationsRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('announcement.title')->label('Announcement')->wrap(),
                 TextColumn::make('announcement.type')->label('Type')->badge()->color('gray'),
-                TextColumn::make('announcement.published_at')->label('Published')->date()->placeholder('—'),
+                TextColumn::make('announcement.published_at')->label('Published')->date(timezone: fn () => ViewerClock::zone())->placeholder('—'),
                 TextColumn::make('status')->label('Delivery')->badge(),
                 TextColumn::make('acknowledged')->label('Acknowledged')->state(function (CommunicationRecipient $record) {
                     if (! $record->announcement?->requires_acknowledgement) {

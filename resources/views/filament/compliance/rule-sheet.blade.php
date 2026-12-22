@@ -88,7 +88,7 @@
             <ol class="pos-rulesheet-trail">
                 @foreach ($history as $v)
                     <li>
-                        <span class="pos-rulesheet-trail-when">{{ $v->created_at?->format('j M Y, H:i') }}</span>
+                        <span class="pos-rulesheet-trail-when">{{ \App\Support\Tenancy\ViewerClock::at($v->created_at)?->format('j M Y, H:i') }}</span>
                         <span class="pos-rulesheet-trail-what"><strong>{{ ucfirst(str_replace('_', ' ', $v->action)) }}</strong> by {{ $v->actor_label ?? 'the system' }} · {{ config('humiq.compliance.verification_statuses.'.$v->from_status, $v->from_status ?? 'new') }} → {{ config('humiq.compliance.verification_statuses.'.$v->to_status, $v->to_status) }}</span>
                         @if (filled($v->notes))<span class="pos-rulesheet-trail-note">{{ $v->notes }}</span>@endif
                         @if (filled($v->source_url))<a href="{{ $v->source_url }}" target="_blank" rel="noopener noreferrer" class="pos-law-link">{{ $v->source_url }}</a>@endif

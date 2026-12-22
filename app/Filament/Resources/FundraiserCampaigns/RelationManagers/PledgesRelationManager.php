@@ -7,6 +7,7 @@ use App\Domain\Engagement\Models\FundraiserPledge;
 use App\Domain\Engagement\Services\Fundraisers;
 use App\Domain\Identity\Services\CurrentEmployee;
 use App\Filament\Support\FundraiserActions;
+use App\Support\Tenancy\ViewerClock;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -52,7 +53,7 @@ class PledgesRelationManager extends RelationManager
                         'cancelled' => $record->cancel_reason,
                         default => null,
                     }),
-                TextColumn::make('created_at')->label('Pledged on')->date('d M Y')->sortable(),
+                TextColumn::make('created_at')->label('Pledged on')->date('d M Y', fn () => ViewerClock::zone())->sortable(),
                 TextColumn::make('note')->label('Message')->limit(60)->wrap()->placeholder('—')->toggleable(),
             ])
             ->defaultSort('id', 'desc')

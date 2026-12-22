@@ -18,7 +18,7 @@
                 <tbody class="divide-y divide-gray-100 dark:divide-white/5">
                     @foreach ($checkIns as $checkIn)
                         <tr>
-                            <td class="{{ $td }} whitespace-nowrap">{{ $checkIn->created_at?->format('d M Y, H:i') }}</td>
+                            <td class="{{ $td }} whitespace-nowrap">{{ \App\Support\Tenancy\ViewerClock::at($checkIn->created_at)?->format('d M Y, H:i') }}</td>
                             <td class="{{ $td }} whitespace-nowrap">{{ $checkIn->periodLabel() ?? '—' }}</td>
                             <td class="{{ $td }}">{{ $checkIn->healthLabel() ?? '—' }}@if ($checkIn->keyResult) <div class="pos-caption">{{ $checkIn->keyResult->title }}</div>@endif</td>
                             <td class="{{ $td }} text-right tabular-nums">{{ number_format((float) $checkIn->previous_progress, 2) }} → {{ number_format((float) $checkIn->progress, 2) }} %</td>

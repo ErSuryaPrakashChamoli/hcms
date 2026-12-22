@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Employees\RelationManagers;
 use App\Domain\ServiceDesk\Models\Ticket;
 use App\Domain\ServiceDesk\Services\CaseAccess;
 use App\Filament\Resources\Tickets\TicketResource;
+use App\Support\Tenancy\ViewerClock;
 use Filament\Actions\Action;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
@@ -41,7 +42,7 @@ class RequestsRelationManager extends RelationManager
                 TextColumn::make('domain_action_status')->label('Change')->badge()->placeholder('—')->formatStateUsing(fn (?string $state) => config("humiq.servicedesk.domain_action_statuses.{$state}", $state)),
                 TextColumn::make('assignee.name')->label('Agent')->placeholder('—'),
                 TextColumn::make('created_at')->since(),
-                TextColumn::make('resolved_at')->label('Resolved')->date()->placeholder('—'),
+                TextColumn::make('resolved_at')->label('Resolved')->date(timezone: fn () => ViewerClock::zone())->placeholder('—'),
             ])
             ->emptyStateHeading('No HR requests')
             ->defaultSort('id', 'desc')

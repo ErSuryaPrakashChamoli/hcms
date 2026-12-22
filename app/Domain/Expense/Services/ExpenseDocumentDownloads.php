@@ -12,6 +12,7 @@ use App\Domain\Experience\Services\ScreenAccess;
 use App\Domain\Identity\Enums\UserStatus;
 use App\Domain\Identity\Models\User;
 use App\Support\Tenancy\TenantContext;
+use App\Support\Tenancy\ViewerClock;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Gate;
@@ -275,7 +276,7 @@ final class ExpenseDocumentDownloads
     {
         rescue(function () use ($actor, $download) {
             $actor->notifyNow(Notification::make()->title('Expense documents ready to download')
-                ->body($download->files.' file(s) of '.$download->included.' report(s) in one zip'.($download->skipped > 0 ? ', '.$download->skipped.' report(s) with nothing you may open' : '').'. The link works until '.$download->expires_at?->format('d M Y H:i').'.')
+                ->body($download->files.' file(s) of '.$download->included.' report(s) in one zip'.($download->skipped > 0 ? ', '.$download->skipped.' report(s) with nothing you may open' : '').'. The link works until '.ViewerClock::at($download->expires_at)?->format('d M Y H:i').'.')
                 ->icon('heroicon-o-arrow-down-tray')->iconColor($download->skipped > 0 ? 'warning' : 'success')
                 ->actions([Action::make('download')->label('Download zip')->url(self::url($download))])->toDatabase());
         }, report: true);

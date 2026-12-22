@@ -9,6 +9,7 @@ use App\Domain\Employment\Models\WorkforceReason;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Filament\Resources\InternalApplications\Pages\ManageInternalApplications;
 use App\Filament\Support\TalentActions;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -81,7 +82,7 @@ class InternalApplicationResource extends Resource
                 TextColumn::make('opening.title')->label('Opening')->wrap(),
                 TextColumn::make('employee_label')->label('Employee')
                     ->state(fn (InternalApplication $record) => $record->employee ? $record->employee->employee_code.' · '.$record->employee->person?->full_name : '—'),
-                TextColumn::make('applied_at')->label('Applied')->date(),
+                TextColumn::make('applied_at')->label('Applied')->date(timezone: fn () => ViewerClock::zone()),
                 TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => InternalApplication::STATUSES[$state] ?? $state)
                     ->color(fn (string $state) => match ($state) {
                         'selected' => 'success', 'shortlisted', 'interview' => 'info', 'rejected' => 'danger', default => 'gray'

@@ -8,6 +8,7 @@ use App\Domain\Configuration\Models\ConfigurationCloneOperation;
 use App\Filament\Resources\ConfigurationCloneOperations\ConfigurationCloneOperationResource;
 use App\Filament\Support\Pages\PeopleListRecords;
 use App\Support\Csv\SpreadsheetCell;
+use App\Support\Tenancy\ViewerClock;
 use Filament\Actions\Action;
 use Filament\Support\Icons\Heroicon;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -36,7 +37,7 @@ class ListConfigurationCloneOperations extends PeopleListRecords
             foreach ($rows as $row) {
                 /** @var ConfigurationCloneOperation $row */
                 fputcsv($out, SpreadsheetCell::row([
-                    $row->started_at?->format('Y-m-d H:i'), $row->initiator?->name, $registry->label($row->adapter), $row->source_label,
+                    ViewerClock::at($row->started_at)?->format('Y-m-d H:i'), $row->initiator?->name, $registry->label($row->adapter), $row->source_label,
                     implode('; ', $row->destinationNames()), CloneMode::tryFrom($row->mode)?->label() ?? $row->mode, $row->statusLabel(),
                     count((array) ($row->result['created'] ?? [])), $row->error, $row->ulid,
                 ]));

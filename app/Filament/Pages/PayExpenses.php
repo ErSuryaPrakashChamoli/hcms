@@ -16,6 +16,7 @@ use App\Filament\Support\ExpenseReview;
 use App\Filament\Support\Pages\Concerns\HasRegisterTools;
 use App\Filament\Support\Pages\RegisterTablePage;
 use App\Support\Csv\SpreadsheetCell;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -204,7 +205,7 @@ class PayExpenses extends RegisterTablePage
                 TextColumn::make('employee.employee_code')->label('Employee code'),
                 TextColumn::make('employee.person.display_name')->label('Employee')->searchable(query: EmployeeFilters::search('employee')),
                 TextColumn::make('title')->limit(40),
-                TextColumn::make('decided_at')->label('Approved')->date(),
+                TextColumn::make('decided_at')->label('Approved')->date(timezone: fn () => ViewerClock::zone()),
                 TextColumn::make('total_approved')->label('Approved amount')->numeric(2),
                 TextColumn::make('reimbursable_approved')->label('Reimbursable')->numeric(2),
                 TextColumn::make('non_reimbursable')->label('Non-reimbursable')->numeric(2)
@@ -301,7 +302,7 @@ class PayExpenses extends RegisterTablePage
                 TextColumn::make('employee.employee_code')->label('Employee code'),
                 TextColumn::make('employee.person.display_name')->label('Employee')->searchable(query: EmployeeFilters::search('employee')),
                 TextColumn::make('reports_count')->label('Reports')->numeric(),
-                TextColumn::make('first_decided_at')->label('Oldest approval')->date()->sortable(query: fn (Builder $query, string $direction) => $query->orderBy('first_decided_at', $direction)),
+                TextColumn::make('first_decided_at')->label('Oldest approval')->date(timezone: fn () => ViewerClock::zone())->sortable(query: fn (Builder $query, string $direction) => $query->orderBy('first_decided_at', $direction)),
                 TextColumn::make('sum_approved')->label('Approved amount')->numeric(2),
                 TextColumn::make('sum_reimbursable')->label('Reimbursable')->numeric(2),
                 TextColumn::make('sum_non_reimbursable')->label('Non-reimbursable')->numeric(2),

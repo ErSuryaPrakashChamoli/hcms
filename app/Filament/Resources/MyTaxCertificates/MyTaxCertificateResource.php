@@ -6,6 +6,7 @@ use App\Domain\Compliance\Models\TdsCertificate;
 use App\Domain\Compliance\Services\TaxSettings;
 use App\Domain\Employment\Models\Employee;
 use App\Filament\Resources\MyTaxCertificates\Pages\ListMyTaxCertificates;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Infolists\Components\TextEntry;
@@ -57,7 +58,7 @@ class MyTaxCertificateResource extends Resource
                 TextColumn::make('code')->label('Form'),
                 TextColumn::make('certificate_number')->placeholder('—'),
                 TextColumn::make('snapshot.part_b.tds_deducted')->label('Tax deducted')->numeric(2),
-                TextColumn::make('issued_at')->label('Issued')->date(),
+                TextColumn::make('issued_at')->label('Issued')->date(timezone: fn () => ViewerClock::zone()),
             ])
             ->defaultSort('financial_year', 'desc')
             ->recordActions([

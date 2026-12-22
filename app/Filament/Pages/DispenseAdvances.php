@@ -6,6 +6,7 @@ use App\Domain\Expense\Models\ExpenseAdvance;
 use App\Domain\Expense\Services\ExpenseAdvances;
 use App\Filament\Resources\ExpenseAdvances\ExpenseAdvanceResource;
 use App\Filament\Support\EmployeeFilters;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -129,7 +130,7 @@ class DispenseAdvances extends Page implements HasTable
                     // HROne parity XO-6 (§26.3.2 #5, "View ledger"): the employee's advance ledger.
                     ->url(fn (ExpenseAdvance $r) => AdvanceLedger::getUrl(['employee' => $r->employee_id])),
                 TextColumn::make('disbursement_channel')->label('Policy says')->formatStateUsing(fn (string $state) => $state === 'payroll' ? 'With payroll' : 'By bank'),
-                TextColumn::make('decided_at')->label('Approved')->date(),
+                TextColumn::make('decided_at')->label('Approved')->date(timezone: fn () => ViewerClock::zone()),
             ])
             ->filters([
                 EmployeeFilters::dateRange('requested', 'Requested', 'created_at'),
@@ -152,7 +153,7 @@ class DispenseAdvances extends Page implements HasTable
                 TextColumn::make('employee.person.display_name')->label('Employee'),
                 TextColumn::make('purpose')->limit(40)->placeholder('—')->toggleable(),
                 TextColumn::make('trip')->label('Trip')->html()->state(fn (ExpenseAdvance $r) => ExpenseAdvanceResource::tripLink($r))->placeholder('—'),
-                TextColumn::make('created_at')->label('Requested on')->date()->sortable()->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('created_at')->label('Requested on')->date(timezone: fn () => ViewerClock::zone())->sortable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('approved_amount')->label('Approved')->numeric(2),
                 TextColumn::make('paid_out')->label('Paid out')->numeric(2)->state(fn (ExpenseAdvance $r) => $r->dispensedAmount())
                     ->description(fn (ExpenseAdvance $r) => match (true) {

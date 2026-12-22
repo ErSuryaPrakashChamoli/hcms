@@ -42,7 +42,7 @@
                     <tbody>
                         @foreach ($events as $e)
                             <tr @class(['border-t border-gray-100 dark:border-gray-800', 'bg-primary-50 dark:bg-white/5' => $selected && $selected->id === $e->id])>
-                                <td class="py-1 pe-4">{{ $e->occurred_at->format('Y-m-d H:i') }}</td>
+                                <td class="py-1 pe-4">{{ \App\Support\Tenancy\ViewerClock::at($e->occurred_at)?->format('Y-m-d H:i') }}</td>
                                 <td class="pe-4"><button type="button" class="text-start text-primary-600 underline dark:text-primary-400" wire:click="$set('event', '{{ $e->id }}')">{{ $this->actionLabel($e) }}</button></td>
                                 <td class="pe-4">{{ $e->actor_name ?? 'System' }}</td>
                                 <td class="pe-4">{{ $e->metadata['subject_tenant'] ?? $e->entity_label ?? '—' }}</td>
@@ -59,7 +59,7 @@
     </x-filament::section>
 
     @if ($selected)
-        <x-filament::section :heading="$this->actionLabel($selected).' · '.$selected->occurred_at->format('Y-m-d H:i:s')">
+        <x-filament::section :heading="$this->actionLabel($selected).' · '.\App\Support\Tenancy\ViewerClock::at($selected->occurred_at)?->format('Y-m-d H:i:s')">
             <dl class="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[12rem_1fr]">
                 <dt class="text-gray-500">Operator</dt><dd>{{ $selected->actor_name ?? 'System' }}</dd>
                 <dt class="text-gray-500">Module</dt><dd>{{ $selected->module }}</dd>

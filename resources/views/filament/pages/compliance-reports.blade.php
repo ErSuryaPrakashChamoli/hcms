@@ -117,7 +117,7 @@
                                 <td class="px-2">{{ $pack->status === 'completed' ? $pack->report_count . ' with records · ' . $pack->empty_count . ' empty' : '—' }}
                                     @if ($pack->status === 'completed' && ! empty($pack->metadata['readiness']))<div class="text-xs text-gray-500">{{ collect($pack->metadata['readiness'])->map(fn ($n, $r) => $n . ' ' . strtolower($this->readinessLabel($r)))->implode(' · ') }}</div>@endif
                                 </td>
-                                <td class="px-2">{{ $pack->requester?->name }}<div class="text-xs text-gray-500">{{ $pack->created_at?->format('d M Y H:i') }}{{ ($pack->options['unmasked'] ?? false) ? ' · full identifiers' : '' }}</div></td>
+                                <td class="px-2">{{ $pack->requester?->name }}<div class="text-xs text-gray-500">{{ \App\Support\Tenancy\ViewerClock::at($pack->created_at)?->format('d M Y H:i') }}{{ ($pack->options['unmasked'] ?? false) ? ' · full identifiers' : '' }}</div></td>
                                 <td class="px-2">
                                     @if ($pack->reviewed_at)
                                         Reviewed by {{ $pack->reviewer?->name }}<div class="text-xs text-gray-500">{{ $pack->reviewed_at->format('d M Y') }} · {{ \Illuminate\Support\Str::limit($pack->review_note, 80) }}</div>
