@@ -70,7 +70,8 @@ it('connects a recruitment system in one step: bound key, signing secret, bound 
     $endpoint = $this->rms['endpoint'];
 
     expect($system->kind)->toBe('recruitment')->and($system->require_signature)->toBeTrue()->and($system->isActive())->toBeTrue()
-        ->and($system->allowed_event_types)->toBe(['offer.released', 'offer.accepted', 'offer.revised', 'offer.withdrawn', 'offer.declined', 'joining.date_changed', 'candidate.updated', 'candidate.handed_over'])
+        ->and($system->allowed_event_types)->toBe(['offer.released', 'offer.accepted', 'offer.revised', 'offer.withdrawn', 'offer.declined', 'joining.date_changed', 'candidate.updated', 'candidate.handed_over',
+            'separation.raised', 'separation.withdrawn'])
         ->and($system->settings)->toMatchArray(['company_ids' => [$this->company->id], 'create_on' => 'offer_released', 'invite_preboarding' => true, 'webhook_endpoint_id' => $endpoint->id])
         ->and($key->scopes)->toBe(['integrations.write', 'integrations.read'])
         ->and($key->secret_hash)->toBe(hash('sha256', explode('.', $this->rms['key'], 2)[1]))

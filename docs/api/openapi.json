@@ -5117,7 +5117,7 @@
                         }
                     }
                 },
-                "description": "A recruitment integration (kind `recruitment`) posts the recruitment events `offer.released`, `offer.accepted`, `offer.revised`, `offer.withdrawn`, `offer.declined`, `joining.date_changed`, `candidate.updated`, `candidate.handed_over` with `data` as RecruitmentOffer; any other kind is refused (403 forbidden). `event_type: connection.test` is authenticated like any event (key, integration, tenant, signature, timestamp) and answered 200 ConnectionTest; nothing is stored, processed or published."
+                "description": "A recruitment integration (kind `recruitment`) posts the recruitment events `offer.released`, `offer.accepted`, `offer.revised`, `offer.withdrawn`, `offer.declined`, `joining.date_changed`, `candidate.updated`, `candidate.handed_over`, `separation.raised`, `separation.withdrawn` with `data` as RecruitmentOffer; any other kind is refused (403 forbidden). `event_type: connection.test` is authenticated like any event (key, integration, tenant, signature, timestamp) and answered 200 ConnectionTest; nothing is stored, processed or published."
             }
         },
         "/api/v1/integrations/{system}/events/{eventId}": {
@@ -11988,7 +11988,7 @@
         },
         "recruitmentJoiner": {
             "post": {
-                "summary": "RMS integration: what a recruitment system's receiver gets (employee.created, employee.joined, employee.not_joined, employee.joining_date_changed, handover.on_hold, handover.rejected, document.correction_requested)",
+                "summary": "RMS integration: what a recruitment system's receiver gets (employee.created, employee.joined, employee.not_joined, employee.joining_date_changed, handover.on_hold, handover.rejected, document.correction_requested, employee.separation_started, employee.separation_rejected, employee.separation_withdrawn, employee.separation_date_changed, employee.separation_completed)",
                 "description": "Sent to the endpoint bound to the recruitment integration, only about the joiners it handed over, in order per employee (a later delivery waits while an earlier one is pending or dead-lettered). Same envelope, headers and signature as humiqEvent, signed with the connection's webhook secret. The delivery id (X-HumIQ-Delivery = body id) is stable across retries.",
                 "requestBody": {
                     "content": {
@@ -12292,7 +12292,9 @@
                             "offer.declined",
                             "joining.date_changed",
                             "candidate.updated",
-                            "candidate.handed_over"
+                            "candidate.handed_over",
+                            "separation.raised",
+                            "separation.withdrawn"
                         ]
                     },
                     "correlation_id": {

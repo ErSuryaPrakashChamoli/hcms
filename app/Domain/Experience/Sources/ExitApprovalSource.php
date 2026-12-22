@@ -5,8 +5,10 @@ namespace App\Domain\Experience\Sources;
 use App\Domain\Exit\Models\ExitCase;
 use App\Domain\Exit\Models\ExitNoticeDecision;
 use App\Domain\Exit\Models\ExitWithdrawalRequest;
+use App\Domain\Exit\Models\RecruitmentSeparationRequest;
 use App\Domain\Exit\Services\ExitWithdrawals;
 use App\Domain\Exit\Services\NoticeDecisions;
+use App\Domain\Exit\Services\RecruitmentSeparations;
 use App\Domain\Exit\Services\SeparationDesk;
 use App\Domain\Exit\Support\ClearanceOwners;
 use App\Domain\Experience\Contracts\ApprovalSource;
@@ -31,6 +33,8 @@ use Throwable;
  *   resignation workflow runs; accepting / not accepting goes through SeparationDesk::decide (not accepted = withdrawn).
  * - `notice_decision`: notice buy-outs and waivers waiting for approval (exit.notice_decision.requires_approval; audit
  *   finding C7), through NoticeDecisions — never for the person who recorded one.
+ * - `recruitment_separation` (RMS contract 1.4): a recruitment system says a person it handed over has left; approving opens
+ *   the exit with no notice and ends the sign-in at once, turning it down sends the reason back (RecruitmentSeparations).
  * - `exit_clearance` is a request type for out-of-office delegation only (clearance stages are tasks, not approvals): listed
  *   so organisations can let a delegate act on the delegator's clearance stages (ClearanceOwners). It has no items.
  */
@@ -38,12 +42,13 @@ final class ExitApprovalSource implements ApprovalSource, DescribesApprovalKinds
 {
     public function types(): array
     {
-        return ['exit_withdrawal', 'resignation_acceptance', 'notice_decision', ClearanceOwners::KIND];
+        return ['exit_withdrawal', 'resignation_acceptance', 'notice_decision', 'recruitment_separation', ClearanceOwners::KIND];
     }
 
     public function kindLabels(): array
     {
         return ['exit_withdrawal' => 'Resignation withdrawal', 'resignation_acceptance' => 'Resignation acceptance', 'notice_decision' => 'Notice buy-out or waiver',
+            'recruitment_separation' => 'Separation from recruitment',
             ClearanceOwners::KIND => 'Exit clearance stage (out-of-office delegation)'];
     }
 
@@ -53,7 +58,7 @@ final class ExitApprovalSource implements ApprovalSource, DescribesApprovalKinds
             return [];
         }
 
-        return [...$this->withdrawals($user, $about), ...$this->acceptances($user, $about), ...$this->noticeDecisions($user, $about)];
+        return [...$this->recruitmentSeparations($user, $about), ...$this->withdrawals($user, $about), ...$this->acceptances($user, $about), ...$this->noticeDecisions($user, $about)];
     }
 
     public function decide(ApprovalItem $item, User $user, string $decision, ?string $note): string
@@ -64,6 +69,15 @@ final class ExitApprovalSource implements ApprovalSource, DescribesApprovalKinds
             return match ($decision) {
                 'approve' => tap('Withdrawal approved: the resignation is withdrawn', fn () => $withdrawals->approve($item->record, $user, $note)),
                 'reject' => tap('Withdrawal rejected: the exit goes on', fn () => $withdrawals->reject($item->record, $user, $note)),
+                default => throw new AuthorizationException('Unsupported decision.'),
+            };
+        }
+        if ($item->record instanceof RecruitmentSeparationRequest) {
+            $separations = app(RecruitmentSeparations::class);
+
+            return match ($decision) {
+                'approve' => tap('Separation approved: the exit is open', fn () => $separations->approve($item->record, $user, $note)),
+                'reject' => tap('Separation not approved: recruitment is told why', fn () => $separations->reject($item->record, $user, $note)),
                 default => throw new AuthorizationException('Unsupported decision.'),
             };
         }
@@ -85,6 +99,36 @@ final class ExitApprovalSource implements ApprovalSource, DescribesApprovalKinds
         }
 
         throw new AuthorizationException('Unsupported item.');
+    }
+
+    /**
+     * RMS contract 1.4: people a recruitment system says have left, for HR who may decide them (RecruitmentSeparations::mayDecide).
+     *
+     * @return list<ApprovalItem>
+     */
+    private function recruitmentSeparations(User $user, ?int $about): array
+    {
+        $requests = RecruitmentSeparationRequest::query()->withoutGlobalScope(AccessScope::class)->with(['employee.person', 'system'])->where('status', 'pending')
+            ->when($about !== null, fn ($q) => $q->where('employee_id', $about))->orderBy('id')->limit(200)->get();
+        if ($requests->isEmpty()) {
+            return [];
+        }
+        $separations = app(RecruitmentSeparations::class);
+        app(AccessScopes::class)->primeEmployeeIds($user, $requests->pluck('employee_id'));
+
+        return $requests->filter(fn (RecruitmentSeparationRequest $r) => $separations->mayDecide($user, $r))
+            ->map(fn (RecruitmentSeparationRequest $r) => new ApprovalItem(
+                id: 'recruitment_separation:'.$r->id, type: 'recruitment_separation', typeLabel: 'Separation',
+                title: 'Left, says '.($r->system?->name ?? 'recruitment').' · '.$r->rms_reference.' · last day '.$r->last_working_day->format('d M Y'),
+                subject: $r->employee?->display_name, subjectEmployeeId: $r->employee_id,
+                reason: trim(($r->rms_reason_label ?? 'No reason given').($r->remarks !== null ? ': '.$r->remarks : '')),
+                impact: 'Approved, the exit opens as '.config("humiq.exit.types.{$r->exit_type}").' with no notice period, the sign-in ends at once, and the clearance and the full and final settlement follow; turned down, your reason is sent back to recruitment.',
+                effectiveOn: $r->last_working_day, dueAt: $r->created_at?->copy()->addDays(1), requestedAt: $r->raised_at ?? $r->created_at,
+                requestedBy: $r->raised_by_name !== null ? $r->raised_by_name.' ('.($r->system?->name ?? 'recruitment').')' : $r->system?->name,
+                risk: $r->alert === 'high' ? 'high' : 'normal', riskReason: $r->alert !== null && $r->alert !== 'normal' ? $r->alertLabel().($r->days_served !== null ? ": left {$r->days_served} days after joining" : '') : null,
+                decisions: ['approve', 'reject'], url: null, record: $r,
+                decisionLabels: ['approve' => 'Approve separation', 'reject' => 'Do not approve'],
+            ))->values()->all();
     }
 
     /** @return list<ApprovalItem> */

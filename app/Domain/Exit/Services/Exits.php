@@ -513,19 +513,31 @@ final class Exits
         ExitCase::query()->with('employee.user')->whereIn('status', ExitCase::OPEN)->whereNull('access_ended_at')
             ->whereDate('last_working_day', '<', today())->orderBy('id')->get()
             ->each(function (ExitCase $case) use (&$ended) {
-                DB::transaction(function () use ($case, &$ended) {
-                    $user = $case->employee?->user;
-                    if ($user !== null && $user->status === UserStatus::Active) {
-                        $user->withAuditReason('Last working day passed ('.$case->last_working_day->toDateString().', exit '.$case->number.')')
-                            ->forceFill(['status' => self::inactiveStatus()])->save();
-                        $this->timeline->record($case->employee, 'exit', 'Sign-in ended after the last working day', now(), null, $case);
-                        $ended++;
-                    }
-                    $case->forceFill(['access_ended_at' => now()])->save();
-                });
+                $ended += $this->endAccess($case, 'Last working day passed ('.$case->last_working_day->toDateString().', exit '.$case->number.')') ? 1 : 0;
             });
 
         return $ended;
+    }
+
+    /**
+     * Ends the leaver's sign-in now (after the last working day, or at once when an exit opens on a day already come, as for
+     * a separation approved from recruitment). Withdrawing the exit gives it back. Returns whether a sign-in was ended.
+     */
+    public function endAccess(ExitCase $case, string $why): bool
+    {
+        return DB::transaction(function () use ($case, $why) {
+            $case->loadMissing('employee.user');
+            $user = $case->employee?->user;
+            $ended = false;
+            if ($user !== null && $user->status === UserStatus::Active) {
+                $user->withAuditReason($why)->forceFill(['status' => self::inactiveStatus()])->save();
+                $this->timeline->record($case->employee, 'exit', 'Sign-in ended after the last working day', now(), null, $case);
+                $ended = true;
+            }
+            $case->forceFill(['access_ended_at' => now()])->save();
+
+            return $ended;
+        });
     }
 
     /** HROne setup parity (Code series): the exit case code series of the company (built-in EXIT-YYYY-NNNNN), counted under a lock. */

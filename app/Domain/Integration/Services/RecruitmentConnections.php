@@ -44,7 +44,9 @@ final class RecruitmentConnections
     /** What the recruitment system's receiver is subscribed to. */
     public const WEBHOOK_EVENTS = ['employee.created', 'employee.joined', 'employee.not_joined', 'employee.joining_date_changed',
         // Employee intake: how a hand-over ended when it did not create a joiner, and documents HR asks to be sent again.
-        'handover.on_hold', 'handover.rejected', 'document.correction_requested'];
+        'handover.on_hold', 'handover.rejected', 'document.correction_requested',
+        // Contract 1.4: what happened to a separation it raised, and every exit of a person it handed over.
+        'employee.separation_started', 'employee.separation_rejected', 'employee.separation_withdrawn', 'employee.separation_date_changed', 'employee.separation_completed'];
 
     public const PERMISSIONS = ['integration.manage', 'api_key.manage', 'webhook.manage'];
 

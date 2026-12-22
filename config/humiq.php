@@ -4088,6 +4088,9 @@ return [
             'joining.date_changed' => RecruitmentEventHandler::class,
             'candidate.updated' => RecruitmentEventHandler::class,
             'candidate.handed_over' => RecruitmentEventHandler::class,
+            // RMS contract 1.4: separations of people a recruitment system handed over (RecruitmentSeparations).
+            'separation.raised' => RecruitmentEventHandler::class,
+            'separation.withdrawn' => RecruitmentEventHandler::class,
         ],
         'max_attempts' => (int) env('HUMIQ_INTEGRATION_MAX_ATTEMPTS', 5),
         // Payload bodies of finished events are purged after this many days; metadata stays.
@@ -4107,6 +4110,8 @@ return [
             'employee.not_joined', 'employee.joining_date_changed',
             // Employee intake: acknowledgements to the recruitment system that handed a candidate over (its own endpoint only).
             'handover.on_hold', 'handover.rejected', 'document.correction_requested',
+            // RMS contract 1.4: exits of people a recruitment system handed over (its own endpoint only; never the free-text reason).
+            'employee.separation_started', 'employee.separation_rejected', 'employee.separation_withdrawn', 'employee.separation_date_changed', 'employee.separation_completed',
             'employee.salary_changed', 'employee.transferred', 'employee.promoted', 'employee.manager_changed', 'employee.rehired', 'leave.requested', 'leave.approved', 'leave.rejected', 'leave.cancelled', 'attendance.regularisation_requested',
             'payroll.calculated', 'payroll.approved', 'payroll.finalized', 'payroll.paid', 'performance.appraisal.finalized', 'performance.cycle.published', 'performance.goal.created', 'performance.goal.progress_updated', 'performance.review.submitted', 'performance.check_in.submitted', 'performance.feedback.received', 'learning.completed', 'learning.enrolment.requested', 'learning.enrolment.approved', 'learning.started', 'learning.certificate.issued', 'learning.certificate_expired', 'skill.assessed', 'development.plan.created', 'development.plan.completed',
             'asset.assigned', 'asset.returned', 'servicedesk.ticket.created', 'servicedesk.ticket.resolved', 'grievance.raised', 'exit.initiated', 'exit.completed',

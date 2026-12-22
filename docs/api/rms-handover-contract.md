@@ -1,11 +1,11 @@
-# Recruitment hand-over contract (RMS → HumIQ), version 1.3
+# Recruitment hand-over contract (RMS → HumIQ), version 1.4
 
 For the team that builds the recruitment system's (RMS) side. It can be built from this document and the generated
 connection kit alone, without any change to HumIQ and without access to HumIQ's code or database.
 
 | | |
 |---|---|
-| Contract | `rms-handover` 1.3 (1.0 = the offer events of 2026-12-08; 1.1 adds the formal hand-over, acknowledgements and the status endpoint; 1.2 adds the masters list, HumIQ codes in the position, `variable_pay` and `joining_bonus`; 1.3 adds the rest of the planned position, the shift, and the candidate's own details in `onboarding`) |
+| Contract | `rms-handover` 1.4 (1.0 = the offer events of 2026-12-08; 1.1 adds the formal hand-over, acknowledgements and the status endpoint; 1.2 adds the masters list, HumIQ codes in the position, `variable_pay` and `joining_bonus`; 1.3 adds the rest of the planned position, the shift, and the candidate's own details in `onboarding`; 1.4 adds separations of people RMS handed over, raised either side, §6a) |
 | Transport, headers, signature, error codes | [rms-connection-kit.md](rms-connection-kit.md) (generated from code by `php artisan humiq:rms-kit`; a test fails when it drifts) |
 | Machine-readable API | [openapi.json](openapi.json) (`php artisan humiq:openapi`) |
 | HumIQ's internal design | [../architecture/rms-integration.md](../architecture/rms-integration.md), [../architecture/employee-intake.md](../architecture/employee-intake.md) |
@@ -30,7 +30,9 @@ connection kit alone, without any change to HumIQ and without access to HumIQ's 
 - A breaking change gets a new event type name or a new path version, announced with at least one release of overlap.
 - RMS's receiver should answer `2xx` to a webhook event it does not handle yet (RecruitmentEdge does). HumIQ adds a new
   webhook event to a connection's receiver only when the connection is made or HR ticks it on the receiver, so an
-  existing connection never starts receiving an event RMS has not built.
+  existing connection never starts receiving an event RMS has not built. Exception (2026-12-22): the 1.4
+  separation events and webhooks are added to existing recruitment connections by HumIQ's migration, because the
+  separation channel is meant to work on both sides at once (RecruitmentEdge answers `2xx` to events it does not know).
 
 ## 3. When to hand a candidate over (eligibility)
 
@@ -179,6 +181,34 @@ Every acknowledgement carries RMS's own references (`event_id`, `event_type`, `a
 `offer_id`, `handover_reference`) and never personal data, offered pay or HumIQ internals. Only the connection's own
 receiver hears them.
 
+## 6a. Separations (1.4)
+
+A person RMS handed over and who has joined may leave either way; both sides are told, and so are the people concerned on
+each side.
+
+**RMS → HumIQ** (events, same transport as §4; `data` carries `candidate`, `application_id`, `requisition_id`, `offer.id`,
+`employee` {`employee_id`, `employee_code`} and `separation`):
+
+| Event | `separation` | HumIQ |
+|---|---|---|
+| `separation.raised` | `reference` (RMS's code, e.g. `SEP-2027-000001`), `status: raised`, `reason`, `reason_label`, `exit_type` (a HumIQ exit type: `resignation`, `termination`, `absconding`, `contract_expiry`, `other`), `last_working_day` (today or earlier), `joined_on`, `days_served`, `alert` (`high` ≤ 10 days, `medium` < a month, `normal`), `remarks` (for HR), `raised_by` {`name`, `email`, `employee_code`}, `raised_at` | Keeps it for HR (Approval Center → "Separation from recruitment") and tells HR in HumIQ and by e-mail. Approved: the exit opens with that type, **no notice period** and that last working day; the sign-in ends at once, the clearance starts, and the full and final settlement follows; HR completes the exit as for any other. An exit HR opens themselves for that employee meanwhile approves it too. Refused (`handover.rejected`): `unknown_employee`, `employee_mismatch`, `not_employed`, `separation_pending`. |
+| `separation.withdrawn` | the same `reference`, `status: withdrawn`, `withdrawn_at`, `withdrawal_reason`, `withdrawn_by` | Withdrawn while HR has not decided (HR is told). Refused `already_approved` once the exit is open: it is then withdrawn in HumIQ. |
+
+**HumIQ → RMS** (webhooks to the connection's own receiver, for every exit of a person it handed over, whoever opened it;
+`data` carries `employee_id`, `employee_code`, the references of §6 and `separation` {`exit_number`, `rms_reference` (RMS's
+code when the exit answers its request, else null), `origin` (`rms` | `humiq`), `type`, `type_label`, `status`,
+`last_working_day`, `previous_last_working_day`, `raised_by`, `note`}):
+
+| Webhook | Meaning | RMS should |
+|---|---|---|
+| `employee.separation_started` | The exit opened: HR approved RMS's separation, or it was raised in HumIQ (`origin: humiq`, a resignation or by HR) | Mark RMS's separation as under way, or record one for the hire and tell its people |
+| `employee.separation_rejected` | HR did not approve RMS's separation (`note` = HR's reason, written for RMS) | Mark it not approved and tell whoever raised it |
+| `employee.separation_withdrawn` | The exit was withdrawn in HumIQ; the person stays | Withdraw RMS's separation |
+| `employee.separation_date_changed` | The last working day moved | Move it (how early the person left follows it) |
+| `employee.separation_completed` | The exit is complete: clearance and the full and final done, the employment closed | Mark the employment closed |
+
+Never the free-text reason HR typed on the exit, its notes or any amount.
+
 ## 7. Reconciliation (status endpoint)
 
 `GET /api/v1/integrations/{connection-code}/handovers/{application_id}` with the connection's API key
@@ -285,3 +315,5 @@ guard (public addresses only, no redirects, size limit), checks the SHA-256 and 
    recruiter before the hand-over, offer the values of `onboarding.options`, and send them (§4, §4a). Never send bank details.
 7. Read the masters list, let the recruiter choose the salary structure, grade and level from it, match RMS's own masters to
    its codes, and send the codes, `variable_pay` and `joining_bonus` (§4, §7a). Refresh the list before a hand-over.
+8. (1.4) Send `separation.raised` when a joined hire has left and `separation.withdrawn` to take it back while HR has not
+   decided; handle the five `employee.separation_*` webhooks, also for exits raised in HumIQ (§6a).

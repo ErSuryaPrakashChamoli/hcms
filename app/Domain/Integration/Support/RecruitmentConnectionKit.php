@@ -45,6 +45,11 @@ final class RecruitmentConnectionKit
         ['invalid_joining_date', 'The expected joining date has passed.'],
         ['offer_reference_taken', 'The offer id already belongs to another employee.'],
         ['employee_linked_to_other_candidate', 'The earlier employee HR chose is linked to another candidate.'],
+        ['unknown_employee', 'A separation names an application HumIQ has no employee for: only a person handed over and joined can be separated.'],
+        ['employee_mismatch', 'A separation names another employee code than the one HumIQ gave that application.'],
+        ['not_employed', 'A separation names someone who is not employed here (not joined yet, or already exited).'],
+        ['separation_pending', 'Another separation of the same employee already waits for HR.'],
+        ['already_approved', 'HR has already opened the exit for this separation: it can only be withdrawn in HumIQ.'],
         ['invalid_payload', 'A field is malformed (the message names it).'],
         ['needs_review', 'Parked for HR: a value to map, a possible returning employee or duplicate, or a missing joining date. Nothing to resend: HR answers and HumIQ applies it.'],
     ];
@@ -288,6 +293,8 @@ MD;
         'joining.date_changed' => 'Moves the expected joining date (and the onboarding with it). Never a past date.',
         'candidate.updated' => 'Updates name, date of birth, gender, personal e-mail and phone, and the `onboarding` details — before joining only.',
         'candidate.handed_over' => 'Your formal hand-over once your steps (selection, acceptance, your preboarding) are complete: records `handover` and creates the upcoming joiner whatever the trigger (an existing joiner is brought up to date), files the `onboarding` details and tells HR. Needs `handover.reference`.',
+        'separation.raised' => 'Contract 1.4: a person you handed over has left (`separation` {`reference`, `exit_type`, `last_working_day`, `joined_on`, `days_served`, `alert`, `reason`, `reason_label`, `remarks`, `raised_by`}). HR approves it (the exit opens with no notice, the sign-in ends at once, clearance and the full and final follow) or turns it down: you hear `employee.separation_started` or `employee.separation_rejected`.',
+        'separation.withdrawn' => 'Contract 1.4: takes back a `separation.raised` (same `separation.reference`) while HR has not decided it. Refused (`already_approved`) once the exit is open.',
     ];
 
     private const WEBHOOK_NOTES = [
@@ -298,6 +305,11 @@ MD;
         'handover.on_hold' => 'An event of yours is parked. Carries your references and `reasons` [{`code`, `action_by` (`sender`: send it again with the value fixed; `humiq`: HR settles it), `message`}].',
         'handover.rejected' => 'An event of yours was refused (`reason` = its error code, `message`) or given up after retries (`status: given_up`, `reason: processing_failed`).',
         'document.correction_requested' => 'HR rejected a document you sent. Carries `document` {`id`, `type`, `file_name`, `sha256`} and HR\'s `correction`: send a corrected file with your next event.',
+        'employee.separation_started' => 'Contract 1.4: an exit opened for a person you handed over: HR approved your separation (`separation.rms_reference`), or it was raised in HumIQ (`origin: humiq`, `rms_reference` null). Carries `separation` {`exit_number`, `rms_reference`, `origin`, `type`, `type_label`, `status`, `last_working_day`, `raised_by`}.',
+        'employee.separation_rejected' => 'Contract 1.4: HR did not approve your separation. Carries `separation.rms_reference` and HR\'s `note` for you.',
+        'employee.separation_withdrawn' => 'Contract 1.4: the exit was withdrawn in HumIQ; the person stays. Carries `separation.exit_number`.',
+        'employee.separation_date_changed' => 'Contract 1.4: the exit\'s last working day moved. Carries `separation.last_working_day` and `previous_last_working_day`.',
+        'employee.separation_completed' => 'Contract 1.4: the exit is complete and the employment closed (clearance and the full and final done).',
     ];
 
     /** @return array<string, mixed> */
