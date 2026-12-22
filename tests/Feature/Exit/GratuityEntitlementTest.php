@@ -214,7 +214,7 @@ it('shows a provisional amount but adds no line when the version for the date is
     $settlement = app(FinalSettlements::class)->calculate($case, $this->hr);
     expect($settlement->lines->where('code', 'GRATUITY'))->toHaveCount(0)
         ->and($settlement->inputs['gratuity']['status'])->toBe(GratuityDetermination::LEGALLY_UNVERIFIED)
-        // On wages under the Code (R4): ₹6 lakh CTC → basic ₹20,000, Code wages ₹23,585; 9 years.
-        ->and($settlement->inputs['gratuity']['provisional_amount'])->toBe(122460.58)
-        ->and(implode(' ', GratuityDetermination::describe($settlement->inputs['gratuity'])))->toContain('Provisional amount (not paid automatically): 122,460.58')->toContain('Gratuity — Code on Social Security with the SS (Central) Rules, 2026 v3');
+        // On wages under the Code (R4): ₹6 lakh CTC → basic ₹20,000, Code wages ₹23,470.50 (half of gross 46,941); 9 years.
+        ->and($settlement->inputs['gratuity']['provisional_amount'])->toBe(121866.06)
+        ->and(implode(' ', GratuityDetermination::describe($settlement->inputs['gratuity'])))->toContain('Provisional amount (not paid automatically): 121,866.06')->toContain('Gratuity — Code on Social Security with the SS (Central) Rules, 2026 v3');
 });

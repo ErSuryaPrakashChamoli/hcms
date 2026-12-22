@@ -129,11 +129,11 @@ it('applies the fixed-term qualifying service only from the version that states 
         ->and($before[$fixedTerm->employee_code]['Reason'])->toContain('Provisionally qualifies (1 year(s) counted, 1 needed, fixed-term)');
 
     // FY 2026-27 ends on 31 Mar 2027: v3 (SS (Central) Rules r.33) qualifies fixed-term service of one year.
-    // Joined 1 Jan 2025: 2 years 3 months, so 2 years counted. On wages under the Code (R4): basic ₹8,000 of ₹18,868
-    // gross → ₹9,434; 9,434 × 15/26 × 2 = 10,885.38.
+    // Joined 1 Jan 2025: 2 years 3 months, so 2 years counted. On wages under the Code (R4): basic ₹8,000 of ₹18,489
+    // gross (from April 2026 the CTC holds all the company pays by law) → ₹9,244.50; 9,244.50 × 15/26 × 2 = 10,666.73.
     $after = ($this->rows)('gratuity_register', 'FY:2026')['rows'];
     expect($after[$fixedTerm->employee_code]['Status'])->toBe('Legally unverified')
         ->and($after[$fixedTerm->employee_code]['Reason'])->toContain('Provisionally qualifies (2 year(s) counted, 1 needed, fixed-term)')
-        ->and((float) $after[$fixedTerm->employee_code]['Gratuity on service so far'])->toBe(10885.38)
+        ->and((float) $after[$fixedTerm->employee_code]['Gratuity on service so far'])->toBe(10666.73)
         ->and($after[$permanent->employee_code]['Reason'])->toContain('Provisionally not yet qualified (2 year(s) counted, 5 needed)');
 });

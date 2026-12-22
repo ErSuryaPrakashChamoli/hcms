@@ -122,7 +122,7 @@
                 @else
                     <li>No EPF rule is in force on {{ $example['on']->format('j M Y') }}, so <code class="{{ $code }}">pf_employer</code> is 0 here.</li>
                 @endif
-                <li>All the company pays by law is part of the CTC, whether the formula names it or not. {{ ($t['pf_charges'] ?? 0) > 0 ? 'The PF administration and EDLI charges, '.$money($t['pf_charges']).', come off the last row after its formula. ' : '' }}So do employer ESI, for someone ESI covers, and a twelfth of the year’s labour welfare fund, in a state that has one; this example has neither. A structure can have the company’s PF over the CTC instead (then <code class="{{ $code }}">pf_employer</code> is 0), and the statutory bonus in it (then it comes off the same row).</li>
+                <li>All the company pays by law is part of the CTC, whether the formula names it or not. {{ ($t['pf_charges'] ?? 0) > 0 ? 'The PF administration and EDLI charges, '.$money($t['pf_charges']).', come off the last row after its formula. ' : '' }}So do employer ESI, for someone ESI covers, and a twelfth of the year’s labour welfare fund, in a state that has one; this example has neither. A structure can have the company’s PF over the CTC instead (then <code class="{{ $code }}">pf_employer</code> is 0), or only the PF administration and EDLI charges, and the statutory bonus in it (then it comes off the same row).</li>
             </ul>
 
             <h4 class="font-semibold text-gray-950 dark:text-white">2. The salary breakup</h4>

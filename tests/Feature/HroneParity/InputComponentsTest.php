@@ -65,7 +65,7 @@ it('reads an input in formulas wherever it sits in the structure and never pays 
     $c = app(PayrollCalculator::class)->calculate($employee->refresh(), PayrollPeriod::for($this->company, 2026, 9));
     expect($c->amount('FUEL'))->toBe(1250.0)
         ->and(collect($c->lines)->pluck('code')->all())->not->toContain('FUEL_RATE')
-        ->and($c->inputs['calculation_version'])->toBe('payroll-2.6');
+        ->and($c->inputs['calculation_version'])->toBe('payroll-2.7');
 
     // Without a value on the compensation the input reads as 0, like a fixed amount not set.
     $other = salariedEmployee(600000, from: '2026-01-01');
@@ -159,5 +159,5 @@ it('sets the CTC mode and balancing component in the structure builder', functio
     expect(collect($state['rules'])->firstWhere('component', (string) $special->id)['how'])->toBe('balance');
 
     $version = $builder->save(['effective_from' => '2026-10-01'] + $state, $standard, $this->hr);
-    expect($version->formulaOptions())->toBe(['ctc_mode' => 'ctc', 'balancing_component_id' => $special->id, 'pf_in_ctc' => true, 'bonus_in_ctc' => false]);
+    expect($version->formulaOptions())->toBe(['ctc_mode' => 'ctc', 'balancing_component_id' => $special->id, 'pf_in_ctc' => true, 'bonus_in_ctc' => false, 'pf_charges_in_ctc' => true]);
 });

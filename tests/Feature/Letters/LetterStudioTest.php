@@ -108,9 +108,10 @@ it('fills every catalogue variable for an employee, with the salary annexure mon
         ->and(Arr::get($context, 'salary.ctc.monthly'))->toBe('50,000.00')
         ->and(Arr::get($context, 'salary.ctc.annual_words'))->toBe('Six lakh rupees only')
         ->and(Arr::get($context, 'salary.basic'))->toBe(['name' => 'Basic', 'monthly' => '20,000.00', 'annual' => '240,000.00'])
-        // Owner, 2026-11-28: employer PF on wages under the Labour Codes (half of gross, 23,585): 2,830 a month.
-        ->and(Arr::get($context, 'salary.gross'))->toBe(['monthly' => '47,170.00', 'annual' => '566,040.00'])
-        ->and(Arr::get($context, 'salary.employer_contributions'))->toBe(['monthly' => '2,830.00', 'annual' => '33,960.00'])
+        // Owner, 2026-11-28: employer PF on wages under the Labour Codes (half of gross, 23,470.50): 2,816 a month; from April
+        // 2026 the PF charges (234) and the labour welfare fund (9) are inside the CTC too: 3,059 a month.
+        ->and(Arr::get($context, 'salary.gross'))->toBe(['monthly' => '46,941.00', 'annual' => '563,292.00'])
+        ->and(Arr::get($context, 'salary.employer_contributions'))->toBe(['monthly' => '3,059.00', 'annual' => '36,708.00'])
         ->and(Arr::get($context, 'employee.father_name'))->toBe('Ravi Rao')
         ->and(Arr::get($context, 'employee.ctc_annual'))->toBe('600,000.00')
         ->and(Arr::get($context, 'signatory.name'))->toBe('Neha Kapoor');
@@ -118,8 +119,9 @@ it('fills every catalogue variable for an employee, with the salary annexure mon
     $annexure = Arr::get($context, 'salary.annexure');
     expect($annexure)->toBeInstanceOf(SalaryAnnexure::class)
         ->and(collect($annexure->rows)->where('kind', '!=', 'heading')->mapWithKeys(fn (array $row) => [$row['label'] => [$row['monthly'], $row['annual']]])->all())->toBe([
-            'Basic' => [20000.0, 240000.0], 'House rent allowance' => [10000.0, 120000.0], 'Conveyance allowance' => [1600.0, 19200.0], 'Special allowance' => [15570.0, 186840.0],
-            'Gross salary' => [47170.0, 566040.0], 'Employer PF' => [2830.0, 33960.0], 'Total employer contributions' => [2830.0, 33960.0], 'Cost to company (CTC)' => [50000.0, 600000.0],
+            'Basic' => [20000.0, 240000.0], 'House rent allowance' => [10000.0, 120000.0], 'Conveyance allowance' => [1600.0, 19200.0], 'Special allowance' => [15341.0, 184092.0],
+            'Gross salary' => [46941.0, 563292.0], 'Employer PF' => [2816.0, 33792.0], 'PF administration and EDLI charges' => [234.0, 2808.0],
+            'Employer labour welfare fund' => [9.0, 108.0], 'Total employer contributions' => [3059.0, 36708.0], 'Cost to company (CTC)' => [50000.0, 600000.0],
         ]);
 });
 
@@ -133,7 +135,7 @@ it('renders a written template: variable chips and typed variables, escaped valu
 
     expect($letter->format)->toBe('html')
         ->and($letter->body)->toContain('Dear Asha&lt;script&gt;alert(1)&lt;/script&gt;, your CTC is <strong>600,000.00</strong>')
-        ->toContain('<table class="salary-annexure"')->toContain('566,040.00')->toContain('<img class="signature"')->toContain('data:image/png;base64,')->toContain('Neha Kapoor')
+        ->toContain('<table class="salary-annexure"')->toContain('563,292.00')->toContain('<img class="signature"')->toContain('data:image/png;base64,')->toContain('Neha Kapoor')
         ->not->toContain('<script>')->not->toContain('<p><table')
         ->and($letter->signatory->name)->toBe('Neha Kapoor')
         // The snapshot keeps what was printed, never the signature image, and only the variables the template used.
@@ -166,7 +168,7 @@ it('fills an uploaded Word template, joining the runs Word split a variable over
     $parts = docxParts($this->letters->draft($letter, $this->hr)['content']);
     $document = $parts['word/document.xml'];
     expect($document)->toContain('<w:t xml:space="preserve">Dear </w:t></w:r><w:r><w:t xml:space="preserve">'.htmlspecialchars($first, ENT_XML1 | ENT_QUOTES, 'UTF-8').'</w:t>')
-        ->toContain('<w:tbl>')->toContain('Cost to company (CTC)')->toContain('566,040.00')
+        ->toContain('<w:tbl>')->toContain('Cost to company (CTC)')->toContain('563,292.00')
         ->toContain('r:embed="rIdHumIQSignature"')->toContain('Neha Kapoor, Head of HR &amp; a visa')
         ->not->toContain('{{')
         ->and($parts['word/header1.xml'])->toContain(htmlspecialchars($this->company->legal_name ?: $this->company->name, ENT_XML1 | ENT_QUOTES, 'UTF-8'))

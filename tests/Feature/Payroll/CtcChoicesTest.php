@@ -21,7 +21,8 @@ require_once __DIR__.'/PayrollTestHelpers.php';
 /*
 | Owner, 2026-12-21: a salary structure chooses whether the company's PF (with its administration and EDLI charges) and the
 | statutory bonus are part of the CTC or over it, as the recruitment system's structures do, so the payslip matches the offer.
-| Without a choice nothing changes: PF is part of the CTC and the bonus is over it.
+| Without a choice nothing changes: PF is part of the CTC and the bonus is over it. Owner, 2026-12-22: and the PF charges alone
+| can be over it (pf_charges_in_ctc), the company's PF still in it.
 */
 
 beforeEach(function () {
@@ -103,7 +104,9 @@ it('pays by the choices of the structure version in force, and still pays the PF
     $november = ($this->calc)($employee, 2026, 11);
     $december = ($this->calc)($employee, 2026, 12);
 
-    expect($november->gross())->toBe(47170.0)->and($november->inputs['segments'][0])->not->toHaveKeys(['pf_over_ctc', 'employer_in_ctc']);
+    // November is under the version before, all the company pays by law inside the CTC (from April 2026).
+    expect($november->gross())->toBe(46949.0)->and($november->inputs['segments'][0])->not->toHaveKey('pf_over_ctc')
+        ->and($november->inputs['segments'][0]['employer_in_ctc'])->toHaveKeys(['pf_employer', 'pf_charges']);
     // 50,000 less the 583 set aside; PF on half of it is due all the same, and no line pays the bonus.
     expect($december->gross())->toBe(49417.0)->and($december->amount('PF_ER'))->toBe(2965.0)->and($december->amount('PF_EE'))->toBe(2965.0)->and($december->amount('PF_ADMIN'))->toBe(248.0)
         ->and($december->amount('BONUS'))->toBe(0.0)
@@ -113,12 +116,12 @@ it('pays by the choices of the structure version in force, and still pays the PF
 });
 
 it('keeps to the choices in a month before all the company pays became part of the CTC', function () {
-    $november = fn (array $choices, ?string $special = null) => ($this->preview)($choices + ['on' => '2026-11-30'], $special)['totals'];
+    $march = fn (array $choices, ?string $special = null) => ($this->preview)($choices + ['on' => '2026-03-31'], $special)['totals'];
 
-    expect($november(['pf_in_ctc' => false]))->toMatchArray(['gross' => 50000.0, 'breakup' => 50000.0])
-        ->and($november(['pf_in_ctc' => false, 'bonus_in_ctc' => true]))->toMatchArray(['gross' => 49417.0, 'breakup' => 50000.0])
-        // Its PF charges stay over the CTC, as in every month before December.
-        ->and($november(['bonus_in_ctc' => true]))->toMatchArray(['bonus_set_aside' => 583.0, 'employer_in_ctc' => false, 'difference' => 0.0]);
+    expect($march(['pf_in_ctc' => false]))->toMatchArray(['gross' => 50000.0, 'breakup' => 50000.0])
+        ->and($march(['pf_in_ctc' => false, 'bonus_in_ctc' => true]))->toMatchArray(['gross' => 49417.0, 'breakup' => 50000.0])
+        // Its PF charges stay over the CTC, as in every month before April 2026.
+        ->and($march(['bonus_in_ctc' => true]))->toMatchArray(['bonus_set_aside' => 583.0, 'employer_in_ctc' => false, 'pf_charges_in_ctc' => false, 'difference' => 0.0]);
 });
 
 it('lists them where they are on the salary card and in the letter, and both add up to the CTC', function () {
@@ -152,8 +155,8 @@ it('is chosen in the structure builder, read back before saving, and noted for t
     $page->call('sendForApproval')->assertNotified();
 
     $version = $standard->versions()->getQuery()->where('status', 'pending_approval')->sole();
-    expect($version->ctcChoices())->toBe(['pf_in_ctc' => false, 'bonus_in_ctc' => true])
-        ->and($version->change_note)->toBe('Changed: Company PF is part of the CTC → Company PF is over the CTC; Statutory bonus is over the CTC → Statutory bonus is part of the CTC.')
+    expect($version->ctcChoices())->toBe(['pf_in_ctc' => false, 'bonus_in_ctc' => true, 'pf_charges_in_ctc' => true])
+        ->and($version->change_note)->toBe('Changed: Company PF is part of the CTC → Company PF is over the CTC; PF admin and EDLI charges are part of the CTC → PF admin and EDLI charges are over the CTC; Statutory bonus is over the CTC → Statutory bonus is part of the CTC.')
         ->and(fn () => $version->update(['pf_in_ctc' => true]))->toThrow(CompensationRuleViolation::class, 'Only a draft');
 });
 
@@ -161,7 +164,7 @@ it('goes with a structure to its next version and to a copy of it', function () 
     Filament::getPanel('admin')->boot();
     $version = approveStructureVersion('STANDARD', '2026-12-01', [], ['pf_in_ctc' => false]);
     $next = app(CompensationStructures::class)->newVersion($version->structure, $this->admin, '2027-01-01');
-    expect($next->ctcChoices())->toBe(['pf_in_ctc' => false, 'bonus_in_ctc' => false])
+    expect($next->ctcChoices())->toBe(['pf_in_ctc' => false, 'bonus_in_ctc' => false, 'pf_charges_in_ctc' => true])
         ->and(app(StructureBuilder::class)->load($version->structure))->toMatchArray(['pf_in_ctc' => 0, 'bonus_in_ctc' => 0]);
 
     Livewire::test(SalaryStructureBuilder::class)->set('data.name', 'Copied')->call('next')->assertSet('data.pf_in_ctc', 1)
@@ -184,5 +187,77 @@ it('leaves the checksum of a version without a choice as it was', function () {
     ])));
 
     $version->setRawAttributes(['pf_in_ctc' => false] + $version->getAttributes());
-    expect($checksum($version))->not->toBe($plain);
+    $pfOver = $checksum($version);
+    // 2026-12-22: the PF charges join it only when over the CTC, so a version of 2026-12-21 keeps its checksum.
+    expect($pfOver)->not->toBe($plain)->toBe(hash('sha256', json_encode([
+        $version->only(['salary_structure_id', 'version', 'currency', 'pay_frequency', 'company_id', 'grade_ids', 'applicability']), $version->effective_from->toDateString(),
+        $version->components()->get()->map(fn ($c) => $c->only(['salary_component_id', 'formula_override', 'pay_nature', 'frequency', 'sort_order']))->all(),
+        ...($version->parameters ? [$version->parameters] : []),
+        ...($options['balancing_component_id'] !== null ? [$options] : []),
+        ['pf_in_ctc' => false, 'bonus_in_ctc' => false],
+    ])));
+
+    $version->setRawAttributes(['pf_in_ctc' => true, 'pf_charges_in_ctc' => false] + $version->getAttributes());
+    expect($checksum($version))->not->toBe($plain)->not->toBe($pfOver);
+});
+
+/*
+| Owner, 2026-12-22: the PF administration and EDLI charges can be over the CTC on their own, the company's PF still in it.
+*/
+
+it('pays the PF charges on top of the CTC when the structure has them over it, whatever the balancing formula takes off', function (string $special) {
+    // 12% of half the pay comes out of the CTC, the charges on it do not: 47,170 + 2,830.
+    $totals = ($this->preview)(['pf_charges_in_ctc' => false], $special)['totals'];
+    expect($totals)->toMatchArray(['gross' => 47170.0, 'gross_monthly' => 47170.0, 'pf_employer' => 2830.0, 'pf_in_ctc' => true, 'pf_over_ctc' => false, 'pf_charges_in_ctc' => false,
+        'breakup' => 50000.0, 'difference' => 0.0])
+        ->and($totals['pf_charges'])->toBeGreaterThan(0.0)
+        // Inside, as before: 46,949 + 2,817 + twice 117.
+        ->and(($this->preview)([], $special)['totals'])->toMatchArray(['gross' => 46949.0, 'pf_charges' => 234.0, 'pf_charges_in_ctc' => true, 'breakup' => 50000.0]);
+})->with([
+    'PF named' => 'max(0, ctc_monthly - basic - hra - conv - pf_employer)',
+    'PF not named' => 'max(0, ctc_monthly - basic - hra - conv)',
+    'from gross pay' => 'max(0, gross_monthly - basic - hra - conv)',
+]);
+
+it('pays the PF charges on top of the CTC from the version that has them over it', function () {
+    $employee = salariedEmployee(600000);
+    approveStructureVersion('STANDARD', '2026-12-01', [], ['pf_charges_in_ctc' => false]);
+    $november = ($this->calc)($employee, 2026, 11);
+    $december = ($this->calc)($employee, 2026, 12);
+
+    expect($november->gross())->toBe(46949.0)->and($november->inputs['segments'][0])->not->toHaveKey('pf_charges_over_ctc')
+        ->and($december->gross())->toBe(47170.0)->and($december->gross() + $december->amount('PF_ER'))->toBe(50000.0)->and($december->amount('PF_ADMIN'))->toBeGreaterThan(0.0)
+        ->and($december->inputs['segments'][0])->toMatchArray(['pf_charges_over_ctc' => true])->not->toHaveKey('pf_over_ctc')
+        ->and($december->inputs['segments'][0]['employer_in_ctc'])->toHaveKey('pf_employer')->not->toHaveKey('pf_charges');
+});
+
+it('lists the PF charges over the CTC on the salary card, and leaves them out of the letter', function () {
+    $employee = salariedEmployee(600000);
+    approveStructureVersion('STANDARD', '2026-12-01', [], ['pf_charges_in_ctc' => false]);
+    $revisions = app(SalaryRevisions::class);
+    $segment = $revisions->inForce($employee, today());
+    $pay = $revisions->breakup($segment, $revisions->figures($employee, $segment));
+
+    expect(array_keys($pay['employer']))->toBe(['PF_ER'])->and(array_keys($pay['employer_over']))->toBe(['PF_ADMIN', 'GRATUITY'])
+        ->and($pay['gross'] + $pay['employer_total'])->toBe($pay['ctc_monthly'])->toBe(50000.0);
+
+    $annexure = collect(app(LetterContext::class)->salaryFor($employee, $segment, today())['annexure']->toArray());
+    expect($annexure->pluck('label')->all())->toContain('Employer PF')->not->toContain('PF administration and EDLI charges');
+});
+
+it('asks about the PF charges in the structure builder only while the company PF is part of the CTC', function () {
+    Filament::getPanel('admin')->boot();
+    $standard = SalaryStructure::query()->where('code', 'STANDARD')->firstOrFail();
+
+    $page = Livewire::test(SalaryStructureBuilder::class, ['structureId' => $standard->id])->assertSet('data.pf_charges_in_ctc', 1)
+        ->call('goTo', 1)->assertSee('PF admin & EDLI charges')
+        ->set('data.pf_in_ctc', '0')->assertDontSee('PF admin & EDLI charges')
+        ->set('data.pf_in_ctc', '1')->set('data.pf_charges_in_ctc', '0')
+        ->call('goTo', 3)->assertSeeInOrder(['Employer PF', 'Total (CTC)', 'PF administration and insurance (EDLI)', 'Over the CTC'])
+        ->call('goTo', 4)->assertSeeInOrder(['Company PF', 'Part of the CTC', 'PF admin & EDLI charges', 'Over the CTC']);
+    $page->call('sendForApproval')->assertNotified();
+
+    $version = $standard->versions()->getQuery()->where('status', 'pending_approval')->sole();
+    expect($version->ctcChoices())->toBe(['pf_in_ctc' => true, 'bonus_in_ctc' => false, 'pf_charges_in_ctc' => false])
+        ->and($version->change_note)->toBe('Changed: PF admin and EDLI charges are part of the CTC → PF admin and EDLI charges are over the CTC.');
 });

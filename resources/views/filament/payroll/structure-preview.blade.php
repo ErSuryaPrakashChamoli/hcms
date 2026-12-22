@@ -58,7 +58,7 @@
             <div class="flex justify-between"><dt class="text-gray-500 dark:text-gray-400">Other deductions (non-statutory)</dt><dd class="tabular-nums">{{ $money($t['deductions']) }}</dd></div>
             <div class="flex justify-between"><dt class="text-gray-500 dark:text-gray-400">Employer PF (estimate{{ $t['pf_in_ctc'] ? ', inside CTC' : (($t['pf_over_ctc'] ?? false) ? ', over CTC' : '') }})</dt><dd class="tabular-nums">{{ $money($t['pf_employer']) }}</dd></div>
             @if (($t['pf_charges'] ?? 0) > 0)
-                <div class="flex justify-between"><dt class="text-gray-500 dark:text-gray-400">PF administration and EDLI charges ({{ ($t['employer_in_ctc'] ?? false) && ! ($t['pf_over_ctc'] ?? false) ? 'inside' : 'over' }} CTC)</dt><dd class="tabular-nums">{{ $money($t['pf_charges']) }}</dd></div>
+                <div class="flex justify-between"><dt class="text-gray-500 dark:text-gray-400">PF administration and EDLI charges ({{ ($t['pf_charges_in_ctc'] ?? false) ? 'inside' : 'over' }} CTC)</dt><dd class="tabular-nums">{{ $money($t['pf_charges']) }}</dd></div>
             @endif
             <div class="flex justify-between"><dt class="text-gray-500 dark:text-gray-400">Employer ESI ({{ ($t['esi_covered'] ?? false) ? 'estimate'.(($t['esi_in_ctc'] ?? false) ? ', inside CTC' : ', over CTC') : 'not covered' }})</dt><dd class="tabular-nums">{{ $money($t['esi_employer'] ?? 0) }}</dd></div>
             @if (($t['lwf_employer'] ?? 0) > 0)

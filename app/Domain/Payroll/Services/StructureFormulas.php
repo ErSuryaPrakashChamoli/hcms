@@ -28,7 +28,9 @@ use RuntimeException;
  * a twelfth of the year's labour welfare fund come off the balance, whether its formula names them or not. A structure can
  * have two of them the other way (owner, 2026-12-21): employer PF with its charges over the CTC (`pf_in_ctc` false), then
  * nothing comes off for it and formulas read it as 0; and the statutory bonus in the CTC (`bonus_in_ctc` true), then a
- * twelfth of the year's bonus comes off like the charges and is paid once a year by a bonus run (BonusRuns).
+ * twelfth of the year's bonus comes off like the charges and is paid once a year by a bonus run (BonusRuns). Owner,
+ * 2026-12-22: from April 2026 (StatutoryEngine::EMPLOYER_IN_CTC_FROM), and the structure can have the PF charges alone over
+ * the CTC (`pf_charges_in_ctc` false).
  *
  * A line is ['component' => SalaryComponent, 'formula_override' => ?string, 'sort_order' => int].
  */
@@ -251,7 +253,7 @@ final class StructureFormulas
      *
      * @param  list<array{component: SalaryComponent, formula_override?: ?string, sort_order?: int}>  $lines
      * @param  array<string, float|int|string>  $parameters
-     * @param  array{ctc_annual?: float|int|string|null, variable_target_annual?: float|int|string|null, values?: array<string, mixed>, attributes?: array<string, mixed>, days?: int|string|null, pf_applies?: bool, pf_restrict_to_ceiling?: bool, esi_applies?: bool, esi_disability?: bool, esi_relief_from?: mixed, gratuity_in_ctc?: bool, gratuity_applies?: bool, lwf_state?: ?string, pf_in_ctc?: bool, bonus_in_ctc?: bool, on?: mixed}  $inputs
+     * @param  array{ctc_annual?: float|int|string|null, variable_target_annual?: float|int|string|null, values?: array<string, mixed>, attributes?: array<string, mixed>, days?: int|string|null, pf_applies?: bool, pf_restrict_to_ceiling?: bool, esi_applies?: bool, esi_disability?: bool, esi_relief_from?: mixed, gratuity_in_ctc?: bool, gratuity_applies?: bool, lwf_state?: ?string, pf_in_ctc?: bool, bonus_in_ctc?: bool, pf_charges_in_ctc?: bool, on?: mixed}  $inputs
      * @return array{rows: list<array<string, mixed>>, totals: array<string, mixed>, errors: list<string>, warnings: list<string>}
      */
     public function preview(array $lines, array $parameters, array $inputs): array
@@ -303,11 +305,13 @@ final class StructureFormulas
         // the statutory bonus in it.
         $pfInCtc = (bool) ($inputs['pf_in_ctc'] ?? true);
         $bonusInCtc = (bool) ($inputs['bonus_in_ctc'] ?? false);
+        // Owner, 2026-12-22: and the PF administration and EDLI charges over the CTC while the company's PF is in it.
+        $chargesTaken = $pfInCtc && (bool) ($inputs['pf_charges_in_ctc'] ?? true);
         $balancing = $gratuityInCtc ? $this->balancingCode($ordered) : null;
         $gives = $comesOff || ($bonusInCtc && ! $componentsMode) ? $this->employerCostCode($ordered) : null;
         $gratuityRate = $this->statutory->gratuityRateOn($on);
         // Owner, 2026-12-10: gross_monthly is the CTC less what the employer pays inside it — all it pays by law (before
-        // December 2026 employer PF, and employer ESI when a formula takes esi_employer out) and the gratuity provision when
+        // April 2026 employer PF, and employer ESI when a formula takes esi_employer out) and the gratuity provision when
         // the company keeps it inside CTC — settled over the passes below with them. Payroll reads the settled figure.
         $esiInCtc = $comesOff || collect($ordered)->contains(fn ($l) => self::calculated($l['component']) && ($f = $l['component']->formulaFor($l['formula_override'] ?? null)) !== null
             && in_array('esi_employer', $this->safeVariables($f), true));
@@ -357,7 +361,7 @@ final class StructureFormulas
 
         // One pass over the lines. $taken: what comes out of the CTC, from the pass before (null: worked out on the lines above).
         // $assume: what has a wage limit (ESI, the bonus) and is still worked out as if the pay were within it.
-        $evaluate = function (array $taken, array $assume) use ($ordered, $lwfYear, $pfInCtc, $comesOff, $bonusInCtc, $bonusOf, $bonusDue, $bonusWagesOf, $inputNames, $pfWagesOf, $pfApplies, $esiOf, $on, $restrict, $ctcAnnual, $ctcMonthly, $inputs, $days, $attributes, $parameters, $values, $balancing, $gives, $allInCtc, $gratuityInCtc, $esiInCtc): array {
+        $evaluate = function (array $taken, array $assume) use ($ordered, $lwfYear, $pfInCtc, $chargesTaken, $comesOff, $bonusInCtc, $bonusOf, $bonusDue, $bonusWagesOf, $inputNames, $pfWagesOf, $pfApplies, $esiOf, $on, $restrict, $ctcAnnual, $ctcMonthly, $inputs, $days, $attributes, $parameters, $values, $balancing, $gives, $allInCtc, $gratuityInCtc, $esiInCtc): array {
             $full = [];
             $errors = [];
             $warnings = [];
@@ -367,8 +371,8 @@ final class StructureFormulas
             $pfEmployer = function () use (&$full, &$used, $taken, $pfWagesOf, $pfApplies, $pfInCtc, $on, $restrict): float {
                 return $pfInCtc ? $used['pf'] = $taken['pf'] ?? ($pfApplies ? $this->statutory->employerPfOn($pfWagesOf($full), $on, $restrict) : 0.0) : 0.0;
             };
-            $pfCharges = function () use (&$full, &$used, $taken, $pfWagesOf, $pfApplies, $pfInCtc, $on, $restrict): float {
-                return $pfInCtc ? $used['charges'] = $taken['charges'] ?? ($pfApplies ? $this->statutory->pfChargesOn($pfWagesOf($full), $on, $restrict) : 0.0) : 0.0;
+            $pfCharges = function () use (&$full, &$used, $taken, $pfWagesOf, $pfApplies, $chargesTaken, $on, $restrict): float {
+                return $chargesTaken ? $used['charges'] = $taken['charges'] ?? ($pfApplies ? $this->statutory->pfChargesOn($pfWagesOf($full), $on, $restrict) : 0.0) : 0.0;
             };
             // First pass: on the lines above, as if covered; later passes on the whole breakup (settled below).
             $esiEmployer = function () use (&$full, &$used, $taken, $esiOf): float {
@@ -484,7 +488,7 @@ final class StructureFormulas
         // Each amount taken out of the CTC follows the pay it leaves, so it is worked out again on the breakup it gives until
         // none changes. A rupee's rounding can flip an amount between two figures (a rupee more pay, a rupee more PF): it keeps
         // the higher one, so the CTC is never exceeded, and payroll takes off the same. One kept on the way, while the others
-        // still moved, goes back to what is due when the month holds with it. The welfare fund set aside starts at nothing, and the month is settled again while the pay it leaves asks for more. Months before December 2026 settle as
+        // still moved, goes back to what is due when the month holds with it. The welfare fund set aside starts at nothing, and the month is settled again while the pay it leaves asks for more. Months before April 2026 settle as
         // they did when they were paid: employer PF is not kept, and what has settled is not followed further — unless the structure
         // has the statutory bonus in the CTC, which none of them had.
         $follows = $allInCtc || $bonusInCtc;
@@ -562,7 +566,7 @@ final class StructureFormulas
         // Inside CTC, what was taken out (payroll's balancing reads it); otherwise payroll's figure on the breakup.
         $pf = $follows ? ($used['pf'] ?? $run['pf']) : $run['pf'];
         $charges = $used['charges'] ?? $run['charges'];
-        $chargesInCtc = $allInCtc && $pfInCtc;
+        $chargesInCtc = $allInCtc && $chargesTaken;
         $bonusSetAside = $bonusInCtc ? (float) ($used['bonus'] ?? ($run['covered']['bonus'] ? $run['bonus_target'] : 0.0)) : 0.0;
         $esiEmployer = $usesEsi && ! $allInCtc ? (float) ($used['esi'] ?? 0.0) : (float) ($used['esi'] ?? $esi['employer'] ?? 0.0);
         foreach ($run['errors'] as $error) {
@@ -609,7 +613,7 @@ final class StructureFormulas
         if ($gratuityInCtc && $gratuity > 0 && $balancing === null) {
             $warnings[] = 'Gratuity is part of CTC for this company, but the structure has no balancing component worked out from CTC to take it from; add one last, e.g. max(0, ctc_monthly - basic - hra - … - pf_employer - gratuity_ctc).';
         }
-        if (($comesOff || $bonusInCtc) && ! $componentsMode && $gives === null && $run['gross_used'] === null && ($comesOff ? ($pfInCtc ? $pf + $charges : 0.0) + $esiEmployer + $lwf : 0.0) + $bonusSetAside > 0) {
+        if (($comesOff || $bonusInCtc) && ! $componentsMode && $gives === null && $run['gross_used'] === null && ($comesOff ? ($pfInCtc ? $pf : 0.0) + ($chargesTaken ? $charges : 0.0) + $esiEmployer + $lwf : 0.0) + $bonusSetAside > 0) {
             $warnings[] = 'What the company pays by law (PF, ESI, labour welfare fund'.($bonusInCtc ? ', statutory bonus' : '').') is part of CTC, but the structure has no balancing component worked out from CTC to take it from; add one last, e.g. max(0, ctc_monthly - basic - hra - … - pf_employer).';
         }
 
@@ -630,7 +634,10 @@ final class StructureFormulas
                 'pf_charges' => $charges, 'employer_in_ctc' => $allInCtc,
                 // Owner, 2026-12-21: the structure's choices — employer PF and its charges over the CTC, and the statutory bonus in it
                 // (what is set aside a month, on basic + DA, 0 above the limit).
-                'pf_over_ctc' => ! $pfInCtc, 'bonus_in_ctc' => $bonusInCtc, 'bonus_set_aside' => $bonusSetAside, 'bonus_wages' => $bonusInCtc ? $run['bonus_wages'] : null,
+                'pf_over_ctc' => ! $pfInCtc, 'bonus_in_ctc' => $bonusInCtc,
+                // Owner, 2026-12-22: whether the PF charges are part of the CTC this month (the month, the company's PF and the
+                // structure's choice for the charges).
+                'pf_charges_in_ctc' => $chargesInCtc, 'bonus_set_aside' => $bonusSetAside, 'bonus_wages' => $bonusInCtc ? $run['bonus_wages'] : null,
                 'bonus_wage_ceiling' => $bonusRule !== null ? (float) $bonusRule->param('eligibility_ceiling') : null,
                 'breakup' => $breakup, 'difference' => $difference, 'wage_share' => $share, 'pf_wages' => $run['pf_wages'],
                 'gratuity' => $gratuity, 'gratuity_in_ctc' => $gratuityInCtc, 'gratuity_wages' => $settled['wages'],
@@ -748,8 +755,9 @@ final class StructureFormulas
     /**
      * What comes off that component besides its own formula: all the company pays by law that the formula does not take out
      * itself — nothing when it works from gross_monthly, which leaves all of it out. Costs as amounts (the preview's totals) or
-     * worked out when asked for. Employer PF and its charges stay where the structure has them over the CTC (`pf_over_ctc`), and
-     * all but the statutory bonus in a month before all of it is part of the CTC (`employer_in_ctc` false).
+     * worked out when asked for. Employer PF and its charges stay where the structure has them over the CTC (`pf_over_ctc`), the
+     * charges alone where it has only them over it (`pf_charges_in_ctc` false, 2026-12-22), and all but the statutory bonus in a
+     * month before all of it is part of the CTC (`employer_in_ctc` false).
      *
      * @param  array<string, mixed>  $costs  by name (EMPLOYER_COSTS), with the two flags
      * @return array<string, float> the costs to take off, none of them 0
@@ -761,7 +769,8 @@ final class StructureFormulas
             return [];
         }
 
-        $held = array_diff_key(self::EMPLOYER_COSTS, ($costs['pf_over_ctc'] ?? false) ? ['pf_employer' => true, 'pf_charges' => true] : []);
+        $held = array_diff_key(self::EMPLOYER_COSTS, ($costs['pf_over_ctc'] ?? false) ? ['pf_employer' => true, 'pf_charges' => true] : [],
+            ($costs['pf_charges_in_ctc'] ?? true) ? [] : ['pf_charges' => true]);
         if (! ($costs['employer_in_ctc'] ?? true)) {
             $held = array_intersect_key($held, ['bonus_set_aside' => true]);
         }

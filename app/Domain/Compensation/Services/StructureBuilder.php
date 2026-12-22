@@ -616,7 +616,7 @@ final class StructureBuilder
     {
         $old = array_values(array_filter(array_map('trim', explode("\n", $before))));
         $new = array_values(array_filter(array_map('trim', explode("\n", $after))));
-        $subject = fn (string $line) => strtolower(trim((string) preg_split('/\s(?:is|=)\s/', $line, 2)[0]));
+        $subject = fn (string $line) => strtolower(trim((string) preg_split('/\s(?:is|are|=)\s/', $line, 2)[0]));
         $oldBy = collect($old)->keyBy($subject);
         $newBy = collect($new)->keyBy($subject);
         $parts = [];

@@ -18,14 +18,14 @@ require_once __DIR__.'/PayrollTestHelpers.php';
 
 /*
 | Owner, 2026-12-07: employer ESI inside CTC (esi_employer), and employee PF / ESI on the builder's Check step. The months here
-| are before December 2026, when a structure held ESI inside the CTC only if a formula took it out; since then it always is
-| (EmployerCostsInCtcTest).
+| are before April 2026 (owner, 2026-12-22; it was December 2026), when a structure held ESI inside the CTC only if a formula
+| took it out; since then it always is (EmployerCostsInCtcTest). March 2026 is on EPF v1 (the ₹15,000 ceiling).
 */
 
 const ESI_SPECIAL = 'max(0, ctc_monthly - basic - hra - conv - pf_employer - esi_employer)';
 
 beforeEach(function () {
-    $this->travelTo('2026-09-21 09:00:00');
+    $this->travelTo('2026-03-21 09:00:00');
     syncComplianceRules();
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
@@ -38,14 +38,14 @@ beforeEach(function () {
     $this->line = fn (string $code, int $sort, ?string $override = null) => ['component' => SalaryComponent::query()->where('code', $code)->firstOrFail(), 'formula_override' => $override, 'sort_order' => $sort];
     // The Standard structure (BASIC 40% of CTC, HRA 50% of basic, CONV fixed, SPECIAL the rest), SPECIAL as given.
     $this->lines = fn (?string $special = null) => [($this->line)('BASIC', 10), ($this->line)('HRA', 20), ($this->line)('CONV', 30), ($this->line)('SPECIAL', 40, $special)];
-    $this->preview = fn (float $ctc, ?string $special = null, array $inputs = []) => $this->formulas->preview(($this->lines)($special), [], $inputs + ['ctc_annual' => $ctc, 'values' => ['CONV' => 1600], 'days' => 30, 'on' => '2026-09-30']);
+    $this->preview = fn (float $ctc, ?string $special = null, array $inputs = []) => $this->formulas->preview(($this->lines)($special), [], $inputs + ['ctc_annual' => $ctc, 'values' => ['CONV' => 1600], 'days' => 30, 'on' => '2026-03-31']);
 });
 
 it('keeps employer ESI inside CTC: the balancing component gives it up and the breakup still comes to CTC', function () {
     $preview = ($this->preview)(252000, ESI_SPECIAL);
     $t = $preview['totals'];
     $rows = collect($preview['rows'])->pluck('monthly', 'code');
-    $esi = app(StatutoryEngine::class)->esiOn($t['esi_eligibility_wages'], $t['esi_wages'], '2026-09-30');
+    $esi = app(StatutoryEngine::class)->esiOn($t['esi_eligibility_wages'], $t['esi_wages'], '2026-03-31');
 
     expect($preview['errors'])->toBe([])
         ->and($t['esi_in_ctc'])->toBeTrue()->and($t['esi_covered'])->toBeTrue()
@@ -55,16 +55,17 @@ it('keeps employer ESI inside CTC: the balancing component gives it up and the b
         ->and($rows['SPECIAL'])->toBe(round(21000 - $rows['BASIC'] - $rows['HRA'] - $rows['CONV'] - $t['pf_employer'] - $t['esi_employer'], 2))
         ->and($t['breakup'])->toBe(21000.0)->and($t['difference'])->toBe(0.0);
 
-    // Over and above CTC until November 2026 (the Standard formula): the same ESI is worked out and shown, but the CTC does not hold it.
+    // Over and above CTC until March 2026 (the Standard formula): the same ESI is worked out and shown, but the CTC does not hold it.
     $over = ($this->preview)(252000)['totals'];
     expect($over['esi_in_ctc'])->toBeFalse()->and($over['esi_covered'])->toBeTrue()->and($over['esi_employer'])->toBeGreaterThan(0.0)
         ->and($over['breakup'])->toBe(21000.0)->and($over['gross'])->toBeGreaterThan($t['gross']);
 });
 
 it('tests ESI cover on the wages left once employer ESI is out of CTC, and has none above the ceiling', function () {
-    // 45,000 a month: half of gross pay is above 21,000 with employer ESI over CTC, within it once ESI comes out of CTC.
-    $inside = ($this->preview)(540000, ESI_SPECIAL)['totals'];
-    $over = ($this->preview)(540000)['totals'];
+    // 44,000 a month: half of gross pay (44,000 − PF 1,800) is above 21,000 with employer ESI over CTC, within it once ESI
+    // comes out of CTC.
+    $inside = ($this->preview)(528000, ESI_SPECIAL)['totals'];
+    $over = ($this->preview)(528000)['totals'];
     expect($over['esi_covered'])->toBeFalse()->and($over['esi_eligibility_wages'])->toBeGreaterThan(21000.0)
         ->and($inside['esi_covered'])->toBeTrue()->and($inside['esi_eligibility_wages'])->toBeLessThanOrEqual(21000.0)
         ->and($inside['esi_employer'])->toBeGreaterThan(0.0)->and($inside['difference'])->toBe(0.0);
@@ -83,13 +84,13 @@ it('tests ESI cover on the wages left once employer ESI is out of CTC, and has n
 
 it('pays what the preview shows: the balancing component less employer ESI, and ESI on the rest', function () {
     $employee = salariedEmployee(252000, ['task.view'], '2026-01-01');
-    $draft = $this->structures->newVersion($this->standard, $this->admin, '2026-09-01');
+    $draft = $this->structures->newVersion($this->standard, $this->admin, '2026-03-01');
     $rows = $draft->components()->with('component')->get()
         ->map(fn ($c) => ['formula_override' => $c->component->code === 'SPECIAL' ? ESI_SPECIAL : $c->formula_override] + $c->only(['salary_component_id', 'pay_nature', 'frequency', 'sort_order']))->all();
     $this->structures->updateDraft($draft, ['components' => $rows], $this->admin);
     $this->structures->approve($this->structures->submit($draft, $this->admin), tenantUser($this->tenant, ['compensation.approve']));
 
-    $c = app(PayrollCalculator::class)->calculate($employee->fresh(), PayrollPeriod::for($this->company, 2026, 9));
+    $c = app(PayrollCalculator::class)->calculate($employee->fresh(), PayrollPeriod::for($this->company, 2026, 3));
     $preview = ($this->preview)(252000, ESI_SPECIAL);
 
     expect($c->exceptions)->not->toContain(fn ($e) => $e['type'] === 'formula_error')

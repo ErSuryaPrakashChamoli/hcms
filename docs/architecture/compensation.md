@@ -671,10 +671,12 @@ The statutory positions behind these changes were researched first; see
 - **All the company pays by law is part of the CTC (owner, 2026-12-20: "everything would be part of ctc").** Employer PF,
   the PF administration and EDLI charges, employer ESI and the company's labour welfare fund come out of the CTC, never on
   top of it. Gratuity (the company's setting) and variable pay stay a choice, and since 2026-12-21 a structure may put PF
-  over the CTC (next item).
-  - **From when.** Months that end on or after `StatutoryEngine::EMPLOYER_IN_CTC_FROM` (1 Dec 2026). Earlier months stay as
-    they were paid, also when a back-dated change works them out again (`SalaryArrears`): the charges and the fund over the
-    CTC, employer PF and ESI in it only where a formula took them out. Deploy before December is finalised.
+  over the CTC, since 2026-12-22 the PF charges alone (next item).
+  - **From when.** Months that end on or after `StatutoryEngine::EMPLOYER_IN_CTC_FROM`: 1 Apr 2026, the start of the
+    financial year (owner, 2026-12-22; it was 1 Dec 2026 until then, engine payroll-2.6). Earlier months stay as they were
+    paid, also when a back-dated change works them out again (`SalaryArrears`): the charges and the fund over the CTC,
+    employer PF and ESI in it only where a formula took them out. A back-dated change into April–November 2026 works those
+    months out with all of it inside the CTC, so its arrears are smaller by what comes off the balancing component.
   - **How.** `StructureFormulas::preview` takes off the balancing component what its formula does not name itself
     (`employerCostCode`, `employerCostsOff`), so no saved structure has to change; a structure with a single earning worked
     out from the CTC gives it up there. `gross_monthly` leaves all of it out. A structure built from component amounts adds
@@ -693,9 +695,9 @@ The statutory positions behind these changes were researched first; see
   - **Who it applies to.** `StructureFormulas::statutoryInputs` gives every caller the same answer for PF, ESI and the fund:
     the country, the establishment's or company's switch, and the employee's own (`StatutoryEngine::schemeApplies`). Nothing
     comes off for a scheme that does not apply.
-  - **Payroll** (engine payroll-2.6) takes the same amounts off the same line and records them on the segment
+  - **Payroll** (engine payroll-2.7) takes the same amounts off the same line and records them on the segment
     (`employer_in_ctc`). The statutory lines are the engine's own, so returns and challans do not change.
-  - **Totals** carry `pf_charges`, `employer_in_ctc`, `lwf_employer`, `lwf_employer_year` and `lwf_state` beside
+  - **Totals** carry `pf_charges`, `pf_charges_in_ctc`, `employer_in_ctc`, `lwf_employer`, `lwf_employer_year` and `lwf_state` beside
     `pf_employer` and `esi_employer`.
   - **Where it shows.** `SalaryRevisions::side` lists it all under `employer` (in CTC), so gross pay plus those contributions
     come to the CTC; the letter annexure has a line for each. `employer_over` keeps gratuity outside the CTC, and ESI that
@@ -715,6 +717,13 @@ The statutory positions behind these changes were researched first; see
   - **Where it shows.** Totals carry `pf_over_ctc`, `bonus_in_ctc`, `bonus_set_aside`, `bonus_wages` and
     `bonus_wage_ceiling`. `SalaryRevisions::side` lists the bonus under `employer` and PF over the CTC under
     `employer_over`; the letter annexure has a line for the bonus, and none for PF over the CTC. Payroll records `pf_over_ctc` and `bonus_set_aside` on the segment.
+  - **PF charges over the CTC (owner, 2026-12-22).** A third choice, `pf_charges_in_ctc` (default true), asked in the
+    builder's step 2 only when Company PF is part of the CTC; over it, the charges go with PF whatever it says. False: employer
+    PF still comes out of the CTC, the PF administration and EDLI charges do not, so nothing comes off the pay for them.
+    Totals carry `pf_charges_in_ctc` (true only in a month from April 2026, with PF and the charges both chosen in);
+    `employerCostsOff` leaves the charges where it is false. `SalaryRevisions::side` lists them under `employer_over`, the
+    letter annexure leaves them out, and payroll records `pf_charges_over_ctc` on the segment. The checksum takes the choice
+    only when false, so the checksums of approved versions reproduce.
   - Tests: `tests/Feature/Payroll/CtcChoicesTest.php`.
 - **PT and LWF by state.** `StateLevies` and `StatutoryEngine::professionalTax` / `labourWelfareFund` apply; see
   `docs/compliance/pt-lwf.md`. The employee's chosen state (`pt_state_code`) is the LWF state too.
@@ -776,7 +785,8 @@ allowance was 0 and had nothing to give up for gratuity. Payroll would have paid
 - **Market practice.** Only the annual CTC is uploaded. Gross pay is derived: CTC = gross + all the company pays by law
   (employer PF and its charges, employer ESI, labour welfare fund) + gratuity (when part of CTC). Uploading gross as well would let the two disagree.
 - **Variable.** `gross_monthly` (`FormulaVariables::PAY`) is the monthly CTC less all the company pays by law (before
-  December 2026: employer PF, and employer ESI when a formula uses `esi_employer`), and less the gratuity provision when
+  April 2026: employer PF, and employer ESI when a formula uses `esi_employer`; the PF charges only where the structure has
+  them in the CTC, from 2026-12-22), and less the gratuity provision when
   the company keeps it inside CTC (statutory profile). A formula that takes "what is left" uses it:
   `HRA = min(0.5*basic, gross_monthly - basic)`, or `SPECIAL = max(0, gross_monthly - basic - hra - conv)`.
   - Using it puts employer PF inside CTC (`pf_in_ctc`), as `pf_employer` does. With PF off for the employee it is 0,

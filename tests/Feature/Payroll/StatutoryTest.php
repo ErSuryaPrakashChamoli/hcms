@@ -46,15 +46,15 @@ it('splits CTC into components and applies EPF at the wage ceiling, PT by state 
     expect($c->amount('BASIC'))->toBe(20000.0)
         ->and($c->amount('HRA'))->toBe(10000.0)
         ->and($c->amount('CONV'))->toBe(1600.0)
-        ->and($c->amount('SPECIAL'))->toBe(16600.0)      // balances to CTC net of employer PF
-        ->and($c->gross())->toBe(48200.0)
+        ->and($c->amount('SPECIAL'))->toBe(16441.0)      // balances to CTC net of employer PF 1,800, PF charges 150 and LWF 9 (from April 2026)
+        ->and($c->gross())->toBe(48041.0)
         ->and($c->amount('PF_EE'))->toBe(1800.0)          // 12% of 15,000 ceiling
         ->and($c->amount('PF_ER'))->toBe(1800.0)
         ->and($c->amount('PT'))->toBe(200.0)              // Karnataka: above 24,999
         ->and($c->has('ESI_EE'))->toBeFalse()             // above the 21,000 ESI ceiling
         ->and($c->amount('TDS'))->toBeGreaterThan(0)
         ->and($c->inputs['tax']['regime'])->toBe('new')
-        ->and($c->net())->toBe(round(48200 - 1800 - 200 - $c->amount('TDS'), 2))
+        ->and($c->net())->toBe(round(48041 - 1800 - 200 - $c->amount('TDS'), 2))
         ->and(collect($c->exceptions)->pluck('type')->all())->toContain('no_pan', 'no_bank');
 });
 
@@ -63,20 +63,21 @@ it('applies ESI on low wages, exempts EPF above the ceiling when configured, and
     $c = ($this->calc)($low);
 
     // Owner, 2026-11-28: from 21 Nov 2025 PF and ESI are on wages under the Labour Codes — the greater of basic (8,000) and
-    // half of gross — not on basic or gross. Employer PF settles at 1,132 (12% of half of 20,000 − 1,132): gross 18,868,
-    // wages 9,434.
-    expect($c->gross())->toBe(18868.0) // 8,000 + 4,000 + 1,600 + special 5,268 (CTC less employer PF 1,132)
-        ->and($c->amount('PF_EE'))->toBe(1132.0)
-        ->and($c->amount('ESI_EE'))->toBe(ceil(9434 * 0.0075))
-        ->and($c->amount('ESI_ER'))->toBe(ceil(9434 * 0.0325))
+    // half of gross — not on basic or gross. From April 2026 all the company pays by law is inside the CTC: employer PF
+    // 1,109, the PF charges 92, employer ESI 301 and LWF 9 come off it: gross 18,489, wages 9,244.50.
+    expect($c->gross())->toBe(18489.0) // 8,000 + 4,000 + 1,600 + special 4,889
+        ->and($c->amount('PF_EE'))->toBe(1109.0)
+        ->and($c->amount('ESI_EE'))->toBe(ceil(9244.5 * 0.0075))
+        ->and($c->amount('ESI_ER'))->toBe(ceil(9244.5 * 0.0325))
         ->and($c->amount('PT'))->toBe(0.0); // Karnataka: below 25,000
 
     payrollCompany(['pf_restrict_to_ceiling' => false, 'esi_applicable' => false, 'pt_applicable' => false, 'tds_applicable' => false]);
     $high = salariedEmployee(1200000);
     $c = ($this->calc)($high);
 
-    // Not restricted to the ceiling: 12% of wages under the Codes (half of 1,00,000 − 5,660 = 47,170).
-    expect($c->amount('PF_EE'))->toBe(5660.0)
+    // Not restricted to the ceiling: 12% of wages under the Codes (half of gross 93,991 = 46,995.50: 1,00,000 less employer
+    // PF 5,639, the PF charges and LWF, all inside the CTC from April 2026).
+    expect($c->amount('PF_EE'))->toBe(5639.0)
         ->and($c->has('ESI_EE'))->toBeFalse()->and($c->has('PT'))->toBeFalse()->and($c->has('TDS'))->toBeFalse();
 });
 
@@ -125,8 +126,8 @@ it('computes income tax per regime with rebate, chapter VI-A limits and the no-P
     expect($c->inputs['tax']['regime'])->toBe('old')
         ->and($c->inputs['tax']['chapter_via'])->toBe(160000.0)
         ->and($c->inputs['tax']['standard_deduction'])->toBe(50000.0)
-        ->and($c->inputs['tax']['taxable_income'])->toBe(467600.0) // Phase 7: September 2026 uses draft EPF v2 (ceiling 25,000): smaller special allowance, larger PF in 80C
-        ->and($c->inputs['tax']['tax_before_rebate'])->toBe(10880.0) // Phase 7: lower taxable income under draft EPF v2 in September 2026
+        ->and($c->inputs['tax']['taxable_income'])->toBe(465780.0) // Phase 7: September 2026 uses draft EPF v2 (ceiling 25,000): smaller special allowance, larger PF in 80C; from April 2026 the PF charges and LWF come out of the CTC too
+        ->and($c->inputs['tax']['tax_before_rebate'])->toBe(10789.0) // Phase 7: lower taxable income under draft EPF v2 in September 2026
         ->and($c->has('TDS'))->toBeFalse();
 
     // Same declarations, three times the pay: rebate gone, TDS deducted.

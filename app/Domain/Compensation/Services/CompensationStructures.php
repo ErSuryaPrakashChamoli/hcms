@@ -413,9 +413,11 @@ final class CompensationStructures
     private function checksum(SalaryStructureVersion $version): string
     {
         // BP-2: the CTC mode and balancing component join the checksum only when set, so earlier checksums reproduce.
-        // The choices of what is in the CTC (2026-12-21) join it only when they are not as before.
-        $choices = $version->ctcChoices();
-        $options = array_diff_key($version->formulaOptions(), $choices);
+        // The choices of what is in the CTC (2026-12-21) join it only when they are not as before; the PF charges (2026-12-22)
+        // only when over the CTC, so the checksums of 2026-12-21 reproduce too.
+        $all = $version->ctcChoices();
+        $choices = $all['pf_charges_in_ctc'] ? array_diff_key($all, ['pf_charges_in_ctc' => true]) : $all;
+        $options = array_diff_key($version->formulaOptions(), $all);
 
         return hash('sha256', json_encode([
             $version->only(['salary_structure_id', 'version', 'currency', 'pay_frequency', 'company_id', 'grade_ids', 'applicability']), $version->effective_from->toDateString(),
@@ -424,7 +426,7 @@ final class CompensationStructures
             $version->components()->get()->map(fn ($c) => $c->only(['salary_component_id', 'formula_override', 'pay_nature', 'frequency', 'sort_order']))->all(),
             ...($version->parameters ? [$version->parameters] : []),
             ...($options['balancing_component_id'] !== null || $options['ctc_mode'] !== 'ctc' ? [$options] : []),
-            ...($choices !== SalaryStructureVersion::CTC_CHOICES ? [$choices] : []),
+            ...($all !== SalaryStructureVersion::CTC_CHOICES ? [$choices] : []),
         ]));
     }
 

@@ -17,6 +17,7 @@ use App\Filament\Resources\SalaryStructures\Pages\EditSalaryStructure;
 use App\Filament\Resources\SalaryStructures\RelationManagers\VersionsRelationManager;
 use App\Filament\Support\SalaryFormulaUi;
 use Filament\Actions\Testing\TestAction;
+use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 
 require_once __DIR__.'/../Workflow/WorkflowTestHelpers.php';
@@ -131,7 +132,7 @@ it('pays with structure parameters, employee values and overrides on fixed compo
         ->and($c->amount('BASIC'))->toBe(25000.0)
         ->and($c->amount('HRA'))->toBe(12500.0)
         ->and($c->amount('CONV'))->toBe(2500.0) // the override replaces the fixed 1,600 on the compensation
-        ->and($c->inputs['calculation_version'])->toBe('payroll-2.6');
+        ->and($c->inputs['calculation_version'])->toBe('payroll-2.7');
 });
 
 it('previews the breakup the payroll calculator pays, with guardrail warnings', function () {
@@ -140,7 +141,9 @@ it('previews the breakup the payroll calculator pays, with guardrail warnings', 
     $c = app(PayrollCalculator::class)->calculate($employee, PayrollPeriod::for($this->company, 2026, 10));
     $version = $this->structures->versionOn($this->standard, '2026-10-31');
 
-    $preview = $this->formulas->preview($version->formulaLines(), [], ['ctc_annual' => 600000, 'values' => ['conv' => 1600], 'days' => 31, 'on' => '2026-10-31']);
+    // With the employee's own schemes, as their salary card asks: the labour welfare fund of their state is part of the CTC.
+    $preview = $this->formulas->preview($version->formulaLines(), [], ['ctc_annual' => 600000, 'values' => ['conv' => 1600], 'days' => 31, 'on' => '2026-10-31']
+        + StructureFormulas::statutoryInputs($employee, Carbon::parse('2026-10-31')));
     $rows = collect($preview['rows'])->keyBy('code');
 
     foreach (['BASIC', 'HRA', 'CONV', 'SPECIAL'] as $code) {
@@ -196,21 +199,21 @@ it('shows the formula guide and the preview on the structure screen, and reads p
 
 it('works the Standard structure through for a sample CTC in the guide, and downloads the guide', function () {
     // 21 Sep 2026: the EPF wage ceiling is 25,000. Owner, 2026-11-28: PF wages are wages under the Labour Codes — half of
-    // gross (47,170) = 23,585, within the ceiling — so employer PF settles at 2,830; ESI wages (the same 23,585) are above
-    // 21,000.
+    // gross (46,949) = 23,474.50, within the ceiling — so employer PF settles at 2,817; ESI wages (the same 23,474.50) are
+    // above 21,000. From April 2026 the PF charges (234) come off the special allowance too, after its formula.
     $example = $this->formulas->example();
-    expect(collect($example['preview']['rows'])->pluck('monthly', 'code')->all())->toEqual(['BASIC' => 20000.0, 'HRA' => 10000.0, 'CONV' => 1600.0, 'SPECIAL' => 15570.0])
-        ->and($example['working'])->toBe(['BASIC' => '50000 * 0.40', 'HRA' => '20000 * 0.50', 'SPECIAL' => 'max(0, 50000 - 20000 - 10000 - 1600 - 2830)'])
-        ->and($example['preview']['totals'])->toMatchArray(['gross' => 47170.0, 'pf_employer' => 2830.0, 'pf_wages' => 23585.0, 'breakup' => 50000.0, 'difference' => 0.0])
-        ->and($example['pf'])->toMatchArray(['base' => 23585.0, 'wage_ceiling' => 25000.0, 'employee' => 2830.0, 'employer' => 2830.0])
+    expect(collect($example['preview']['rows'])->pluck('monthly', 'code')->all())->toEqual(['BASIC' => 20000.0, 'HRA' => 10000.0, 'CONV' => 1600.0, 'SPECIAL' => 15349.0])
+        ->and($example['working'])->toBe(['BASIC' => '50000 * 0.40', 'HRA' => '20000 * 0.50', 'SPECIAL' => 'max(0, 50000 - 20000 - 10000 - 1600 - 2817)'])
+        ->and($example['preview']['totals'])->toMatchArray(['gross' => 46949.0, 'pf_employer' => 2817.0, 'pf_charges' => 234.0, 'pf_wages' => 23474.5, 'breakup' => 50000.0, 'difference' => 0.0])
+        ->and($example['pf'])->toMatchArray(['base' => 23474.5, 'wage_ceiling' => 25000.0, 'employee' => 2817.0, 'employer' => 2817.0])
         ->and($example['esi'])->toMatchArray(['covered' => false, 'employee' => 0.0])
-        ->and($example['take_home'])->toBe(44340.0)
+        ->and($example['take_home'])->toBe(44132.0)
         // Each component prorated, then a whole rupee (owner, 2026-12-11).
-        ->and($example['lop'])->toMatchArray(['paid_days' => 28, 'gross' => 44025.0])
+        ->and($example['lop'])->toMatchArray(['paid_days' => 28, 'gross' => 43819.0])
         ->and($example['lop']['amounts']['BASIC'])->toBe(18667.0);
 
     expect(SalaryFormulaUi::guideDocument())->toStartWith('<!doctype html>')->toContain('5. Worked example: CTC 600,000.00 a year')
-        ->toContain('max(0, 50000 - 20000 - 10000 - 1600 - 2830)')->toContain('44,340.00')->toContain('above the 21,000.00 ceiling')->toContain('lookup(key, k1, v1, k2, v2, …, otherwise)');
+        ->toContain('max(0, 50000 - 20000 - 10000 - 1600 - 2817)')->toContain('44,132.00')->toContain('come off the last row after its formula')->toContain('above the 21,000.00 ceiling')->toContain('lookup(key, k1, v1, k2, v2, …, otherwise)');
 
     Livewire::test(VersionsRelationManager::class, ['ownerRecord' => $this->standard, 'pageClass' => EditSalaryStructure::class])
         ->callAction([TestAction::make('formulaGuide')->table(), TestAction::make('downloadGuide')])->assertFileDownloaded(SalaryFormulaUi::GUIDE_FILE);

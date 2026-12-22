@@ -259,6 +259,7 @@ class SalaryStructureBuilder extends Page implements HasSchemas
                 ['Starts', $date],
                 ['Pay is set', $this->mode() === 'components' ? 'From component amounts (the CTC is added up)' : 'From a CTC that is split into components'],
                 ['Company PF', $choices['pf_in_ctc'] ? 'Part of the CTC' : 'Over the CTC'],
+                ...($choices['pf_in_ctc'] ? [['PF admin & EDLI charges', $choices['pf_charges_in_ctc'] ? 'Part of the CTC' : 'Over the CTC']] : []),
                 ['Statutory bonus', $choices['bonus_in_ctc'] ? 'Part of the CTC' : 'Over the CTC'],
                 ...$this->namedElsewhere(),
             ],
@@ -368,10 +369,15 @@ class SalaryStructureBuilder extends Page implements HasSchemas
                 ->options(['ctc' => 'I give a yearly CTC, and this structure splits it', 'components' => 'I give an amount for each component, and the CTC is added up'])
                 ->descriptions(['ctc' => 'Most companies do this.', 'components' => 'Typed in for each employee.']),
             // Owner, 2026-12-21: as the structures of the recruitment system choose it. Gratuity is chosen per company.
-            Grid::make(['default' => 1, 'md' => 2])->schema([
+            // Owner, 2026-12-22: the PF administration and EDLI charges on their own, where the company's PF is part of the CTC.
+            Grid::make(['default' => 1, 'md' => 3])->schema([
                 Radio::make('pf_in_ctc')->label('Company PF')->required()->live()
                     ->options([1 => 'Part of the CTC', 0 => 'Over the CTC'])
-                    ->descriptions([1 => 'PF and its charges come out of the CTC.', 0 => 'The company pays them on top of the CTC.']),
+                    ->descriptions([1 => 'Comes out of the CTC.', 0 => 'The company pays PF and its charges on top of the CTC.']),
+                Radio::make('pf_charges_in_ctc')->label('PF admin & EDLI charges')->required()->live()
+                    ->visible(fn (Get $get): bool => (bool) (int) $get('pf_in_ctc'))
+                    ->options([1 => 'Part of the CTC', 0 => 'Over the CTC'])
+                    ->descriptions([1 => 'Come out of the CTC.', 0 => 'The company pays them on top of the CTC.']),
                 Radio::make('bonus_in_ctc')->label('Statutory bonus')->required()->live()
                     ->options([1 => 'Part of the CTC', 0 => 'Over the CTC'])
                     ->descriptions([1 => 'Set aside from the CTC each month, paid once a year.', 0 => 'Paid once a year on top of the CTC.']),

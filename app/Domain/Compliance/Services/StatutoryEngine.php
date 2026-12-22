@@ -458,9 +458,11 @@ final class StatutoryEngine
      * Owner, 2026-12-20 ("everything would be part of ctc"): from this day all the company pays by law for an employee is part
      * of the CTC, never over it — PF, the PF administration and EDLI charges, ESI and its share of the labour welfare fund.
      * Months that ended before it were paid with the charges, the fund and (unless the structure took it out) ESI on top of
-     * the CTC; they stay as they were, also when a back-dated change works them out again (SalaryArrears).
+     * the CTC; they stay as they were, also when a back-dated change works them out again (SalaryArrears). Owner, 2026-12-22:
+     * from April 2026, the start of the financial year (it was December 2026). A structure version can still have the PF
+     * charges over the CTC (`pf_charges_in_ctc`).
      */
-    public const EMPLOYER_IN_CTC_FROM = '2026-12-01';
+    public const EMPLOYER_IN_CTC_FROM = '2026-04-01';
 
     /** Whether all the company pays by law is part of the CTC in the month of a date. */
     public static function employerInCtc(CarbonInterface|string $on): bool

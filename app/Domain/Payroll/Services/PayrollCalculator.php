@@ -56,8 +56,10 @@ class PayrollCalculator
      *       employer ESI and a twelfth of the year's labour welfare fund too, named in its formula or not (2.5 paid the
      *       charges, the fund and, unless the formula took it out, ESI on top of the CTC). The structure version can have two
      *       of them the other way (owner, 2026-12-21): employer PF and its charges over the CTC, and the statutory bonus in it.
+     * 2.7 = 2.6 from April 2026 (owner, 2026-12-22: EMPLOYER_IN_CTC_FROM was December 2026), and the structure version can have
+     *       the PF administration and EDLI charges alone over the CTC (`pf_charges_in_ctc`); then nothing comes off for them.
      */
-    public const VERSION = 'payroll-2.6';
+    public const VERSION = 'payroll-2.7';
 
     public const BLOCKING = ['no_salary', 'no_structure', 'negative_net', 'formula_error', 'invalid_component'];
 
@@ -298,7 +300,7 @@ class PayrollCalculator
                 $perComponent[$component->id]['segments'][] = ['from' => $segment->from->toDateString(), 'to' => $segment->to->toDateString(), 'full_month' => $amount, 'paid' => round($paid, 2), 'proration' => round($proration, 6)];
             }
             if ($employerInCtc) {
-                $held = StatutoryEngine::employerInCtc($period->end_date) ? [...($segment->pfInCtc ? ['pf_employer', 'pf_charges'] : []), 'esi_employer', 'lwf_employer', 'lwf_employer_year', 'lwf_state'] : [];
+                $held = StatutoryEngine::employerInCtc($period->end_date) ? [...($segment->pfInCtc ? ['pf_employer'] : []), ...($segment->chargesInCtc() ? ['pf_charges'] : []), 'esi_employer', 'lwf_employer', 'lwf_employer_year', 'lwf_state'] : [];
                 $segmentInputs[array_key_last($segmentInputs)]['employer_in_ctc'] = array_filter(array_intersect_key($settledTotals(), array_flip([...$held, 'bonus_set_aside'])));
                 if (($settledTotals()['bonus_set_aside'] ?? 0) > 0) {
                     $this->statutory->consultIfAny($c, 'BONUS', $period->end_date);
@@ -306,6 +308,8 @@ class PayrollCalculator
             }
             if (! $segment->pfInCtc) {
                 $segmentInputs[array_key_last($segmentInputs)]['pf_over_ctc'] = true;
+            } elseif (! $segment->pfChargesInCtc) {
+                $segmentInputs[array_key_last($segmentInputs)]['pf_charges_over_ctc'] = true;
             }
         }
 
@@ -366,7 +370,7 @@ class PayrollCalculator
     private function segments(PayrollCompensation $compensation, Carbon $start, Carbon $end): Collection
     {
         return $compensation->segments
-            ->map(fn (CompensationSegment $s) => new CompensationSegment($s->compensation, $s->from->copy()->max($start)->copy(), $s->to->copy()->min($end)->copy(), $s->components, $s->parameters, $s->ctcMode, $s->pfInCtc, $s->bonusInCtc))
+            ->map(fn (CompensationSegment $s) => new CompensationSegment($s->compensation, $s->from->copy()->max($start)->copy(), $s->to->copy()->min($end)->copy(), $s->components, $s->parameters, $s->ctcMode, $s->pfInCtc, $s->bonusInCtc, $s->pfChargesInCtc))
             ->filter(fn (CompensationSegment $s) => $s->from->lte($s->to))
             ->values();
     }

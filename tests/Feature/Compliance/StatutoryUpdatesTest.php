@@ -64,14 +64,15 @@ it('binds historical payroll to the old rule and new payroll to the new rule, sp
         // section numbers) is in force from 1 Apr 2026 and none names it, so nothing is pending for August.
         ->and(collect($august->exceptions)->where('type', 'statutory_change_pending')->all())->toBe([])
         // Statutory closure 2026-12-16 (D64, EPF v4): September is split by days. PF wages under the Labour Codes are
-        // half of gross (47,170) = 23,585: 1–16 Sep on the ₹15,000 ceiling, 17–30 Sep on ₹25,000 → 15,000 × 16/30 +
-        // 23,585 × 14/30 = 19,006.33; 12% = 2,281. v4 is named by no notice, so September is no longer flagged.
+        // half of gross (46,941: from April 2026 the PF charges and LWF are inside the CTC too) = 23,470.50: 1–16 Sep on
+        // the ₹15,000 ceiling, 17–30 Sep on ₹25,000 → 15,000 × 16/30 + 23,470.50 × 14/30 = 18,952.90; 12% = 2,274. v4 is
+        // named by no notice, so September is no longer flagged.
         ->and(($this->line)($september, 'PF_EE')['basis']['rule_version'])->toBe(4)
-        ->and(($this->line)($september, 'PF_EE')['basis']['base'])->toBe(19006.33)
-        ->and(($this->line)($september, 'PF_EE')['amount'])->toBe(2281.0)
+        ->and(($this->line)($september, 'PF_EE')['basis']['base'])->toBe(18952.9)
+        ->and(($this->line)($september, 'PF_EE')['amount'])->toBe(2274.0)
         ->and(collect($september->exceptions)->where('type', 'statutory_change_pending')->all())->toBe([])
         ->and(($this->line)($october, 'PF_EE')['basis']['rule_version'])->toBe(4)
-        ->and(($this->line)($october, 'PF_EE')['amount'])->toBe(2830.0)
+        ->and(($this->line)($october, 'PF_EE')['amount'])->toBe(2816.0)
         ->and(collect($october->exceptions)->pluck('type'))->toContain('unverified_statutory_rule')->not->toContain('statutory_change_pending');
 
     // A finalized August run keeps v1 after v2 exists; it cannot be recalculated.
@@ -161,5 +162,5 @@ it('exposes the rule reference needed to reproduce every statutory line', functi
     foreach (['PF_EE', 'TDS'] as $code) {
         expect(($this->line)($c, $code)['basis'])->toHaveKeys(['rule_id', 'rule_code', 'rule_version', 'effective_from', 'effective_to', 'verification_status', 'rule_checksum', 'evidence_reference']);
     }
-    expect(PayrollCalculator::VERSION)->toBe('payroll-2.6');   // 2.3 reads compensation through CompensationOutput; 2.4 widens formulas; 2.5 charges half days; 2.6 has the company's LWF inside the CTC; statutory lines unchanged
+    expect(PayrollCalculator::VERSION)->toBe('payroll-2.7');   // 2.3 reads compensation through CompensationOutput; 2.4 widens formulas; 2.5 charges half days; 2.6 has the company's LWF inside the CTC; statutory lines unchanged
 });

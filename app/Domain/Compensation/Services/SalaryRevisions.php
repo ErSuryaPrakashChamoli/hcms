@@ -252,8 +252,9 @@ final class SalaryRevisions
             $row('CTC a year', $b['ctc_annual'] ?? null, $a['ctc_annual'], null, true),
             ($a['variable'] !== null || ($b['variable'] ?? null) !== null) ? $row('Variable pay target (a year)', $b === null ? null : ($b['variable'] ?? 0.0), $a['variable'] ?? 0.0) : null,
         ]))];
-        // Owner, 2026-11-28: the employer's cost over and above CTC. Owner, 2026-12-20: from December 2026 only gratuity, when the
-        // company keeps it outside CTC (before, also the PF admin and EDLI charges and the employer's ESI).
+        // Owner, 2026-11-28: the employer's cost over and above CTC. Owner, 2026-12-20: from April 2026 (2026-12-22; it was December)
+        // only gratuity, when the company keeps it outside CTC (before, also the PF admin and EDLI charges and the employer's ESI),
+        // and what the structure has over it: the company's PF, or its charges alone (2026-12-21, 2026-12-22).
         if ($a['employer_over'] !== [] || ($b['employer_over'] ?? []) !== []) {
             $sections[] = ['key' => 'employer_over', 'title' => 'Employer cost over and above CTC (a month)', 'rows' => [
                 ...$lines('employer_over'),
@@ -326,20 +327,21 @@ final class SalaryRevisions
             $groups['deductions'][$line['code']] = ['name' => $line['name'], 'amount' => (float) $line['amount']];
         }
         // Owner, 2026-11-28: the employer's statutory costs split by whether the CTC holds them, so gross pay plus the employer
-        // contributions in CTC come to the CTC. Owner, 2026-12-20: it holds all of them from December 2026 — of the welfare
+        // contributions in CTC come to the CTC. Owner, 2026-12-20: it holds all of them from April 2026 (2026-12-22) — of the welfare
         // fund, what is set aside each month, whichever months it is paid in (those are in some_months). Before, employer PF
         // when the structure balanced against it (pf_employer) or was built from amounts, and employer ESI when the structure
         // took it out (esi_employer). What the CTC holds is what the structure takes out of it: where a rupee's rounding flips
         // an amount, a payslip can have a rupee less. ESI that goes on to the end of its period on a salary above the limit has
         // nothing set aside for it, so it is over the CTC. Owner, 2026-12-21: the structure can have the company's PF and its
-        // charges over the CTC, and the statutory bonus in it.
+        // charges over the CTC, and the statutory bonus in it. Owner, 2026-12-22: or the charges alone over it.
         $totals = $preview['totals'];
         $allInCtc = (bool) ($totals['employer_in_ctc'] ?? false);
         $esi = (float) ($totals['esi_employer'] ?? 0);
         $lwf = (float) ($totals['lwf_employer'] ?? 0);
         $bonus = (float) ($totals['bonus_set_aside'] ?? 0);
         $pfOver = (bool) ($totals['pf_over_ctc'] ?? false);
-        $inCtc = ['PF_ER' => ! $pfOver && (($totals['pf_in_ctc'] ?? false) || ($totals['ctc_mode'] ?? null) === 'components'), 'PF_ADMIN' => $allInCtc && ! $pfOver, 'ESI_ER' => ($totals['esi_in_ctc'] ?? false) && $esi > 0];
+        $chargesIn = (bool) ($totals['pf_charges_in_ctc'] ?? ($allInCtc && ! $pfOver));
+        $inCtc = ['PF_ER' => ! $pfOver && (($totals['pf_in_ctc'] ?? false) || ($totals['ctc_mode'] ?? null) === 'components'), 'PF_ADMIN' => $chargesIn, 'ESI_ER' => ($totals['esi_in_ctc'] ?? false) && $esi > 0];
         $taken = $allInCtc ? ['PF_ER' => (float) $totals['pf_employer'], 'PF_ADMIN' => (float) $totals['pf_charges'], 'ESI_ER' => $esi] : [];
         $employerPf = collect($estimate['employer'] ?? [])->contains(fn ($l) => $l['code'] === 'PF_ER');
         foreach ($estimate['employer'] ?? [] as $line) {
@@ -353,7 +355,7 @@ final class SalaryRevisions
         if (! $employerPf && (float) ($totals['pf_employer'] ?? 0) > 0) {
             $groups[$pfOver ? 'employer_over' : 'employer']['PF_ER'] = ['name' => 'Employer PF (structure estimate)', 'amount' => (float) $totals['pf_employer']];
             if ($allInCtc && (float) $totals['pf_charges'] > 0) {
-                $groups[$pfOver ? 'employer_over' : 'employer']['PF_ADMIN'] = ['name' => 'PF admin & EDLI charges (structure estimate)', 'amount' => (float) $totals['pf_charges']];
+                $groups[$chargesIn ? 'employer' : 'employer_over']['PF_ADMIN'] = ['name' => 'PF admin & EDLI charges (structure estimate)', 'amount' => (float) $totals['pf_charges']];
             }
         }
         if ($inCtc['ESI_ER'] && ! isset($groups['employer']['ESI_ER'])) {
@@ -612,7 +614,7 @@ final class SalaryRevisions
         $snapshot = new CompensationSnapshot($c->assignmentId, $c->employeeId, $c->changeId, $c->changeType, $c->structureId, $c->structureVersionId, $c->structureCode,
             $c->currency, $c->payFrequency, $ctcAnnual, $c->variableTargetAnnual, array_map('floatval', $values), $c->effectiveFrom, $c->effectiveTo, $c->approvedAt);
 
-        return new CompensationSegment($snapshot, $segment->from, $segment->to, $segment->components, $segment->parameters, $segment->ctcMode, $segment->pfInCtc, $segment->bonusInCtc);
+        return new CompensationSegment($snapshot, $segment->from, $segment->to, $segment->components, $segment->parameters, $segment->ctcMode, $segment->pfInCtc, $segment->bonusInCtc, $segment->pfChargesInCtc);
     }
 
     private function sameCurrency(CompensationSnapshot $current, mixed $currency): bool

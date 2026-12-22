@@ -52,11 +52,12 @@ it('builds the regular ECR from finalized PF lines, keeping calculated bases apa
         ->and($return->period_key)->toBe('2026-09')
         ->and($return->totals['entries'])->toBe(2)
         ->and((float) $entry->calc_ee_share)->toBe((float) $pf->firstWhere('code', 'PF_EE')->amount)
-        // Owner, 2026-11-28: EPF wages are wages under the Labour Codes — half of gross (47,170) once the basic (20,000) is
-        // less than half: 23,585. Statutory closure 2026-12-16 (D64, EPF v4): September 2026 is split by days — 1–16 Sep on
-        // the ₹15,000 ceiling, 17–30 Sep on ₹25,000 (EPFO wage-ceiling FAQ Q7): 15,000 × 16/30 + 23,585 × 14/30 = 19,006.33.
-        ->and((float) $entry->calc_epf_wages)->toBe(19006.33)
-        ->and($entry->export_epf_wages)->toBe(19006)
+        // Owner, 2026-11-28: EPF wages are wages under the Labour Codes — half of gross (46,941: from April 2026 the CTC also
+        // holds the PF charges and the welfare fund, owner 2026-12-22) once the basic (20,000) is less than half: 23,470.50.
+        // Statutory closure 2026-12-16 (D64, EPF v4): September 2026 is split by days — 1–16 Sep on the ₹15,000 ceiling,
+        // 17–30 Sep on ₹25,000 (EPFO wage-ceiling FAQ Q7): 15,000 × 16/30 + 23,470.50 × 14/30 = 18,952.90.
+        ->and((float) $entry->calc_epf_wages)->toBe(18952.9)
+        ->and($entry->export_epf_wages)->toBe(18953)
         ->and((float) $entry->calc_eps_share + (float) $entry->calc_er_share)->toBe((float) $pf->firstWhere('code', 'PF_ER')->amount)
         ->and($entry->maskedUan())->toBe('••••••••0400')
         ->and(DB::table('epf_return_entries')->where('id', $entry->id)->value('uan'))->not->toContain('100200300400')

@@ -18,10 +18,11 @@ require_once __DIR__.'/../Workflow/WorkflowTestHelpers.php';
 require_once __DIR__.'/PayrollTestHelpers.php';
 
 /*
-| Owner, 2026-12-20: "everything would be part of ctc" — from December 2026 all the company pays by law is part of the CTC,
+| Owner, 2026-12-20: "everything would be part of ctc" — from April 2026 (owner, 2026-12-22; it was December 2026) all the
+| company pays by law is part of the CTC,
 | never over it: employer PF, the PF administration and EDLI charges, employer ESI and a twelfth of the year's labour welfare
 | fund. It comes off the balancing component, whether the component's formula names it or not; the fund's own lines are still
-| posted in its own months, and months before December stay as they were.
+| posted in its own months, and months before April 2026 stay as they were.
 */
 
 beforeEach(function () {
@@ -90,16 +91,17 @@ it('gives nothing up for a scheme that does not apply to the company or the empl
         ->and($inside->gross())->toBeLessThan(21000.0)->and($inside->gross() + $inside->amount('PF_ER') + $inside->amount('PF_ADMIN'))->toBe(21000.0);
 });
 
-it('leaves months before December 2026 with the PF charges and ESI on top of the CTC', function () {
+it('leaves months before April 2026 with the PF charges and ESI on top of the CTC', function () {
     $employee = salariedEmployee(252000);
-    $november = ($this->calc)($employee, 2026, 11);
-    $december = ($this->calc)($employee, 2026, 12);
+    $march = ($this->calc)($employee, 2026, 3);
+    $april = ($this->calc)($employee, 2026, 4);
     $paidByLaw = fn ($month) => $month->amount('PF_ER') + $month->amount('PF_ADMIN') + $month->amount('ESI_ER');
 
-    expect($november->gross() + $november->amount('PF_ER'))->toBe(21000.0)->and($november->amount('PF_ADMIN'))->toBeGreaterThan(0.0)->and($november->amount('ESI_ER'))->toBeGreaterThan(0.0)
-        ->and(($this->preview)('KA', ['on' => '2026-11-30'], null, 252000)['totals'])->toMatchArray(['employer_in_ctc' => false, 'esi_in_ctc' => false, 'gross' => $november->gross()])
-        // Karnataka's fund: 9 a month set aside.
-        ->and($december->gross() + $paidByLaw($december) + 9.0)->toBe(21000.0);
+    expect($march->gross() + $march->amount('PF_ER'))->toBe(21000.0)->and($march->amount('PF_ADMIN'))->toBeGreaterThan(0.0)->and($march->amount('ESI_ER'))->toBeGreaterThan(0.0)
+        ->and(($this->preview)('KA', ['on' => '2026-03-31'], null, 252000)['totals'])->toMatchArray(['employer_in_ctc' => false, 'esi_in_ctc' => false, 'gross' => $march->gross()])
+        // Karnataka's fund: 9 a month set aside, from April 2026.
+        ->and($april->gross() + $paidByLaw($april) + 9.0)->toBe(21000.0)
+        ->and(StatutoryEngine::EMPLOYER_IN_CTC_FROM)->toBe('2026-04-01');
 });
 
 it('sets a twelfth of the company\'s yearly welfare fund aside from the balancing component, and the breakup still comes to the CTC', function (string $state, float $month, float $year) {
@@ -121,9 +123,9 @@ it('sets a twelfth of the company\'s yearly welfare fund aside from the balancin
     'every month, on the pay (Haryana)' => ['HR', 70.0, 840.0],
 ]);
 
-it('sets nothing aside for the fund where the state has no fund, and nothing before December 2026', function () {
+it('sets nothing aside for the fund where the state has no fund, and nothing before April 2026', function () {
     expect(($this->preview)('UP')['totals']['lwf_employer'])->toBe(0.0)
-        ->and(($this->preview)('MH', ['on' => '2026-11-30'])['totals']['lwf_employer'])->toBe(0.0)
+        ->and(($this->preview)('MH', ['on' => '2026-03-31'])['totals']['lwf_employer'])->toBe(0.0)
         ->and(($this->preview)('MH', ['on' => StatutoryEngine::EMPLOYER_IN_CTC_FROM])['totals']['lwf_employer'])->toBe(13.0);
 });
 
@@ -178,29 +180,30 @@ it('says so when no component takes what is left of the CTC, and adds it to a CT
     $ctc = fn (string $on, array $statutory) => $this->formulas->componentsCtc($amounts, [], ['CONV' => 20000], [], now()->parse($on), $statutory + ['pf_applies' => false, 'esi_applies' => false]);
     expect($ctc('2026-12-31', []))->toBe(240000.0)
         ->and($ctc('2026-12-31', ['lwf_state' => 'MH']))->toBe(240156.0)
-        // PF on half of the pay: 1,200 and twice 50 a month; before December only the 1,200 was counted.
+        // PF on half of the pay: 1,200 and twice 50 a month; before April 2026 only the 1,200 was counted.
         ->and($ctc('2026-12-31', ['pf_applies' => true]))->toBe(240000.0 + 1300 * 12)
-        ->and($ctc('2026-11-30', ['pf_applies' => true]))->toBe(240000.0 + 1200 * 12)
+        ->and($ctc('2026-03-31', ['pf_applies' => true]))->toBe(240000.0 + 1200 * 12)
         ->and($ctc('2026-12-31', ['esi_applies' => true]))->toBeGreaterThan(240000.0)
-        ->and($ctc('2026-11-30', ['esi_applies' => true]))->toBe(240000.0);
+        ->and($ctc('2026-03-31', ['esi_applies' => true]))->toBe(240000.0);
 });
 
-it('pays what the breakup shows, posts the fund in its own months, and leaves months before December as they were', function () {
+it('pays what the breakup shows, posts the fund in its own months, and leaves months before April 2026 as they were', function () {
     $this->company = payrollCompany(['pt_state' => 'MH', 'lwf_state' => 'MH']);
     $employee = salariedEmployee(600000);
     $segment = app(SalaryRevisions::class)->inForce($employee, today());
     $special = (float) collect(app(SalaryProposalPreview::class)->figures($employee, $segment)['preview']['rows'])->firstWhere('code', 'SPECIAL')['monthly'];
-    $november = ($this->calc)($employee, 2026, 11);
+    $march = ($this->calc)($employee, 2026, 3);
     $december = ($this->calc)($employee, 2026, 12);
     $january = ($this->calc)($employee, 2027, 1);
 
     // 13 for the fund and 234 of PF charges less, and 14 back because PF follows the lower pay.
     expect($december->amount('SPECIAL'))->toBe($special)->toBe(15337.0)->and($january->amount('SPECIAL'))->toBe($special)
-        ->and($november->amount('SPECIAL'))->toBe(15570.0)
+        // March: PF on the 15,000 wage ceiling of the time (1,800), nothing else off.
+        ->and($march->amount('SPECIAL'))->toBe(16600.0)
         ->and($december->amount('LWF_ER'))->toBe(75.0)->and($december->amount('LWF_EE'))->toBe(25.0)->and($january->amount('LWF_ER'))->toBe(0.0)
         ->and($december->amount('PF_ER'))->toBe(2816.0)->and($december->amount('PF_ADMIN'))->toBe(234.0)
         ->and($december->inputs['segments'][0]['employer_in_ctc'])->toEqual(['pf_employer' => 2816.0, 'pf_charges' => 234.0, 'lwf_employer' => 13.0, 'lwf_employer_year' => 150.0, 'lwf_state' => 'MH'])
-        ->and($november->inputs['segments'][0])->not->toHaveKey('employer_in_ctc');
+        ->and($march->inputs['segments'][0])->not->toHaveKey('employer_in_ctc');
 
     // Somebody outside the fund gives nothing up for it.
     $employee->statutoryDetail()->updateOrCreate([], ['lwf_applicable' => false]);

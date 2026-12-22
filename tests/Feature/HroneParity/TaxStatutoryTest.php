@@ -224,10 +224,10 @@ it('deducts voluntary PF on top of the statutory share, counts it under 80C and 
     app(PfOptions::class)->set($employee, '2026-09-01', 'percent', 10, 'actual', 'Employee request', $this->hr);
     $after = ($this->tax)($employee);
     // Owner, 2026-11-28: PF wages are wages under the Labour Codes — half of gross once the basic (40,000) is less: with PF on
-    // actual wages, employer PF settles at 12% of (1,00,000 − 5,660) ÷ 2 = 5,660 on wages of 47,170.
-    expect($after->amount('PF_EE'))->toBe(5660.0)       // 12% of actual PF wages (47,170), not the ceiling
-        ->and($after->amount('VPF'))->toBe(4717.0)      // 10% of PF wages
-        ->and($after->inputs['tax']['chapter_via'])->toBe(round((5660 + 4717) * 7, 2));
+    // actual wages, and from April 2026 the PF charges and LWF inside the CTC too, gross is 93,991 and PF wages 46,995.50.
+    expect($after->amount('PF_EE'))->toBe(5639.0)       // 12% of actual PF wages (46,995.50), not the ceiling
+        ->and($after->amount('VPF'))->toBe(4700.0)      // 10% of PF wages
+        ->and($after->inputs['tax']['chapter_via'])->toBe(round((5639 + 4700) * 7, 2));
 
     $later = taxedEmployee(1200000);
     app(PfOptions::class)->set($later, '2026-10-01', 'amount', 2500, null, 'From October', $this->hr);

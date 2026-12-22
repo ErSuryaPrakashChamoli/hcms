@@ -128,8 +128,10 @@ it('prorates by attendance LOP, manual LOP, mid-month joining and exit', functio
         ->and($c->amount('BASIC'))->toBe(round(20000 * 27 / 30, 2))
         ->and($c->amount('ADJ1'))->toBe(5000.0)->and($c->amount('ADJ2'))->toBe(300.0)
         // Phase 7: September 2026 uses draft EPF v2 (ceiling 25,000). Owner, 2026-11-28: PF wages under the Labour Codes
-        // (half of gross), so the CTC-balancing special allowance gives up employer PF of 2,830: monthly gross 47,170.
-        ->and($c->earnings())->toEqualWithDelta(47170 * 27 / 30 + 5000, 0.05);
+        // (half of gross), so the CTC-balancing special allowance gives up employer PF of 2,816, and from April 2026 the PF
+        // charges of 234 and LWF of 9 too: monthly gross 46,941. Each component prorated to a whole rupee (owner, 2026-12-11):
+        // special 15,341 × 27/30 = 13,806.90 → 13,807.
+        ->and($c->earnings())->toBe(18000.0 + 9000.0 + 1440.0 + 13807.0 + 5000.0);
 
     $joiner = salariedEmployee(600000);
     $joiner->update(['joining_date' => '2026-09-16']);

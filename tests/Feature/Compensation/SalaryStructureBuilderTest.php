@@ -143,15 +143,17 @@ it('puts components in calculation order, balances to CTC and previews a sample 
             ['BASIC', 'ctc_monthly * 50 / 100'], ['HRA', 'basic * 40 / 100'], ['CONV', '1600'], ['SPECIAL', 'max(0, ctc_monthly - basic - hra - conv - pf_employer - esi_employer)'],
         ]);
 
-    // 21 Sep 2026: employer PF is 12% of Basic up to the 25,000 wage ceiling.
+    // 21 Sep 2026: employer PF is 12% of Basic up to the 25,000 wage ceiling, and its charges (twice 125) are part of the CTC
+    // too from April 2026 (owner, 2026-12-22).
     $preview = $this->builder->preview($rows, 'ctc', ['ctc' => 600000, 'pf' => true]);
-    expect(collect($preview['rows'])->pluck('monthly', 'name')->all())->toEqual(['Basic' => 25000.0, 'House rent allowance' => 10000.0, 'Conveyance allowance' => 1600.0, 'Special allowance' => 10400.0])
-        ->and($preview['totals'])->toMatchArray(['breakup' => 50000.0, 'difference' => 0.0, 'pf_employer' => 3000.0])
+    expect(collect($preview['rows'])->pluck('monthly', 'name')->all())->toEqual(['Basic' => 25000.0, 'House rent allowance' => 10000.0, 'Conveyance allowance' => 1600.0, 'Special allowance' => 10150.0])
+        ->and($preview['totals'])->toMatchArray(['breakup' => 50000.0, 'difference' => 0.0, 'pf_employer' => 3000.0, 'pf_charges' => 250.0, 'pf_charges_in_ctc' => true])
         ->and($preview['warnings'])->toBe([]);
 
-    // Without the balancing component the breakup falls short, said in plain words.
+    // Without the balancing component the breakup falls short, said in plain words: 36,600 of pay and the company's PF with its
+    // charges (3,250), part of the CTC from April 2026.
     unset($rows['a']);
-    expect($this->builder->preview($rows, 'ctc', ['ctc' => 600000])['warnings'][0])->toContain('13,400 less than the monthly CTC of 50,000');
+    expect($this->builder->preview($rows, 'ctc', ['ctc' => 600000])['warnings'][0])->toContain('10,150 less than the monthly CTC of 50,000');
 });
 
 it('says what is wrong in plain words', function () {

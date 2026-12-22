@@ -192,10 +192,11 @@ final class LetterContext
         }
         // Owner, 2026-12-20: all the company pays by law is part of the CTC (employer ESI also before, when the structure took it
         // out: esi_employer, 2026-12-07). Owner, 2026-12-21: but PF where the structure has it over the CTC; and the statutory
-        // bonus where it has it inside.
+        // bonus where it has it inside. Owner, 2026-12-22: the PF charges
+        // where it has them inside.
         $totals = $preview['totals'] ?? [];
         foreach ([
-            'PF administration and EDLI charges' => ($totals['employer_in_ctc'] ?? false) && ! ($totals['pf_over_ctc'] ?? false) ? (float) $totals['pf_charges'] : 0.0,
+            'PF administration and EDLI charges' => ($totals['pf_charges_in_ctc'] ?? false) ? (float) $totals['pf_charges'] : 0.0,
             'Employer ESI' => ($totals['esi_in_ctc'] ?? false) ? (float) $totals['esi_employer'] : 0.0,
             'Employer labour welfare fund' => (float) ($totals['lwf_employer'] ?? 0),
             'Statutory bonus (paid once a year)' => (float) ($totals['bonus_set_aside'] ?? 0),

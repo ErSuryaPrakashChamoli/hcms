@@ -126,7 +126,7 @@ it('recovers notice shortfall, withdraws resignations and treats terminations as
     }
     $settlement = app(FinalSettlements::class)->calculate($case->refresh(), $this->hr);
     $recovery = $settlement->lines->firstWhere('code', 'NOTICE_RECOVERY');
-    expect($recovery)->not->toBeNull()->and($recovery->basis['served_days'])->toBe(10)->and((float) $recovery->amount)->toBe(round(20 * round(47170 / 30, 2), 2)); // September 2026 gross is 47,170: draft EPF v2, PF on wages under the Labour Codes (owner, 2026-11-28)
+    expect($recovery)->not->toBeNull()->and($recovery->basis['served_days'])->toBe(10)->and((float) $recovery->amount)->toBe(round(20 * round(46941 / 30, 2), 2)); // September 2026 gross is 46,941: draft EPF v2, PF on wages under the Labour Codes (owner, 2026-11-28), and from April 2026 the PF charges and LWF inside the CTC
 
     $this->exits->withdraw($case, 'Counter-offer accepted', $this->hr);
     expect($case->refresh()->status)->toBe('withdrawn')->and($this->employee->refresh()->lifecycle_state)->toBe(LifecycleState::Active)->and($this->employee->exit_date)->toBeNull();

@@ -66,7 +66,7 @@ it('computes the same run, bank file and engine version before and after every d
     }
     $period = PayrollPeriod::for($this->company, 2026, 9);
     $before = pcdSnapshot([$a, $b], $period);
-    expect($before[0]['version'])->toBe('payroll-2.6')->and($before[0]['net'])->toBeGreaterThan(0.0);
+    expect($before[0]['version'])->toBe('payroll-2.7')->and($before[0]['net'])->toBeGreaterThan(0.0);
 
     // Every new organisation setting at its default, written as a tenant setting.
     foreach (['payroll.claims.one_open_per_component' => false, 'payroll.claims.not_above_bills' => false, 'payroll.claims.reminder_task' => 'off', 'payroll.variable.task_day' => 0,
@@ -77,7 +77,7 @@ it('computes the same run, bank file and engine version before and after every d
     // A structure version naming its CTC mode and balancing component (SPECIAL already balances to CTC, last).
     $special = SalaryComponent::query()->where('code', 'SPECIAL')->firstOrFail();
     $version = approveStructureVersion('STANDARD', '2026-02-01', [], ['ctc_mode' => 'ctc', 'balancing_component_id' => $special->id]);
-    expect($version->formulaOptions())->toBe(['ctc_mode' => 'ctc', 'balancing_component_id' => $special->id, 'pf_in_ctc' => true, 'bonus_in_ctc' => false])
+    expect($version->formulaOptions())->toBe(['ctc_mode' => 'ctc', 'balancing_component_id' => $special->id, 'pf_in_ctc' => true, 'bonus_in_ctc' => false, 'pf_charges_in_ctc' => true])
         ->and($version->components()->where('salary_component_id', $special->id)->value('formula_override'))->toBeNull();
     // Both employees paid by bank transfer, explicitly.
     foreach ([$a, $b] as $e) {
@@ -92,7 +92,7 @@ it('computes the same run, bank file and engine version before and after every d
     expect(app(BankFile::class)->csv($run))->toBe(pcdLegacyCsv($run))
         ->and(app(BankFile::class)->groups($run))->toBe([])
         ->and(app(BankFile::class)->fileName($run))->toBe('salary-2026-09.csv')
-        ->and(PayrollEntry::query()->where('payroll_run_id', $run->id)->pluck('inputs')->every(fn ($inputs) => ($inputs['calculation_version'] ?? null) === 'payroll-2.6'))->toBeTrue();
+        ->and(PayrollEntry::query()->where('payroll_run_id', $run->id)->pluck('inputs')->every(fn ($inputs) => ($inputs['calculation_version'] ?? null) === 'payroll-2.7'))->toBeTrue();
 });
 
 it('keeps the checksum of a structure version approved without the new options', function () {

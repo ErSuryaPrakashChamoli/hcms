@@ -108,18 +108,19 @@ it('works out LWF as flat amounts in the contribution months or as a capped rate
 });
 
 it('takes PF and ESI on wages under the Labour Codes, not on basic or gross, from 21 Nov 2025', function () {
-    // 40,000 a month: basic 16,000. PF wages under the Codes are half of gross (gross = CTC less employer PF), so employer PF
-    // settles at 12% of (40,000 − PF) ÷ 2: PF 2,264, gross 37,736, wages 18,868.
+    // 40,000 a month: basic 16,000. PF wages under the Codes are half of gross, and gross is the CTC less all the company pays by
+    // law (from April 2026, owner 2026-12-22): employer PF 2,219, its charges 184, ESI 602 and a twelfth of Karnataka's fund (9),
+    // so gross 36,986 and wages 18,493.
     $employee = salariedEmployee(480000);
     $c = ($this->calc)($employee);
 
-    expect($c->gross())->toBe(37736.0)->and($c->amount('SPECIAL'))->toBe(12136.0)
-        ->and($c->amount('PF_EE'))->toBe(2264.0)->and($c->amount('PF_ER'))->toBe(2264.0)
-        ->and(collect($c->lines)->firstWhere('code', 'PF_EE')['basis'])->toMatchArray(['wage_definition' => 'code_wages', 'wages' => 18868.0, 'base' => 18868.0])
+    expect($c->gross())->toBe(36986.0)->and($c->amount('SPECIAL'))->toBe(11386.0)
+        ->and($c->amount('PF_EE'))->toBe(2219.0)->and($c->amount('PF_ER'))->toBe(2219.0)->and($c->amount('PF_ADMIN'))->toBe(184.0)
+        ->and(collect($c->lines)->firstWhere('code', 'PF_EE')['basis'])->toMatchArray(['wage_definition' => 'code_wages', 'wages' => 18493.0, 'base' => 18493.0])
         // Gross is above ₹21,000, but wages under the Codes are within it: ESI covered, on those wages.
-        ->and($c->amount('ESI_EE'))->toBe(ceil(18868 * 0.0075))
-        ->and($c->amount('ESI_ER'))->toBe(ceil(18868 * 0.0325))
-        ->and(collect($c->lines)->firstWhere('code', 'ESI_EE')['basis'])->toMatchArray(['wage_definition' => 'code_wages', 'eligibility_wages' => 18868.0, 'wages' => 18868.0]);
+        ->and($c->amount('ESI_EE'))->toBe(ceil(18493 * 0.0075))
+        ->and($c->amount('ESI_ER'))->toBe(ceil(18493 * 0.0325))
+        ->and(collect($c->lines)->firstWhere('code', 'ESI_EE')['basis'])->toMatchArray(['wage_definition' => 'code_wages', 'eligibility_wages' => 18493.0, 'wages' => 18493.0]);
 
     // Before the Codes (October 2025): PF on the basic (capped at ₹15,000), ESI tested on gross — above ₹21,000, not covered.
     $before = ($this->calc)($employee, 2025, 10);
@@ -127,10 +128,10 @@ it('takes PF and ESI on wages under the Labour Codes, not on basic or gross, fro
         ->and(collect($before->lines)->firstWhere('code', 'PF_EE')['basis']['wage_definition'])->toBe('pf_components');
 
     // Wages under the Codes above the ceiling: not covered, and the reason is recorded.
-    $higher = salariedEmployee(600000); // basic 20,000, PF 2,830, gross 47,170 → wages 23,585
+    $higher = salariedEmployee(600000); // basic 20,000, PF 2,816, charges 234, fund 9, gross 46,941 → wages 23,470.50
     $c = ($this->calc)($higher);
-    expect($c->amount('PF_EE'))->toBe(2830.0)
-        ->and($c->has('ESI_EE'))->toBeFalse()->and($c->inputs['esi_not_covered'])->toMatchArray(['eligibility_wages' => 23585.0, 'wage_ceiling' => 21000.0]);
+    expect($c->amount('PF_EE'))->toBe(2816.0)
+        ->and($c->has('ESI_EE'))->toBeFalse()->and($c->inputs['esi_not_covered'])->toMatchArray(['eligibility_wages' => 23470.5, 'wage_ceiling' => 21000.0]);
 });
 
 it('treats a state without professional tax or LWF as not applicable and deducts them by the state\'s rules where it has them', function () {
@@ -168,8 +169,8 @@ it('estimates employee PF beside employer PF from the draft rule, marked as a dr
     $segment = app(SalaryRevisions::class)->inForce($employee, today());
     $estimate = app(SalaryProposalPreview::class)->for($employee, $segment)['estimate'];
 
-    expect(collect($estimate['employee'])->firstWhere('code', 'PF_EE')['amount'])->toBe(2264.0)
-        ->and(collect($estimate['employer'])->firstWhere('code', 'PF_ER')['amount'])->toBe(2264.0)
+    expect(collect($estimate['employee'])->firstWhere('code', 'PF_EE')['amount'])->toBe(2219.0)
+        ->and(collect($estimate['employer'])->firstWhere('code', 'PF_ER')['amount'])->toBe(2219.0)
         ->and($estimate['schemes']['EPF'])->toMatchArray(['state' => 'estimated', 'verified' => false])
         ->and($estimate['schemes']['EPF']['text'])->toContain('a draft not yet verified')
         ->and($estimate['schemes']['PT']['state'])->toBe('estimated')
@@ -206,10 +207,9 @@ it('gives the same regular take-home in every month, and lists what is deducted 
     $segment = app(SalaryRevisions::class)->inForce($employee, today());
     $estimates = collect(['2026-11-01', '2026-12-01', '2027-02-01', '2027-03-01'])->mapWithKeys(fn (string $date) => [$date => app(SalaryProposalPreview::class)->figures($employee, segmentFrom($segment, $date))['estimate']]);
 
-    // 40,000 a month. November: 37,736 pay less PF 2,264, ESI 142 and PT 200. From December 2026 the CTC holds the company's ESI
-    // (602), PF charges (184) and a twelfth of Karnataka's 100 a year (9) too: 36,986 pay less PF 2,219, ESI 139 and PT 200.
-    expect($estimates->except('2026-11-01')->pluck('take_home')->unique()->values()->all())->toBe([34428.0])
-        ->and($estimates['2026-11-01']['take_home'])->toBe(35130.0);
+    // 40,000 a month. From April 2026 (owner, 2026-12-22) the CTC holds the company's PF (2,219), its charges (184), its ESI (602)
+    // and a twelfth of Karnataka's 100 a year (9): 36,986 pay less PF 2,219, ESI 139 and PT 200, the same in every month.
+    expect($estimates->pluck('take_home')->unique()->values()->all())->toBe([34428.0]);
     foreach ($estimates->only(['2026-11-01', '2026-12-01']) as $estimate) {
         $lwf = collect($estimate['some_months'])->where('scheme', 'LWF');
         expect(collect([...$estimate['employee'], ...$estimate['employer']])->pluck('code')->all())->not->toContain('LWF_EE')->not->toContain('LWF_ER')
@@ -241,9 +241,9 @@ it('counts a deduction that differs in one month at its ordinary amount, and nam
     $february = $of('2027-02-01');
 
     expect(collect($february['employee'])->firstWhere('code', 'PT')['amount'])->toBe(200.0)
-        // From December 2026 the company's ESI (601), PF charges (184) and a twelfth of Maharashtra's 150 a year (13) are in the CTC:
-        // 36,983 pay less PF 2,219, ESI 139 and PT 200, before that 37,736 less 2,264, 142 and 200.
-        ->and($november['take_home'])->toBe(35130.0)->and($february['take_home'])->toBe(34425.0);
+        // From April 2026 the company's ESI (601), PF charges (184) and a twelfth of Maharashtra's 150 a year (13) are in the CTC:
+        // 36,983 pay less PF 2,219, ESI 139 and PT 200, in November and in February alike.
+        ->and($november['take_home'])->toBe(34425.0)->and($february['take_home'])->toBe(34425.0);
     foreach ([$november, $february] as $estimate) {
         expect(collect($estimate['some_months'])->firstWhere('scheme', 'PT'))->toMatchArray(['months' => [2], 'amount' => 300.0, 'instead_of' => 200.0])
             ->and($estimate['schemes']['PT']['text'])->toContain('Professional tax: 300.00 in Feb (200.00 in the other months)')
@@ -305,20 +305,22 @@ it('shows the gratuity provision over and above CTC by default, and takes it out
     // Over and above CTC (the default): the breakup is unchanged; the provision is 4.81% of wages under the Codes.
     $figures = app(SalaryProposalPreview::class)->figures($employee, $segment);
     $special = (float) collect($figures['preview']['rows'])->firstWhere('code', 'SPECIAL')['monthly'];
-    expect($special)->toBe(12136.0)
-        ->and($figures['preview']['totals'])->toMatchArray(['gratuity_in_ctc' => false, 'gratuity_wages' => 18868.0, 'gratuity' => round(18868 * $rate), 'pf_employer' => 2264.0, 'pf_wages' => 18868.0])
-        ->and($figures['estimate']['gratuity'])->toMatchArray(['in_ctc' => false, 'amount' => round(18868 * $rate)]);
+    expect($special)->toBe(11386.0)
+        ->and($figures['preview']['totals'])->toMatchArray(['gratuity_in_ctc' => false, 'gratuity_wages' => 18493.0, 'gratuity' => round(18493 * $rate), 'pf_employer' => 2219.0, 'pf_wages' => 18493.0])
+        ->and($figures['estimate']['gratuity'])->toMatchArray(['in_ctc' => false, 'amount' => round(18493 * $rate)]);
 
     // Part of CTC: the special allowance gives up the provision, the breakup still comes to the CTC, payroll pays the same.
     CompanyStatutoryProfile::query()->where('company_id', $this->company->id)->update(['gratuity_in_ctc' => true]);
     $figures = app(SalaryProposalPreview::class)->figures($employee->refresh(), $segment);
     $totals = $figures['preview']['totals'];
     $inCtc = (float) collect($figures['preview']['rows'])->firstWhere('code', 'SPECIAL')['monthly'];
-    // CTC = gross + employer PF + gratuity: the special allowance gives up the provision (and the PF it no longer bears).
+    // CTC = gross + all the company pays by law + gratuity: the special allowance gives up the provision (and the PF, charges
+    // and ESI it no longer bears).
     expect($totals['gratuity_in_ctc'])->toBeTrue()
-        ->and($inCtc)->toBeLessThan(12136.0 - $totals['gratuity'] + 60)->toBeGreaterThan(12136.0 - $totals['gratuity'])
+        // (870 of provision, about 66 back as PF, its charges and ESI follow the lower pay.)
+        ->and($inCtc)->toBeLessThan(11386.0 - $totals['gratuity'] + 80)->toBeGreaterThan(11386.0 - $totals['gratuity'])
         ->and(abs($totals['gratuity'] - round($totals['gross'] / 2 * $rate)))->toBeLessThan(0.02)
-        ->and(abs($totals['gross'] + $totals['pf_employer'] + $totals['gratuity'] - 40000))->toBeLessThan(1.0)
+        ->and(abs($totals['gross'] + $totals['pf_employer'] + $totals['pf_charges'] + $totals['esi_employer'] + $totals['lwf_employer'] + $totals['gratuity'] - 40000))->toBeLessThan(1.0)
         ->and(abs($totals['difference']))->toBeLessThan(1.0);
     $pay = app(SalaryRevisions::class)->breakup($segment, $figures);
     expect($pay['employer'])->toHaveKey('GRATUITY')->and($pay['employer']['GRATUITY']['amount'])->toBe($totals['gratuity']);
@@ -332,8 +334,8 @@ it('will not switch ESI on for a salary whose wages under the Codes are above th
     $above = salariedEmployee(600000);
     $preview = app(SalaryProposalPreview::class);
 
-    expect($preview->esiEligibility($within, app(SalaryRevisions::class)->inForce($within, today())))->toMatchArray(['wages' => 18868.0, 'ceiling' => 21000.0, 'eligible' => true, 'code' => true])
-        ->and($preview->esiEligibility($above, app(SalaryRevisions::class)->inForce($above, today())))->toMatchArray(['wages' => 23585.0, 'eligible' => false]);
+    expect($preview->esiEligibility($within, app(SalaryRevisions::class)->inForce($within, today())))->toMatchArray(['wages' => 18493.0, 'ceiling' => 21000.0, 'eligible' => true, 'code' => true])
+        ->and($preview->esiEligibility($above, app(SalaryRevisions::class)->inForce($above, today())))->toMatchArray(['wages' => 23470.5, 'eligible' => false]);
 
     $changes = CompensationChange::query()->count();
     $result = SalaryChangeWizard::submit($above, ['change_type' => 'revision', 'effective_from' => '2026-12-01', 'salary_structure_id' => 'keep', 'basis' => 'ctc', 'ctc_mode' => 'percent',
@@ -349,14 +351,14 @@ it('will not switch ESI on for a salary whose wages under the Codes are above th
 
 it('lets the salary change wizard pick the state from a list, shows PT and LWF as not applicable where the state has none, and locks ESI above the ceiling', function () {
     Filament::getPanel('admin')->boot();
-    $employee = salariedEmployee(600000); // wages under the Codes 23,585: above the ESI ceiling
+    $employee = salariedEmployee(600000); // wages under the Codes 23,470.50: above the ESI ceiling
 
     Livewire::test(CurrentSalary::class, ['ownerRecord' => $employee, 'pageClass' => ViewEmployee::class])
         ->mountAction('reviseSalary')
         ->assertMountedActionModalSee('LWF applicable')
         ->fillForm(['change_statutory' => true, 'pt_state_code' => 'KA'])
         ->assertMountedActionModalSee('Karnataka levies professional tax and has a labour welfare fund.')
-        ->assertMountedActionModalSee('Cannot be switched on: the salary in force gives wages under the Labour Codes of ₹23,585 a month, above the ₹21,000 ESI ceiling')
+        ->assertMountedActionModalSee('Cannot be switched on: the salary in force gives wages under the Labour Codes of ₹23,470.50 a month, above the ₹21,000 ESI ceiling')
         ->fillForm(['pt_state_code' => 'UP'])
         ->assertMountedActionModalSee('Uttar Pradesh has no professional tax on salaries.')
         ->assertMountedActionModalSee('Uttar Pradesh has no labour welfare fund contribution.');

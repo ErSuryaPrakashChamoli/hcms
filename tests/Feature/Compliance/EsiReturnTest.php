@@ -28,8 +28,9 @@ beforeEach(function () {
     $this->returns = app(StatutoryReturns::class);
 
     // Owner, 2026-11-28: ESI on wages under the Labour Codes (the greater of basic and half of gross), not gross.
-    // PF is on the same wages: employer PF 1,132, gross 18,868, wages 9,434.
-    $this->low = statutoryEmployee(240000, $this->establishment, '100200300401', ['esic_number' => '3100123456']);   // gross 18,868, wages 9,434: ESI applies
+    // PF is on the same wages. From April 2026 (owner, 2026-12-22) the CTC of 20,000 holds employer PF 1,109, its charges 92,
+    // employer ESI 301 and the welfare fund 9: gross 18,489, wages 9,244.50.
+    $this->low = statutoryEmployee(240000, $this->establishment, '100200300401', ['esic_number' => '3100123456']);   // gross 18,489, wages 9,244.50: ESI applies
     $this->high = statutoryEmployee(600000, $this->establishment, '100200300400', ['esic_number' => '3100123457']);  // above the ceiling
 });
 
@@ -40,8 +41,8 @@ it('builds the ESI return from finalized ESI lines inside the rule\'s contributi
 
     expect($entry->employee_id)->toBe($this->low->id)
         ->and($entry->contribution_period)->toBe('2026-04..2026-09')
-        ->and((float) $entry->calc_wages)->toBe(9434.0)
-        ->and((float) $entry->calc_ee_contribution)->toBe(ceil(9434 * 0.0075))
+        ->and((float) $entry->calc_wages)->toBe(9244.5)
+        ->and((float) $entry->calc_ee_contribution)->toBe(ceil(9244.5 * 0.0075))
         ->and($entry->maskedIp())->toBe('••••••3456')
         ->and(DB::table('esi_return_entries')->value('ip_number'))->not->toContain('3100123456')
         ->and($return->reconciliation_status)->toBe('balanced')
@@ -56,7 +57,7 @@ it('builds the ESI return from finalized ESI lines inside the rule\'s contributi
     $return = $this->returns->export($return, $this->generator);
     $csv = $this->returns->exportContent($return, $this->filer);
     expect($return->export_filename)->toStartWith('UNVERIFIED-FORMAT_ESI_MC_')
-        ->and($csv)->toContain('"IP Number"')->toContain('"3100123456"')->toContain('"9434.00"');
+        ->and($csv)->toContain('"IP Number"')->toContain('"3100123456"')->toContain('"9244.50"');
 });
 
 it('blocks on missing, malformed and duplicate IP numbers', function () {
