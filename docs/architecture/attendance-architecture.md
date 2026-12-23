@@ -25,7 +25,27 @@ Monthly attendance upload (no device)
                       └─ AttendanceOutput → payroll-ready quantities
 ```
 
-Vendor neutrality: devices are `attendance_devices` rows with an `adapter` key (`generic`, `essl`); adapters implement `BiometricAdapter::normalise()` and return employee code, timestamp, direction, external id. The domain never references a vendor.
+Vendor neutrality: devices are `attendance_devices` rows with an `adapter` key (`generic`, `essl`, `easytime`); adapters implement `BiometricAdapter::normalise()` and return employee code, timestamp, direction, external id. The domain never references a vendor.
+
+### EasyTime Pro (HumIQ reads the database) — 2026-12-22
+
+ZKTeco EasyTime Pro keeps punches in SQL Server (`iclock_transaction`; devices in `iclock_terminal`). Instead of the device pushing, HumIQ reads them: `EasyTimeSync` (service), `humiq:attendance:easytime-sync` (every five minutes), Devices → Check / Read now.
+
+| Piece | What it does |
+|---|---|
+| Connection | `config/database.php` `easytime` (`DB_EASYTIME_*`; `DB_EASYTIME_TIMEOUT`, default 10 s). PHP needs `pdo_sqlsrv` or FreeTDS `pdo_dblib` (`php8.5-sybase`; Laravel uses it when `pdo_sqlsrv` is absent). `db:show` does not work on dblib (no server version); test with a `select`. |
+| Who may read | The organisation Markedge switches EasyTime on for: platform-controlled feature `attendance.easytime`, Platform → Tenants → **EasyTime** (operator + reason, both audit trails). One organisation at a time (the database belongs to one client): switching on a second one is refused until it is off for the first (`EasyTimeSync::switchFor`). The adapter is offered on Devices only there; one EasyTime device per organisation. |
+| What is read | Rows in id order from the device's **Read punches from** date (blank = first day of the month of the first read), optionally only some EasyTime devices (serial numbers). `attendance_devices.sync_state.cursor` is the last row read, so a row a device uploads late is still read. Changing the date or the devices reads again from the start; what is there already is a duplicate. |
+| Time | `punch_time` is the device's local time; the offset comes from `iclock_terminal.terminal_tz` (minutes; 330 = +05:30), else the SQL Server's own. It is stored per punch as `source_timezone`. |
+| Direction | `punch_state` 0/3/4 in, 1/2/5 out, 255 (no state key) auto. |
+| Identity | `external_id` = `{row id}@{punch time}`; the device + external id index makes a second read a duplicate. |
+| Matched later | A punch kept as failed for an unknown code becomes the employee's once the code is known (employee code or device user id), on the next read (`rematch`; looked at only when an employee was added or changed since `sync_state.matched_at`). |
+| Who pressed it | A read runs inside `AccessScope::withoutScoping()`, as a device push does: Read now by a scoped HR user still matches every employee. |
+| Processing | Punches go through `PunchIngestion::ingest` inside `deferProcessing()`: each employee's days (punch date and the day before) are worked out once per read through `AttendanceSheetImports::recalculate` (queue worker, or this process when none runs), not a job per punch. |
+| Limits | 500 rows a batch; a scheduled run reads at most `HUMIQ_EASYTIME_MAX_ROWS` (5,000; 0 = all), Read now 2,000. |
+| State | `sync_state`: cursor, from, ran_at, read/added/duplicates/unknown, unknown codes (50), more, error. Not fillable, not audited. A read that finds nothing does not touch `last_seen_at`, so the silence alert still works. |
+
+Unknown codes are kept as failed punches (retry after setting the employee code or device user id). The server running HumIQ must reach the EasyTime SQL Server on its port; a HumIQ hosted outside the client's network needs a VPN or tunnel, or a sync agent that pushes the same rows (`{"rows": [...]}`) to `POST /api/v1/attendance/devices/{code}/punches` of an `easytime` device.
 
 ## 2. Raw punches (`attendance_punches`)
 

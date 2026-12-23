@@ -30,6 +30,9 @@ final class PunchIngestion
     /** MS-4: whether any employee of the tenant has a device user id (memoised per ingestion run). */
     private ?bool $deviceIds = null;
 
+    /** @var array<int, array{0: string, 1: string}>|null while deferProcessing() runs: employee id => [first, last work date] */
+    private ?array $deferred = null;
+
     public function __construct(private readonly TenantContext $tenants, private readonly SettingsRepository $settings) {}
 
     /**
@@ -101,10 +104,30 @@ final class PunchIngestion
             AttendanceEvent::dispatch('attendance.punch_rejected', $employee, $punch, ['punched_at' => $at->toIso8601String(), 'source_type' => $sourceType, 'reason' => $rejected]);
         } elseif ($employee !== null) {
             AttendanceEvent::dispatch('attendance.punch_received', $employee, $punch, ['punched_at' => $at->toIso8601String(), 'direction' => $direction, 'source_type' => $sourceType]);
-            $this->queueProcessing($employee, $at);
+            $this->queueProcessing($employee, $at, sourceTimezone: $sourceTimezone);
         }
 
         return $punch;
+    }
+
+    /**
+     * Record punches without working each one's day out on its own: a sync of thousands of punches would queue a job per
+     * punch. Returns the days to work out once, per employee (the punch's own date and the one before it, where an
+     * overnight shift may still be open; never a day after the punch).
+     *
+     * @return array<int, array{0: string, 1: string}> employee id => [first date, last date]
+     */
+    public function deferProcessing(callable $work): array
+    {
+        $outer = $this->deferred;
+        $this->deferred = [];
+        try {
+            $work();
+
+            return $this->deferred;
+        } finally {
+            $this->deferred = $outer;
+        }
     }
 
     /**
@@ -136,7 +159,8 @@ final class PunchIngestion
                 'biometric',
                 $device,
                 $punch['external_id'] ?? null,
-                ['latitude' => $punch['latitude'] ?? null, 'longitude' => $punch['longitude'] ?? null, 'payload' => $punch, 'source_timezone' => $timezone, 'source_type' => 'biometric_device', 'employee_code' => $code],
+                // EasyTime: a punch may carry its own device's offset; else the device's timezone setting.
+                ['latitude' => $punch['latitude'] ?? null, 'longitude' => $punch['longitude'] ?? null, 'payload' => $punch, 'source_timezone' => $punch['timezone'] ?? $timezone, 'source_type' => 'biometric_device', 'employee_code' => $code],
             );
 
             if ($employee === null) {
@@ -223,9 +247,19 @@ final class PunchIngestion
         return hash('sha256', $this->tenants->id().'|'.$basis);
     }
 
-    private function queueProcessing(Employee $employee, Carbon $at, bool $force = false): void
+    private function queueProcessing(Employee $employee, Carbon $at, bool $force = false, ?string $sourceTimezone = null): void
     {
         if (! $force && ! $this->settings->get('attendance.process_on_punch', true)) {
+            return;
+        }
+
+        if ($this->deferred !== null) {
+            $local = $at->copy()->setTimezone($sourceTimezone ?: config('app.timezone'));
+            $from = $local->copy()->subDay()->toDateString();
+            $to = $local->toDateString();
+            [$first, $last] = $this->deferred[$employee->getKey()] ?? [$from, $to];
+            $this->deferred[$employee->getKey()] = [min($first, $from), max($last, $to)];
+
             return;
         }
 

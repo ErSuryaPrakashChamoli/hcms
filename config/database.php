@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Str;
+use Pdo\Dblib;
 use Pdo\Mysql;
 
 return [
@@ -112,6 +113,26 @@ return [
             'prefix_indexes' => true,
             // 'encrypt' => env('DB_ENCRYPT', 'yes'),
             // 'trust_server_certificate' => env('DB_TRUST_SERVER_CERTIFICATE', 'false'),
+        ],
+
+        // EasyTime Pro (ZKTeco) attendance database, read by humiq:attendance:easytime-sync (docs/architecture/
+        // attendance-architecture.md, "EasyTime Pro"). Markedge switches it on for one organisation (Platform → Tenants).
+        // A server that does not answer gives up after DB_EASYTIME_TIMEOUT seconds (FreeTDS waited 30).
+        'easytime' => [
+            'driver' => 'sqlsrv',
+            'host' => env('DB_EASYTIME_HOST'),
+            'port' => env('DB_EASYTIME_PORT', '1433'),
+            'database' => env('DB_EASYTIME_DATABASE'),
+            'username' => env('DB_EASYTIME_USERNAME'),
+            'password' => env('DB_EASYTIME_PASSWORD'),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'trust_server_certificate' => true,
+            'login_timeout' => (int) env('DB_EASYTIME_TIMEOUT', 10),
+            'options' => extension_loaded('pdo_dblib') && ! extension_loaded('pdo_sqlsrv') && class_exists(Dblib::class)
+                ? [Dblib::ATTR_CONNECTION_TIMEOUT => (int) env('DB_EASYTIME_TIMEOUT', 10)]
+                : [],
         ],
 
     ],

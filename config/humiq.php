@@ -6,6 +6,7 @@ use App\Domain\Assets\Models\AssetCategory;
 use App\Domain\Assets\Models\AssetModel;
 use App\Domain\Assets\Models\AssetSubtype;
 use App\Domain\Assets\Support\AssetAcknowledgementTaskSource;
+use App\Domain\Attendance\Adapters\EasyTimeAdapter;
 use App\Domain\Attendance\Adapters\EsslAdapter;
 use App\Domain\Attendance\Adapters\GenericJsonAdapter;
 use App\Domain\Attendance\Models\HolidayCalendar;
@@ -857,6 +858,9 @@ return [
     'features' => [
         'employee.import_export' => ['enabled' => false, 'platform' => true, 'description' => 'Bulk employee import, switched per organisation by Markedge'],
         'employee.export' => ['enabled' => false, 'platform' => true, 'description' => 'Bulk employee export, switched per organisation by Markedge'],
+        // 2026-12-22: the EasyTime Pro database set up on this server belongs to one client; Markedge switches it on for that
+        // organisation (Platform → Tenants → EasyTime), for one organisation at a time (EasyTimeSync::switchFor).
+        'attendance.easytime' => ['enabled' => false, 'platform' => true, 'description' => 'EasyTime Pro punches read from this server\'s EasyTime database, switched per organisation by Markedge'],
         'organisation.designer' => ['enabled' => false, 'description' => 'Visual organisation designer'],
         'audit.sensitive_access' => ['enabled' => true, 'description' => 'Audit views of sensitive fields'],
         'configuration.approval' => ['enabled' => false, 'description' => 'Medium and high-risk configuration changes need approval'],
@@ -5091,6 +5095,16 @@ return [
         'adapters' => [
             'generic' => ['label' => 'Generic JSON', 'driver' => GenericJsonAdapter::class],
             'essl' => ['label' => 'eSSL (push)', 'driver' => EsslAdapter::class],
+            // HumIQ reads the punches itself (EasyTimeSync); a sync agent may also push the same rows to the device API.
+            'easytime' => ['label' => 'EasyTime Pro', 'driver' => EasyTimeAdapter::class],
+        ],
+        // EasyTime Pro (ZKTeco): the database connection (config/database.php). Who reads it is the platform-controlled
+        // feature attendance.easytime (one organisation at a time). Rows are read in batches; a run reads at most max_rows (0 = all).
+        'easytime' => [
+            'connection' => env('HUMIQ_EASYTIME_CONNECTION', 'easytime'),
+            'batch' => 500,
+            'max_rows' => (int) env('HUMIQ_EASYTIME_MAX_ROWS', 5000),
+            'sync_now_rows' => 2000,
         ],
     ],
 

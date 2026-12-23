@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Tenants\Tables;
 
+use App\Domain\Attendance\Services\EasyTimeSync;
 use App\Domain\Employment\Imports\EmployeeImports;
 use App\Domain\Platform\Enums\TenantStatus;
 use App\Domain\Platform\Models\Tenant;
@@ -37,6 +38,8 @@ class TenantsTable
                     ->state(fn (Tenant $record) => app(FeatureFlags::class)->enabledFor($record, EmployeeImports::FEATURE)),
                 IconColumn::make('employee_export')->label('Employee export')->boolean()
                     ->state(fn (Tenant $record) => app(FeatureFlags::class)->enabledFor($record, EmployeeImports::EXPORT_FEATURE)),
+                IconColumn::make('easytime')->label('EasyTime')->boolean()->visible(fn () => app(EasyTimeSync::class)->configured())
+                    ->state(fn (Tenant $record) => app(FeatureFlags::class)->enabledFor($record, EasyTimeSync::FEATURE)),
                 TextColumn::make('created_at')->dateTime()->sortable()->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
@@ -107,6 +110,25 @@ class TenantsTable
                                 $export ? 'export '.($data['export'] ? 'switched on' : 'switched off') : null,
                             ]);
                             Notification::make()->success()->title($changes === [] ? 'No change' : 'Employee '.implode(', ', $changes))->send();
+                        } catch (RuntimeException $e) {
+                            Notification::make()->danger()->title($e->getMessage())->send();
+                        }
+                    }),
+                // 2026-12-22: which organisation reads this server's EasyTime database (one at a time; EasyTimeSync::switchFor).
+                Action::make('easytime')
+                    ->label('EasyTime')
+                    ->icon('heroicon-o-finger-print')
+                    ->visible(fn () => app(EasyTimeSync::class)->configured())
+                    ->modalHeading(fn (Tenant $record) => "EasyTime for {$record->name}")
+                    ->fillForm(fn (Tenant $record) => ['enabled' => app(FeatureFlags::class)->enabledFor($record, EasyTimeSync::FEATURE)])
+                    ->schema([
+                        Toggle::make('enabled')->label('Read EasyTime punches'),
+                        Textarea::make('reason')->required()->minLength(5)->maxLength(1000),
+                    ])
+                    ->action(function (Tenant $record, array $data, EasyTimeSync $easyTime) {
+                        try {
+                            $changed = $easyTime->switchFor($record, (bool) $data['enabled'], auth()->user(), $data['reason']);
+                            Notification::make()->success()->title($changed ? 'EasyTime '.($data['enabled'] ? 'switched on' : 'switched off') : 'No change')->send();
                         } catch (RuntimeException $e) {
                             Notification::make()->danger()->title($e->getMessage())->send();
                         }

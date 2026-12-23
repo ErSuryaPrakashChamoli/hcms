@@ -27,6 +27,8 @@ Schedule::command('humiq:leave:accrue')->dailyAt('01:00')->withoutOverlapping()-
 Schedule::command('humiq:leave:expire-comp-off')->dailyAt('01:15')->withoutOverlapping()->onOneServer();
 Schedule::command('humiq:attendance:absence-alerts')->dailyAt('07:30')->withoutOverlapping()->onOneServer();
 Schedule::command('humiq:attendance:device-alerts')->hourly()->withoutOverlapping()->onOneServer();
+// 2026-12-22: EasyTime Pro punches into attendance (does nothing until EasyTime is switched on for an organisation).
+Schedule::command('humiq:attendance:easytime-sync')->everyFiveMinutes()->withoutOverlapping(20)->onOneServer();
 Schedule::command('humiq:lifecycle:confirmation-reviews')->dailyAt('06:15')->withoutOverlapping()->onOneServer();
 Schedule::command('humiq:lifecycle:retirement-due')->dailyAt('06:20')->withoutOverlapping()->onOneServer();
 // Fixed-term contracts: HR and the line manager are told a contract ends within employee.contract.expiry_alert_days (once per end date).

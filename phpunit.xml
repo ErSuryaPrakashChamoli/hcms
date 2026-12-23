@@ -46,5 +46,8 @@
         <env name="HUMIQ_OUTBOUND_ALLOW_HTTP" value="false"/>
         <env name="HUMIQ_OUTBOUND_ALLOWED_HOSTS" value=""/>
         <env name="HUMIQ_OUTBOUND_ALLOWED_PORTS" value="443,80,8443,8080"/>
+        <!-- The tests never read a real EasyTime server: they set up their own in-memory one. -->
+        <env name="DB_EASYTIME_HOST" value=""/>
+        <env name="DB_EASYTIME_PASSWORD" value=""/>
     </php>
 </phpunit>
