@@ -8,7 +8,9 @@ use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\EmployeeStatutoryDetail;
 use App\Domain\Employment\Models\RecruitmentHandOver;
 use App\Domain\Enterprise\Models\WebhookDelivery;
+use App\Domain\Exit\Models\RecruitmentSeparationRequest;
 use App\Domain\Lifecycle\Enums\LifecycleState;
+use App\Domain\Lifecycle\Services\LifecycleEngine;
 use App\Domain\Onboarding\Support\ProfileSections;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\Department;
@@ -163,4 +165,24 @@ it('sends document.correction_requested in the shape RecruitmentEdge\'s committe
     expect(ackShape($ack))->toBe(ackShape(rmsFixture('document.correction_requested')))
         ->and($ack['data']['document']['id'])->toBe('DOC-C48E3F15D1F7B4112CF58C11')
         ->and(array_keys($ack['subject']))->toBe(array_keys(rmsFixture('document.correction_requested')['subject']));
+});
+
+it('accepts RecruitmentEdge\'s committed separation.raised request exactly as sent, for the person it handed over (contract 1.4)', function () {
+    Storage::fake(config('humiq.documents.disk'));
+    Http::fake(['https://rms.example.com/*' => Http::response('not the fixture file', 200, ['Content-Type' => 'application/pdf'])]);
+    ['body' => $body, 'headers' => $headers] = $this->handedOver['request'];
+    ($this->post)($body, $headers)->assertStatus(202);
+    // The person joined on 4 Jan 2027 as ACM00421, the code the fixture names (HumIQ's series gives another one here).
+    $joiner = Employee::query()->where('source', 'rms')->sole();
+    $joiner->forceFill(['employee_code' => 'ACM00421'])->save();
+    $this->travelTo('2027-01-08 09:00:10');
+    app(LifecycleEngine::class)->transition(rmsDetailsChecked($joiner->refresh()), LifecycleState::Joined, '2027-01-04', 'Joined');
+    $separation = rmsFixture('separation.raised');
+    expect(json_decode($separation['request']['body'], true))->toBe($separation['envelope']);
+
+    ($this->post)($separation['request']['body'], $separation['request']['headers'])->assertStatus(202);
+
+    expect(RecruitmentSeparationRequest::query()->sole())
+        ->employee_id->toBe($joiner->id)->status->toBe('pending')->rms_reference->toBe('SEP-2027-000001')->exit_type->toBe('absconding')
+        ->alert->toBe('high')->days_served->toBe(4)->raised_by_name->toBe('Ravi Kumar')->remarks->toBe('Has not come in since Monday; phone switched off.');
 });

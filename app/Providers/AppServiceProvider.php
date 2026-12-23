@@ -177,12 +177,14 @@ use App\Domain\Enterprise\Policies\EnterprisePolicy;
 use App\Domain\Enterprise\Services\WebhookEventBridge;
 use App\Domain\Entitlements\Services\EntitlementStateStore;
 use App\Domain\Entitlements\Services\ShadowRecorder;
+use App\Domain\Exit\Events\ExitEvent;
 use App\Domain\Exit\Models\ExitCase;
 use App\Domain\Exit\Models\ExitClearance;
 use App\Domain\Exit\Models\ExitInterview;
 use App\Domain\Exit\Models\FinalSettlement;
 use App\Domain\Exit\Policies\ExitCasePolicy;
 use App\Domain\Exit\Policies\SettlementPolicy;
+use App\Domain\Exit\Services\RecruitmentSeparations;
 use App\Domain\Experience\Contracts\SurveyTaskProvider;
 use App\Domain\Experience\Services\ApprovalCenter;
 use App\Domain\Experience\Services\ExperienceNavigation;
@@ -621,6 +623,8 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(EmployeeLifecycleChanged::class, AutoStartOnboarding::class);
         // RMS integration: a recruitment hand-over follows its joiner (joined, not joining, re-employed).
         Event::listen(EmployeeLifecycleChanged::class, SyncRecruitmentHandOver::class);
+        // RMS contract 1.4: every exit of an employee a recruitment system handed over goes back to it (employee.separation_*).
+        Event::listen(ExitEvent::class, fn (ExitEvent $event) => app(RecruitmentSeparations::class)->exitEvent($event));
         // Employee intake: a rejected document a recruitment system sent → that system is asked for a corrected one.
         Event::listen(DocumentReviewed::class, RequestRecruitmentDocumentCorrection::class);
         Event::listen(WorkflowCompleted::class, LeaveWorkflowBridge::class);

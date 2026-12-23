@@ -58,7 +58,9 @@ final class RecruitmentHandOvers
 {
     public const EVENT_TYPES = ['offer.released', 'offer.accepted', 'offer.revised', 'offer.withdrawn', 'offer.declined', 'joining.date_changed', 'candidate.updated',
         // Employee intake: the recruitment system's formal hand-over of a selected candidate once its own steps are complete.
-        'candidate.handed_over'];
+        'candidate.handed_over',
+        // Contract 1.4: a person it handed over has left, or that is taken back (RecruitmentSeparations, not handle()).
+        'separation.raised', 'separation.withdrawn'];
 
     /** Offer fields each event type records on the hand-over (the rest of its payload is RMS's current view, not a change). */
     private const OBSERVES = [
@@ -735,7 +737,8 @@ final class RecruitmentHandOvers
     }
 
     /** Waits while an earlier event of the same application is unfinished (the hub releases it when that one ends). */
-    private function assertTurn(InboundEvent $event, IntegrationSystem $system, string $application): void
+    /** An event waits while an earlier event of the same application is unfinished (also for RecruitmentSeparations). */
+    public function assertTurn(InboundEvent $event, IntegrationSystem $system, string $application): void
     {
         $earlier = InboundEvent::query()->where('integration_system_id', $system->id)->where('subject_reference', $application)->where('id', '<', $event->id)
             ->whereNotIn('status', ['succeeded', 'failed', 'dead_letter'])->orderBy('id')->first(['id', 'event_type', 'status']);

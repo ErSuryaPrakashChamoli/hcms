@@ -270,3 +270,28 @@ Who wins, HR or RMS (`RecruitmentProfiles`):
 | Bank details are not taken | Owner's rule since the first version; the joiner or HR enters them in HumIQ |
 
 Tests: `tests/Feature/Integration/RecruitmentOnboardingDetailsTest.php`, `RecruitmentMastersTest.php`.
+
+## 14. Separations, raised either side (contract 1.4, 2026-12-22)
+
+Owner's requirement: a person RMS handed over who has left is separated from RMS or from HumIQ, and both sides and the
+people concerned are told. Contract: `docs/api/rms-handover-contract.md` §6a.
+
+- **From RMS**: `separation.raised` / `separation.withdrawn` go through `RecruitmentEventHandler` to
+  `Exit\Services\RecruitmentSeparations` (not `RecruitmentHandOvers::handle`; the same `assertTurn` order per application).
+  A request (`RecruitmentSeparationRequest`, table `recruitment_separation_requests`, migration `2027_03_24_100001`) waits
+  for HR in the Approval Center (`ExitApprovalSource` kind `recruitment_separation`; `exit.manage`, the employee in scope,
+  never the leaver), and HR is told in HumIQ and by e-mail (`exit.recruitment_separation_received` / `_withdrawn`).
+- **Approve**: `Exits::initiate` with the requested type, notice 0, resignation date = last working day = RMS's day (the exit
+  policy's backdate limit still applies: HR then opens the exit themselves with other dates, which approves the request too);
+  a resignation is accepted at once when acceptance is required; `Exits::endAccess` ends the sign-in when the last day has
+  come; the clearance starts at once (inside the lead window) and the full and final follows as for any exit. **Reject**
+  needs a reason, which is sent to RMS (`employee.separation_rejected`).
+- **To RMS**: `RecruitmentSeparations::exitEvent` (listener on `ExitEvent`) publishes `employee.separation_started`,
+  `_withdrawn`, `_date_changed`, `_completed` for every exit of an employee with a hand-over, to that integration's endpoint
+  only, with the RMS reference when the exit answers a request (`origin: rms`), else `origin: humiq`. The exit's free-text
+  reason and notes never leave HumIQ.
+- Refusals (`handover.rejected` through `RecruitmentAcknowledgements`): `unknown_employee`, `employee_mismatch`,
+  `not_employed`, `separation_pending`, `already_approved`.
+- The migration adds the two event types and the five webhooks to existing recruitment connections (a deliberate exception
+  to "new webhooks only when ticked", so the channel works on connections made before 1.4). Tests: `tests/Feature/Integration/RecruitmentSeparationsTest.php`,
+  `tests/Feature/Intake/RmsContractFixturesTest.php` (RMS's committed `separation.raised`).

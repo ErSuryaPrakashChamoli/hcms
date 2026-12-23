@@ -106,6 +106,8 @@ final class DataInventory
         'employment' => ['confirmation_reviews', 'workforce_reasons', 'clearance_checklists', 'transfer_requests', 'feedback_requests', 'alumni_profiles', 'alumni_requests', 'bgv_cases', 'bgv_checks', 'employee_contracts', 'employee_import_rows', 'employee_imports', 'employee_lifecycle_transitions', 'employee_positions', 'employee_timeline_entries', 'employees', 'exit_cases', 'exit_clearances', 'exit_interviews', 'exit_withdrawal_requests', 'exit_notice_decisions', 'final_settlement_lines', 'final_settlements', 'onboarding_plans', 'onboarding_tasks', 'onboarding_template_items', 'onboarding_templates', 'reporting_relationships',
             // RMS integration: recruitment hand-overs (RMS references, the offer and the candidate's details as RMS sent them; pay and details encrypted).
             'recruitment_hand_overs',
+            // RMS contract 1.4: separations a recruitment system raised (its reference, dates, reason, remarks, who raised it, HR's decision).
+            'recruitment_separation_requests',
             // HR's check of a joiner's details before joining (section, who, when; no personal data).
             'joiner_checks',
             // HCM programme: extensions of employees' contracts (dates, reason, who decided).
