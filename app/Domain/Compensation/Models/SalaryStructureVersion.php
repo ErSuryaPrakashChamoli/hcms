@@ -55,15 +55,37 @@ class SalaryStructureVersion extends Model
 
     protected $attributes = ['status' => 'draft', 'currency' => 'INR', 'pay_frequency' => 'monthly', 'ctc_mode' => 'ctc', 'lock_version' => 0] + self::CTC_CHOICES;
 
+    /** Owner, 2026-12-23: only while CompensationStructures::restartFrom corrects the dates (correctingDates). */
+    private static bool $correctingDates = false;
+
+    /**
+     * Run a correction of approved versions' dates: the start of one moved, an earlier one closed again. Nothing else of
+     * an approved version changes in it.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    public static function correctingDates(callable $callback): mixed
+    {
+        self::$correctingDates = true;
+        try {
+            return $callback();
+        } finally {
+            self::$correctingDates = false;
+        }
+    }
+
     protected static function booted(): void
     {
         static::updating(function (self $version): void {
             $was = $version->getRawOriginal('status');
-            $content = array_intersect(array_keys($version->getDirty()), self::CONTENT);
+            $content = array_values(array_diff(array_intersect(array_keys($version->getDirty()), self::CONTENT), self::$correctingDates ? ['effective_from'] : []));
             if ($content !== [] && $was !== 'draft') {
                 throw new CompensationRuleViolation('Only a draft structure version is edited; a correction is a new version ('.implode(', ', $content).').');
             }
-            if ($version->isDirty('effective_to') && in_array($was, self::APPROVED, true) && $version->getRawOriginal('effective_to') !== null) {
+            if (! self::$correctingDates && $version->isDirty('effective_to') && in_array($was, self::APPROVED, true) && $version->getRawOriginal('effective_to') !== null) {
                 throw new CompensationRuleViolation('An approved structure version is closed only once.');
             }
         });

@@ -125,6 +125,25 @@ draft ─submit─► pending_approval ─approve (≠ preparer)─► scheduled
   - closes the previous version the day before;
   - is refused inside a finalized payroll period (`PayrollClosureReader::latestClosedPeriodEnd`);
   - is refused on or before an approved version's start.
+- **Starting the current version earlier (owner, 2026-12-23):** for a version approved with too late a
+  start date, while no payroll on those months is finalised. Example: Markedge set up STANDARD in
+  December 2026 as v2, v3 and v4, one day apart, so a pay change dated 1 Dec read v2's formulas.
+  - Run on the server: `php artisan humiq:structure:restart {tenant} {structure} {from} --by=<email>
+    --reason=…`. It shows the plan; `--apply` makes the change.
+  - The version in force today keeps its setup and its approval and starts on the date. Its checksum is
+    recomputed.
+  - The approved versions it then covers are archived. So is an earlier version that no active salary
+    on the structure falls in.
+  - An earlier version that a salary does fall in ends the day before instead.
+  - Nothing is deleted. Each change is audited (ARCHIVE, CORRECTED) with the reason and the person.
+  - Refused:
+    - when a finalised payroll period ends on or after the date;
+    - while a draft or a version awaiting approval exists;
+    - when the date is not earlier than the current start;
+    - without compensation approve permission.
+  - Open payroll runs in the months covered are listed for recalculation.
+  - The model guard lets only the start date move, and an earlier version close again, and only inside
+    `SalaryStructureVersion::correctingDates()` (`CompensationStructures::restartFrom`).
 - **Activation:** the daily processor turns a scheduled version active on its date and supersedes the
   one before it.
 - **Parameters and formula check (§30):** a version carries `parameters`, named numbers its formulas

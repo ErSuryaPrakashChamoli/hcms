@@ -6,6 +6,7 @@ use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Compensation\Events\CompensationEvent;
 use App\Domain\Compensation\Exceptions\CompensationRuleViolation;
+use App\Domain\Compensation\Models\EmployeeSalaryAssignment;
 use App\Domain\Compensation\Models\SalaryStructure;
 use App\Domain\Compensation\Models\SalaryStructureComponent;
 use App\Domain\Compensation\Models\SalaryStructureVersion;
@@ -185,6 +186,93 @@ final class CompensationStructures
             $before = $version->status;
             $version->update(['status' => 'archived', 'archived_at' => now()]);
             $this->audit->record(AuditAction::Archive, 'compensation', $version, [['field' => 'status', 'before' => $before, 'after' => 'archived']], $reason, actor: $actor);
+        });
+    }
+
+    /**
+     * Owner, 2026-12-23: a structure's current version in force from an earlier date — the correction for a version approved
+     * with too late a start while no payroll on those months is finalised (a workspace being set up). The current version
+     * keeps its setup and its approval and starts on the date. The approved versions it then covers are archived, and so is
+     * an earlier one no salary on the structure falls in; an earlier one a salary falls in ends the day before. Versions are
+     * archived, never deleted. Refused when a finalised payroll period ends on or after the date, or while the structure has
+     * a draft or a version awaiting approval. With $apply false, only the plan. Audited.
+     *
+     * @return array{current: SalaryStructureVersion, was_from: string, from: string, archive: list<SalaryStructureVersion>, close: list<SalaryStructureVersion>}
+     */
+    public function restartFrom(SalaryStructure $structure, CarbonInterface|string $from, User $actor, string $reason, bool $apply = true): array
+    {
+        $this->authorise($actor, 'compensation.approve');
+        if (trim($reason) === '') {
+            throw new CompensationRuleViolation('Starting a structure version earlier needs a reason.');
+        }
+        $from = Carbon::parse($from)->startOfDay();
+
+        return DB::transaction(function () use ($structure, $from, $actor, $reason, $apply) {
+            SalaryStructure::query()->whereKey($structure->id)->lockForUpdate()->firstOrFail();
+            $versions = SalaryStructureVersion::query()->where('salary_structure_id', $structure->id)->orderBy('effective_from')->orderBy('version')->lockForUpdate()->get();
+            if (($open = $versions->first(fn (SalaryStructureVersion $v) => in_array($v->status, ['draft', 'pending_approval'], true))) !== null) {
+                throw new CompensationRuleViolation('Version '.$open->version.' is '.str_replace('_', ' ', $open->status).': approve or archive it first.');
+            }
+            $current = $versions->first(fn (SalaryStructureVersion $v) => $v->status === 'active');
+            if ($current === null) {
+                throw new CompensationRuleViolation($structure->code.' has no version in force today.');
+            }
+            if ($from->gte($current->effective_from)) {
+                throw new CompensationRuleViolation('Version '.$current->version.' already starts on '.$current->effective_from->toDateString().'; the date must be earlier.');
+            }
+            $closed = $this->closure->latestClosedPeriodEnd();
+            if ($closed !== null && $from->lte($closed)) {
+                throw new CompensationRuleViolation('Payroll is finalized through '.Carbon::parse($closed)->toDateString().'; version '.$current->version.' from '.$from->toDateString().' would change a closed payroll period.');
+            }
+
+            $dayBefore = $from->copy()->subDay();
+            $archive = [];
+            $close = [];
+            foreach ($versions as $version) {
+                if ($version->is($current) || ! in_array($version->status, ['active', 'superseded'], true)) {
+                    continue;
+                }
+                if ($version->effective_from->gte($from)) {
+                    $archive[] = $version; // wholly covered by the current version once it starts on the date
+
+                    continue;
+                }
+                $end = $version->effective_to === null || $version->effective_to->gt($dayBefore) ? $dayBefore : $version->effective_to;
+                $inUse = EmployeeSalaryAssignment::query()->withoutGlobalScope(AccessScope::class)->where('salary_structure_id', $structure->id)->where('status', 'active')
+                    ->whereDate('effective_from', '<=', $end->toDateString())
+                    ->where(fn ($q) => $q->whereNull('effective_to')->orWhereDate('effective_to', '>=', $version->effective_from->toDateString()))->exists();
+                if (! $inUse) {
+                    $archive[] = $version;
+                } elseif ($version->effective_to === null || $version->effective_to->gt($dayBefore)) {
+                    $close[] = $version;
+                }
+            }
+            $plan = ['current' => $current, 'was_from' => $current->effective_from->toDateString(), 'from' => $from->toDateString(), 'archive' => $archive, 'close' => $close];
+            if (! $apply) {
+                return $plan;
+            }
+
+            SalaryStructureVersion::correctingDates(function () use ($current, $from, $dayBefore, $archive, $close, $actor, $reason, $plan) {
+                foreach ($archive as $version) {
+                    $before = $version->status;
+                    $version->withAuditReason($reason)->update(['status' => 'archived', 'archived_at' => now()]);
+                    $this->audit->record(AuditAction::Archive, 'compensation', $version, [['field' => 'status', 'before' => $before, 'after' => 'archived']], $reason, actor: $actor,
+                        metadata: ['structure' => $version->structure?->code, 'version' => $version->version, 'replaced_by_version' => $current->version]);
+                }
+                foreach ($close as $version) {
+                    $before = $version->effective_to?->toDateString();
+                    $version->withAuditReason($reason)->update(['effective_to' => $dayBefore->toDateString()]);
+                    $this->audit->record(AuditAction::Corrected, 'compensation', $version, [['field' => 'effective_to', 'before' => $before, 'after' => $dayBefore->toDateString()]], $reason, actor: $actor,
+                        effectiveDate: $dayBefore, metadata: ['structure' => $version->structure?->code, 'version' => $version->version]);
+                }
+                $current->effective_from = $from;
+                $current->checksum = $this->checksum($current);
+                $current->withAuditReason($reason)->save();
+                $this->audit->record(AuditAction::Corrected, 'compensation', $current, [['field' => 'effective_from', 'before' => $plan['was_from'], 'after' => $plan['from']]], $reason, actor: $actor,
+                    effectiveDate: $from, metadata: ['structure' => $current->structure?->code, 'version' => $current->version, 'archived_versions' => array_map(fn (SalaryStructureVersion $v) => $v->version, $archive)]);
+            });
+
+            return ['current' => $current->refresh()] + $plan;
         });
     }
 
