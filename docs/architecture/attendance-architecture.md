@@ -45,6 +45,8 @@ ZKTeco EasyTime Pro keeps punches in SQL Server (`iclock_transaction`; devices i
 | Limits | 500 rows a batch; a scheduled run reads at most `HUMIQ_EASYTIME_MAX_ROWS` (5,000; 0 = all), Read now 2,000. |
 | State | `sync_state`: cursor, from, ran_at, read/added/duplicates/unknown, unknown codes (50), more, error. Not fillable, not audited. A read that finds nothing does not touch `last_seen_at`, so the silence alert still works. |
 
+**Attendance → EasyTime** (`EasyTimeRecords` page, `EasyTimeBrowser` service): EasyTime's own records, read-only, for whoever has `attendance.manage` where EasyTime is switched on. Punches (today by default; date, device, code or name) with what HumIQ made of each row (Added + employee, Unknown code, Refused, Excluded, Not read yet), employees with the HumIQ employee each code belongs to and their last punch, and the devices (serial, IP, last heard, people). Built on Filament custom-data tables (no Eloquent model on the foreign database); no passwords, identity or phone numbers are read. Linked from the Time office desk.
+
 Unknown codes are kept as failed punches (retry after setting the employee code or device user id). The server running HumIQ must reach the EasyTime SQL Server on its port; a HumIQ hosted outside the client's network needs a VPN or tunnel, or a sync agent that pushes the same rows (`{"rows": [...]}`) to `POST /api/v1/attendance/devices/{code}/punches` of an `easytime` device.
 
 ## 2. Raw punches (`attendance_punches`)

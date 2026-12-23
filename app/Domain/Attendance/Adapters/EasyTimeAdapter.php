@@ -22,7 +22,7 @@ final class EasyTimeAdapter implements BiometricAdapter
         $punches = [];
         foreach ((array) ($payload['rows'] ?? []) as $row) {
             $row = (array) $row;
-            $at = $this->localTime($row['punch_time'] ?? null);
+            $at = self::localTime($row['punch_time'] ?? null);
             $punches[] = [
                 'employee_code' => trim((string) ($row['emp_code'] ?? '')),
                 'punched_at' => $at ?? '',
@@ -32,7 +32,7 @@ final class EasyTimeAdapter implements BiometricAdapter
                     '1', '2', '5' => 'out',
                     default => 'auto',
                 },
-                'external_id' => isset($row['id']) && $at !== null ? $row['id'].'@'.$at : null,
+                'external_id' => self::externalId($row),
                 'latitude' => is_numeric($row['latitude'] ?? null) && (float) $row['latitude'] != 0.0 ? (float) $row['latitude'] : null,
                 'longitude' => is_numeric($row['longitude'] ?? null) && (float) $row['longitude'] != 0.0 ? (float) $row['longitude'] : null,
                 'terminal_sn' => isset($row['terminal_sn']) ? trim((string) $row['terminal_sn']) : null,
@@ -61,8 +61,16 @@ final class EasyTimeAdapter implements BiometricAdapter
         return sprintf('%s%02d:%02d', $minutes < 0 ? '-' : '+', intdiv(abs($minutes), 60), abs($minutes) % 60);
     }
 
+    /** How a row is known in HumIQ (attendance_punches.external_id): its row id with its time, "368285@2026-12-22 08:30:32". */
+    public static function externalId(array $row): ?string
+    {
+        $at = self::localTime($row['punch_time'] ?? null);
+
+        return isset($row['id']) && $at !== null ? $row['id'].'@'.$at : null;
+    }
+
     /** The punch time as written on the device, to the second ("2026-12-22 09:01:07"); null when it cannot be read. */
-    private function localTime(mixed $value): ?string
+    public static function localTime(mixed $value): ?string
     {
         if ($value === null || trim((string) $value) === '') {
             return null;

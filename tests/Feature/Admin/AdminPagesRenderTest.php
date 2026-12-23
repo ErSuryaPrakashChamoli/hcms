@@ -33,7 +33,7 @@ it('renders every tenant-facing admin page', function () {
     $this->get(RoleResource::getUrl('create'))->assertOk();
     $this->get(RoleResource::getUrl('edit', ['record' => Role::query()->where('slug', 'employee')->firstOrFail()]))->assertOk();
     $this->get(TenantSettingResource::getUrl('index', ['search' => 'branding']))->assertOk()->assertSee('branding.primary_colour'); // the list pages by key
-    $this->get(TenantFeatureResource::getUrl('index'))->assertOk()->assertSee('organisation.designer');
+    $this->get(TenantFeatureResource::getUrl('index', ['search' => 'designer']))->assertOk()->assertSee('organisation.designer'); // the list pages by key
     $this->get(AuditEventResource::getUrl('index'))->assertOk()->assertSee('Create');
 });
 

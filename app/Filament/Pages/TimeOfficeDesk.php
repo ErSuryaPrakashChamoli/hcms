@@ -195,6 +195,7 @@ class TimeOfficeDesk extends OperationsDeskPage
                 ['label' => 'Leave types', 'target' => LeaveTypeResource::class],
                 ['label' => 'Policies (attendance, time office, check-in, leave)', 'target' => PolicyResource::class],
                 ['label' => 'Attendance devices', 'target' => AttendanceDeviceResource::class],
+                ['label' => 'EasyTime records', 'target' => EasyTimeRecords::class],
             ]],
         ];
     }
