@@ -168,7 +168,7 @@ it('reads EasyTime only for the organisation Markedge switched it on for, one at
         ->callTableAction('easytime', $this->tenant, data: ['enabled' => false, 'reason' => 'Client moved to Other'])->assertHasNoTableActionErrors()
         ->callTableAction('easytime', $other, data: ['enabled' => true, 'reason' => 'Client moved to Other'])->assertHasNoTableActionErrors()
         ->assertNotified('EasyTime switched on');
-    expect($this->sync->readers()->pluck('id')->all())->toBe([$other->id])
+    expect(app(EasyTimeSync::class)->readers()->pluck('id')->all())->toBe([$other->id]) // a new request
         ->and(AuditEvent::query()->withoutTenancy()->where('action', 'FEATURE_CHANGED')->where('reason', 'Client moved to Other')->count())->toBe(4);
 
     actAsTenant($other);

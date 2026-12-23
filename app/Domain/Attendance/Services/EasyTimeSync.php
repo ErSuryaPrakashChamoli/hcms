@@ -9,7 +9,6 @@ use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Platform\Models\Tenant;
-use App\Domain\Platform\Models\TenantFeature;
 use App\Domain\Platform\Services\FeatureFlags;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Database\ConnectionInterface;
@@ -63,9 +62,8 @@ final class EasyTimeSync
     /** @return Collection<int, Tenant> the organisations EasyTime is switched on for (one, unless set by hand) */
     public function readers(): Collection
     {
-        $ids = TenantFeature::query()->withoutTenancy()->where('feature', self::FEATURE)->where('enabled', true)->pluck('tenant_id');
-
-        return Tenant::query()->whereIn('id', $ids)->orderBy('id')->get();
+        // Each organisation's own switch, as allowed() reads it (no read across organisations' rows).
+        return Tenant::query()->orderBy('id')->get()->filter(fn (Tenant $tenant) => $this->flags->enabledFor($tenant, self::FEATURE))->values();
     }
 
     /**

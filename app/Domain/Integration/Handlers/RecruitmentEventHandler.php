@@ -5,6 +5,7 @@ namespace App\Domain\Integration\Handlers;
 use App\Domain\Employment\Services\RecruitmentAcknowledgements;
 use App\Domain\Employment\Services\RecruitmentHandOvers;
 use App\Domain\Employment\Support\RecruitmentOffer;
+use App\Domain\Exit\Services\RecruitmentSeparations;
 use App\Domain\Integration\Contracts\InboundEventHandler;
 use App\Domain\Integration\Contracts\ReferencesSubject;
 use App\Domain\Integration\Contracts\ReportsOutcome;
@@ -15,7 +16,7 @@ use App\Domain\Integration\Models\IntegrationSystem;
 /**
  * RMS integration: the hub's handler for the recruitment events (RecruitmentHandOvers::EVENT_TYPES). Only a recruitment
  * integration may send them; each event is about one recruitment application (its subject), so the events of one
- * application are applied in order.
+ * application are applied in order. Separations of people it handed over (contract 1.4) go to RecruitmentSeparations.
  */
 final class RecruitmentEventHandler implements InboundEventHandler, ReferencesSubject, ReportsOutcome, RestrictsSystemKinds
 {
@@ -33,6 +34,10 @@ final class RecruitmentEventHandler implements InboundEventHandler, ReferencesSu
 
     public function handle(InboundEvent $event, IntegrationSystem $system, array $data): array
     {
+        if (in_array($event->event_type, RecruitmentSeparations::INBOUND, true)) {
+            return app(RecruitmentSeparations::class)->apply($event, $system, $data);
+        }
+
         return $this->handOvers->apply($event, $system, $data);
     }
 
