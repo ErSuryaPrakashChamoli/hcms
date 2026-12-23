@@ -7,6 +7,7 @@ use App\Domain\Assets\Models\AssetCategory;
 use App\Domain\Assets\Models\AssetModel;
 use App\Domain\Assets\Models\AssetSubtype;
 use App\Domain\Employment\Models\Employee;
+use App\Domain\Exit\Models\ExitCase;
 use App\Domain\Identity\Services\AccessScopes;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\Location;
@@ -23,6 +24,7 @@ use App\Filament\Support\AuditReasonField;
 use App\Filament\Support\CustomFieldsSchema;
 use App\Filament\Support\TenantUnique;
 use BackedEnum;
+use Carbon\CarbonInterface;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
@@ -77,10 +79,44 @@ class AssetResource extends Resource
         $query = parent::getEloquentQuery()->with(['category', 'subtype', 'model', 'custodian.person', 'location']);
         $user = auth()->user();
         if ($user->can('asset.view') || $user->can('asset.manage') || $user->can('asset.assign')) {
-            return $query;
+            return $query->with(self::custodianDetails());
         }
 
         return $query->where('custodian_id', Employee::query()->where('user_id', $user->id)->value('id') ?? 0);
+    }
+
+    /**
+     * What the register shows about the person holding an asset, to the people who run assets (RMS owner's request,
+     * 2026-12-23): their department, designation and manager now, and an exit under way.
+     *
+     * @return array<int|string, mixed>
+     */
+    private static function custodianDetails(): array
+    {
+        return [
+            'custodian.currentPosition.department', 'custodian.currentPosition.designation', 'custodian.currentManager.manager.person',
+            'custodian.exitCases' => fn ($cases) => $cases->whereIn('status', ExitCase::OPEN)->orderByDesc('id'),
+        ];
+    }
+
+    /** The custodian's last working day: of the exit under way, or the day they left. */
+    public static function custodianExitDate(Asset $asset): ?CarbonInterface
+    {
+        $custodian = $asset->custodian;
+
+        return $custodian?->exitCases->first()?->last_working_day ?? $custodian?->exit_date;
+    }
+
+    /** "Leaving · resignation" while the exit is under way, "Left" once it is complete. */
+    public static function custodianExitNote(Asset $asset): ?string
+    {
+        $case = $asset->custodian?->exitCases->first();
+
+        return match (true) {
+            $case !== null => 'Leaving'.(filled($case->type) ? ' · '.str_replace('_', ' ', (string) $case->type) : ''),
+            $asset->custodian?->exit_date !== null => 'Left',
+            default => null,
+        };
     }
 
     public static function statusColor(string $status): string
@@ -160,6 +196,21 @@ class AssetResource extends Resource
                 TextColumn::make('serial_number')->label('Serial')->searchable()->placeholder('—')->toggleable(),
                 TextColumn::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => config("humiq.assets.statuses.{$state}", $state)),
                 TextColumn::make('custodian.person.full_name')->label('Custodian')->placeholder(fn (Asset $record) => $record->custodian_id === null ? '—' : 'Outside your access'),
+                // The custodian's details for the people who run assets, so that an asset is collected from the right person
+                // and before they go (RMS owner's request, 2026-12-23).
+                TextColumn::make('custodian.employee_code')->label('Employee ID')->placeholder('—')->searchable()->toggleable()
+                    ->visible(fn () => static::oversees()),
+                TextColumn::make('custodian_department')->label('Department')->placeholder('—')->toggleable()->visible(fn () => static::oversees())
+                    ->state(fn (Asset $record) => $record->custodian?->currentPosition?->department?->name),
+                TextColumn::make('custodian_designation')->label('Designation')->placeholder('—')->toggleable()->visible(fn () => static::oversees())
+                    ->state(fn (Asset $record) => $record->custodian?->currentPosition?->designation?->name),
+                TextColumn::make('custodian_manager')->label('Reporting manager')->placeholder('—')->toggleable()->visible(fn () => static::oversees())
+                    ->state(fn (Asset $record) => $record->custodian?->currentManager?->manager?->person?->display_name),
+                TextColumn::make('custodian.work_email')->label('Official email')->placeholder('—')->copyable()->toggleable()
+                    ->visible(fn () => static::oversees()),
+                TextColumn::make('custodian_exit')->label('Exit date')->date('d M Y')->placeholder('—')->toggleable()->visible(fn () => static::oversees())
+                    ->state(fn (Asset $record) => static::custodianExitDate($record))
+                    ->description(fn (Asset $record) => static::custodianExitNote($record)),
                 TextColumn::make('location.name')->label('Location')->placeholder('—')->toggleable(),
                 TextColumn::make('condition')->badge()->color('gray')->toggleable(),
                 TextColumn::make('warranty_until')->date()->placeholder('—')->toggleable(),
@@ -179,6 +230,14 @@ class AssetResource extends Resource
                         'acknowledged' => $query->whereHas('assignments', fn (Builder $a) => $a->where('status', 'active')->whereNotNull('acknowledged_at')),
                         default => $query,
                     })
+                    ->visible(fn () => static::oversees()),
+                // Assets still with people whose exit is under way or done: to collect.
+                SelectFilter::make('custodian_exit')->label('Held by')
+                    ->options(['leaving' => 'People leaving or gone'])
+                    ->query(fn (Builder $query, array $data): Builder => ($data['value'] ?? null) === 'leaving'
+                        ? $query->whereHas('custodian', fn (Builder $employee) => $employee->where(fn (Builder $leaving) => $leaving->whereNotNull('exit_date')
+                            ->orWhereHas('exitCases', fn (Builder $case) => $case->whereIn('status', ExitCase::OPEN))))
+                        : $query)
                     ->visible(fn () => static::oversees()),
             ])
             ->recordActions([ViewAction::make(), EditAction::make()->visible(fn () => auth()->user()->can('asset.manage'))]);

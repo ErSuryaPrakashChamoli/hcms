@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Domain\Assets\Models\AssetRequest;
 use App\Domain\Assets\Models\AssetSubtype;
+use App\Domain\Exit\Models\ExitCase;
 use App\Filament\Resources\AssetCategories\AssetCategoryResource;
 use App\Filament\Resources\AssetModels\AssetModelResource;
 use App\Filament\Resources\AssetRequests\AssetRequestResource;
@@ -80,6 +81,10 @@ class AssetDesk extends OperationsDeskPage
             ['label' => 'Employee assets', 'items' => [
                 ['label' => 'Assets by employee', 'target' => AssetResource::class, 'params' => ['view' => 'assigned'], 'description' => 'Assets in use, with who holds each',
                     'count' => $assets(['assigned'])],
+                ['label' => 'Held by people leaving', 'target' => AssetResource::class, 'params' => ['view' => 'leaving'], 'description' => 'To collect: their exit is under way or done',
+                    'count' => fn () => AssetResource::getEloquentQuery()->where('status', 'assigned')
+                        ->whereHas('custodian', fn ($employee) => $employee->where(fn ($leaving) => $leaving->whereNotNull('exit_date')
+                            ->orWhereHas('exitCases', fn ($case) => $case->whereIn('status', ExitCase::OPEN))))->count()],
             ]],
             ['label' => 'Asset acknowledgement', 'items' => [
                 ['label' => 'Waiting for acknowledgement', 'target' => AssetResource::class, 'params' => ['view' => 'unacknowledged'], 'description' => 'Handed over, not yet acknowledged by the employee',

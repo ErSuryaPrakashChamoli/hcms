@@ -27,6 +27,7 @@ class ListAssets extends PeopleListRecords
         return [
             'in_stock' => ['label' => 'In stock', 'filters' => ['status' => ['value' => 'in_stock']]],
             'assigned' => ['label' => 'In use, by employee', 'filters' => ['status' => ['value' => 'assigned']]],
+            'leaving' => ['label' => 'Held by people leaving', 'filters' => ['status' => ['value' => 'assigned'], 'custodian_exit' => ['value' => 'leaving']]],
             'unacknowledged' => ['label' => 'Waiting for acknowledgement', 'filters' => ['acknowledgement' => ['value' => 'pending']]],
             'in_repair' => ['label' => 'In repair', 'filters' => ['status' => ['value' => 'in_repair']]],
             'lost' => ['label' => 'Lost', 'filters' => ['status' => ['value' => 'lost']]],
