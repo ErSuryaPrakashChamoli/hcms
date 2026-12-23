@@ -16,6 +16,7 @@ use App\Domain\Compensation\Models\CompensationChange;
 use App\Domain\Compensation\Models\EmployeeSalaryAssignment;
 use App\Domain\Configuration\Concerns\HasCustomFields;
 use App\Domain\Development\Models\DevelopmentPlan;
+use App\Domain\Documents\Models\DocumentType;
 use App\Domain\Documents\Models\EmployeeDocument;
 use App\Domain\Exit\Models\ExitCase;
 use App\Domain\Identity\Concerns\ScopedByEmployee;
@@ -36,6 +37,7 @@ use App\Domain\Payroll\Models\PayrollEntry;
 use App\Domain\Payroll\Models\Payslip;
 use App\Domain\People\Models\InsurancePolicy;
 use App\Domain\People\Models\Person;
+use App\Domain\People\Services\EmployeePhoto;
 use App\Domain\People\Support\PhoneNumbers;
 use App\Domain\Performance\Models\Appraisal;
 use App\Domain\Performance\Models\FeedbackEntry;
@@ -223,6 +225,22 @@ class Employee extends Model
     public function documents(): HasMany
     {
         return $this->hasMany(EmployeeDocument::class)->latest('id');
+    }
+
+    /**
+     * The newest "Passport-size photograph" (type PHOTOGRAPH) that is a picture, not rejected or replaced and its file
+     * still kept: the photo EmployeePhoto shows when the person has no photo of their own.
+     */
+    public function photograph(): HasOne
+    {
+        return $this->hasOne(EmployeeDocument::class)->ofMany(['id' => 'max'], fn (Builder $query) => $query
+            ->whereIn('status', ['pending', 'verified'])->whereNull('file_deleted_at')
+            ->whereIn('document_type_id', DocumentType::query()->select('id')->where('code', 'PHOTOGRAPH'))
+            ->where(function (Builder $picture) {
+                foreach (EmployeePhoto::EXTENSIONS as $extension) {
+                    $picture->orWhere('path', 'like', '%.'.$extension);
+                }
+            }));
     }
 
     public function bgvCases(): HasMany

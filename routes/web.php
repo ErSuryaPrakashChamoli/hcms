@@ -5,6 +5,7 @@ use App\Domain\Website\Services\Website;
 use App\Http\Controllers\AnnouncementAttachmentController;
 use App\Http\Controllers\DocumentDownloadController;
 use App\Http\Controllers\EmployeeDocumentDownloadController;
+use App\Http\Controllers\EmployeePhotoController;
 use App\Http\Controllers\EmployeeProfilePrintController;
 use App\Http\Controllers\ExitTenantController;
 use App\Http\Controllers\ExpenseDocumentDownloadController;
@@ -81,6 +82,12 @@ Route::get('/employees/{employee}/profile-print', EmployeeProfilePrintController
     ->middleware($protected)
     ->whereNumber('employee')
     ->name('employees.profile-print');
+
+// RMS owner's request (2026-12-23): an employee's photo, for the people who run assets (EmployeePhoto; signed link).
+Route::get('/employees/{employee}/photo', EmployeePhotoController::class)
+    ->middleware($protected)
+    ->whereNumber('employee')
+    ->name('employees.photo');
 
 // HROne parity WO-13: a prepared bulk download of issued letters (signed link; only the person who asked for it; audited).
 Route::get('/letters/downloads/{download}', LetterDownloadController::class)

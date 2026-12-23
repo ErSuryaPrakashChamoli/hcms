@@ -11,6 +11,7 @@ use App\Domain\Exit\Models\ExitCase;
 use App\Domain\Identity\Services\AccessScopes;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\Location;
+use App\Domain\People\Services\EmployeePhoto;
 use App\Filament\RelationManagers\AuditHistoryRelationManager;
 use App\Filament\Resources\Assets\Pages\CreateAsset;
 use App\Filament\Resources\Assets\Pages\EditAsset;
@@ -31,12 +32,14 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -87,14 +90,14 @@ class AssetResource extends Resource
 
     /**
      * What the register shows about the person holding an asset, to the people who run assets (RMS owner's request,
-     * 2026-12-23): their department, designation and manager now, and an exit under way.
+     * 2026-12-23): their photo (EmployeePhoto), department, designation and manager now, and an exit under way.
      *
      * @return array<int|string, mixed>
      */
     private static function custodianDetails(): array
     {
         return [
-            'custodian.currentPosition.department', 'custodian.currentPosition.designation', 'custodian.currentManager.manager.person',
+            'custodian.photograph', 'custodian.currentPosition.department', 'custodian.currentPosition.designation', 'custodian.currentManager.manager.person',
             'custodian.exitCases' => fn ($cases) => $cases->whereIn('status', ExitCase::OPEN)->orderByDesc('id'),
         ];
     }
@@ -174,6 +177,9 @@ class AssetResource extends Resource
                 TextEntry::make('custodian.person.full_name')->label('Custodian')
                     // Closure D52 (revised): a custodian outside the reader's scope is not named.
                     ->placeholder(fn (Asset $record) => $record->custodian_id === null ? 'In stock' : 'Outside your access'),
+                ImageEntry::make('custodian_photo')->label('Photo')->circular()->imageSize(64)->placeholder('No photo')
+                    ->visible(fn (Asset $record) => static::oversees() && $record->custodian !== null)
+                    ->state(fn (Asset $record) => app(EmployeePhoto::class)->url($record->custodian)),
                 TextEntry::make('location.name')->label('Location')->placeholder('—'),
                 TextEntry::make('company.name')->label('Owned by')->placeholder('—'),
                 TextEntry::make('purchase_date')->date()->placeholder('—'),
@@ -195,6 +201,8 @@ class AssetResource extends Resource
                 TextColumn::make('category.name')->label('Category')->sortable(),
                 TextColumn::make('serial_number')->label('Serial')->searchable()->placeholder('—')->toggleable(),
                 TextColumn::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => config("humiq.assets.statuses.{$state}", $state)),
+                ImageColumn::make('custodian_photo')->label('Photo')->circular()->imageSize(36)->toggleable()->visible(fn () => static::oversees())
+                    ->state(fn (Asset $record) => app(EmployeePhoto::class)->url($record->custodian)),
                 TextColumn::make('custodian.person.full_name')->label('Custodian')->placeholder(fn (Asset $record) => $record->custodian_id === null ? '—' : 'Outside your access'),
                 // The custodian's details for the people who run assets, so that an asset is collected from the right person
                 // and before they go (RMS owner's request, 2026-12-23).

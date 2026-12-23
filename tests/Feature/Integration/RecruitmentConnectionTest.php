@@ -24,9 +24,11 @@ use App\Domain\Integration\Support\Signature;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\Department;
+use App\Domain\People\Services\EmployeePhoto;
 use App\Filament\Pages\ConnectRecruitmentSystem;
 use App\Filament\Pages\RecruitmentConnection;
 use App\Support\Http\HostResolver;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -336,6 +338,23 @@ it('fetches the documents in the background, checks their fingerprint and files 
     $stored = EmployeeDocument::query()->with('type')->where('employee_id', $employee->id)->sole();
     expect($stored->status)->toBe('pending')->and($stored->type?->code)->toBe('OFFER')
         ->and($employee->lifecycle_state)->toBe(LifecycleState::Preboarding);
+});
+
+it('keeps the candidate\'s photo from the recruitment system as their passport-size photograph, shown beside their name', function () {
+    Storage::fake(config('humiq.documents.disk'));
+    $photo = UploadedFile::fake()->image('photo.jpg', 40, 40)->getContent();
+    Http::fake(['https://files.rms.example.test/photo*' => Http::response($photo, 200, ['Content-Type' => 'image/jpeg'])]);
+    ($this->send)('evt-1', 'offer.released', ($this->payload)(['documents' => [
+        ['type' => 'photo', 'file_name' => 'photo.jpg', 'url' => 'https://files.rms.example.test/photo?sig=abc', 'sha256' => hash('sha256', $photo)],
+    ]]));
+
+    $employee = Employee::query()->where('source', 'rms')->sole();
+    $stored = EmployeeDocument::query()->with('type')->where('employee_id', $employee->id)->sole();
+    expect(collect(RecruitmentHandOver::query()->sole()->documents)->sole()['status'])->toBe('stored')
+        ->and($stored->type?->code)->toBe('PHOTOGRAPH')->and($stored->status)->toBe('pending');
+
+    $this->actingAs(tenantUser($this->tenant, ['employee.view', 'document.view']));
+    $this->get(app(EmployeePhoto::class)->url($employee->fresh()))->assertOk()->assertHeader('Content-Type', 'image/jpeg');
 });
 
 it('never fetches a document from a private address', function () {

@@ -6,7 +6,7 @@ Each document in an event's `documents` list:
 
 | Field | Required | Rule |
 |---|---|---|
-| `type` | yes | `offer_letter`, `resume`, `id_proof`, `photo_id`, `address_proof`, `education_certificate`, `experience_letter`, `relieving_letter`. Salary slips and bank documents are refused whatever the type says. |
+| `type` | yes | `offer_letter`, `resume`, `id_proof`, `photo_id`, `address_proof`, `education_certificate`, `experience_letter`, `relieving_letter`, `photo` (the candidate's photo, kept as their passport-size photograph and shown beside their name). Salary slips and bank documents are refused whatever the type says. |
 | `file_name` | yes | Shown to HR (≤ 191 characters kept) |
 | `url` | yes | HTTPS, a public address, signed and short-lived (a day is enough); no redirects |
 | `sha256` | yes | Hex SHA-256 of the exact bytes served |

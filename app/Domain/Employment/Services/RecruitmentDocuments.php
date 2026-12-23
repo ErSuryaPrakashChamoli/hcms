@@ -45,6 +45,8 @@ final class RecruitmentDocuments
         'education_certificate' => ['DEGREE', 'Education certificate'],
         'experience_letter' => ['EXPERIENCE_LETTER', 'Experience letter'],
         'relieving_letter' => ['RELIEVING', 'Relieving letter'],
+        // RMS owner's request (2026-12-23): the candidate's photo, kept as their passport-size photograph (EmployeePhoto).
+        'photo' => ['PHOTOGRAPH', 'Passport-size photograph'],
     ];
 
     /** Never taken from a recruitment system, whatever it sends. */

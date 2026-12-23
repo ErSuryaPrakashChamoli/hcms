@@ -27,6 +27,7 @@ use App\Domain\Lifecycle\Exceptions\InvalidLifecycleTransitionException;
 use App\Domain\Lifecycle\Services\LifecycleEngine;
 use App\Domain\Onboarding\Models\OnboardingTemplate;
 use App\Domain\Onboarding\Services\Onboarding;
+use App\Domain\People\Services\EmployeePhoto;
 use App\Domain\ServiceDesk\Models\Ticket;
 use App\Domain\Workflow\Exceptions\WorkflowException;
 use App\Domain\Workflow\Models\Workflow;
@@ -61,11 +62,14 @@ use App\Filament\Support\WorkforceBulkWizards;
 use App\Http\Controllers\EmployeeProfilePrintController;
 use App\Livewire\Compensation\CurrentSalary;
 use App\Support\Numbering\NumberSeries;
+use App\Support\Storage\StagedUpload;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -130,7 +134,7 @@ class ViewEmployee extends PeopleViewRecord
     {
         $record = $this->getRecord()->loadMissing(['person', 'currentPosition.designation', 'currentPosition.department', 'currentPosition.location', 'currentManager.manager.person']);
 
-        return view('filament.employees.header', ['employee' => $record, 'actions' => $this->getCachedHeaderActions(), 'workspace' => $this->workspace, 'views' => $this->views()]);
+        return view('filament.employees.header', ['employee' => $record, 'photo' => app(EmployeePhoto::class)->url($record), 'actions' => $this->getCachedHeaderActions(), 'workspace' => $this->workspace, 'views' => $this->views()]);
     }
 
     /** UX.15: HumIQ Intelligence for this person (contextual, sourced, gated by the AI policy). */
@@ -366,6 +370,7 @@ class ViewEmployee extends PeopleViewRecord
             ])->label('Sign-in')->icon(Heroicon::OutlinedKey)->button()->color('gray')->dropdownWidth(Width::ExtraSmall),
             ActionGroup::make([
                 EditAction::make()->label('Edit profile'),
+                $this->changePhotoAction(),
                 // Phase 14: every audited change to this employee's records (employee, person and linked rows), in Change Intelligence.
                 Action::make('changes')->label('All changes')->icon('heroicon-m-magnifying-glass-circle')
                     ->visible(fn () => auth()->user()?->hasPermission('audit.view') ?? false)
@@ -494,6 +499,38 @@ class ViewEmployee extends PeopleViewRecord
     }
 
     /** HROne parity WO-2 ("Download profile data"): the printable profile (sensitive sections only with their permission; audited). */
+    /**
+     * RMS owner's request (2026-12-23): HR changes the employee's photo, the one a recruitment system handed over included.
+     * It is a new version of their passport-size photograph, which replaces the earlier ones (EmployeePhoto::change).
+     */
+    private function changePhotoAction(): Action
+    {
+        return Action::make('changePhoto')
+            ->label(fn (Employee $record) => $record->photograph === null ? 'Add photo' : 'Change photo')
+            ->icon(Heroicon::OutlinedCamera)
+            ->authorize(fn (Employee $record) => app(EmployeePhoto::class)->mayChange(auth()->user(), $record))
+            ->modalDescription('A JPEG or PNG picture of the face, like a passport photo. It replaces the photo on file, also one received from the recruitment system.')
+            ->schema([
+                FileUpload::make('photo')->label('Photo')->required()->image()->acceptedFileTypes(EmployeePhoto::MIME_TYPES)
+                    ->disk(StagedUpload::disk())->directory('tmp-uploads')->maxSize(config('humiq.documents.max_kb'))
+                    ->storeFileNamesIn('photo_name'),
+                Hidden::make('photo_name'),
+                AuditReasonField::make(),
+            ])
+            ->action(function (Employee $record, array $data) {
+                $file = StagedUpload::toUploadedFile($data['photo'], is_string($data['photo_name'] ?? null) ? $data['photo_name'] : null);
+                try {
+                    app(EmployeePhoto::class)->change($record, $file, AuditReasonField::extract($data));
+                    $record->unsetRelation('photograph');
+                    Notification::make()->success()->title('Photo changed')->send();
+                } catch (RuntimeException $e) {
+                    Notification::make()->danger()->title('The photo was not changed')->body($e->getMessage())->send();
+                } finally {
+                    StagedUpload::discard($data['photo'], $file);
+                }
+            });
+    }
+
     private function printProfileAction(): Action
     {
         return Action::make('printProfile')->label('Print profile')->icon(Heroicon::OutlinedPrinter)

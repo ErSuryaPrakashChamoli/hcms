@@ -11,7 +11,7 @@
 {{-- UX.15 Employee 360: a person workspace. One person, one lifetime record; actions grouped Message · Request · Action · More. --}}
 <header class="pos-360-header pos-enter">
     <div class="pos-360-identity">
-        <x-pos.avatar :name="$employee->person?->display_name" size="xl" />
+        <x-pos.avatar :name="$employee->person?->display_name" :src="$photo ?? null" size="xl" />
         <div class="min-w-0 grid gap-1">
             <p class="pos-ws-eyebrow">{{ $employee->employee_code }}</p>
             <h1 class="pos-ws-title">{{ $employee->person?->display_name }}</h1>

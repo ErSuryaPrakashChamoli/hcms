@@ -262,7 +262,7 @@ the event is applied in the background. A repeat of the same event is `200` with
   than it); `offer.joining_bonus` is paid once and is not in it. Send `"0.00"` for none. `offer.salary_template` is the code
   of the HumIQ salary structure the pay is split by. HR drafts the salary from these and approves it in HumIQ.
 - `manager`: `{"employee_code", "email"}` of an existing employee, or `null`.
-- `documents`: `offer_letter`, `resume`, `id_proof`, `photo_id`, `address_proof`, `education_certificate`, `experience_letter`, `relieving_letter` — each `{"type", "file_name", "url", "sha256"}`, optionally with your own `id`, `mime_type`,
+- `documents`: `offer_letter`, `resume`, `id_proof`, `photo_id`, `address_proof`, `education_certificate`, `experience_letter`, `relieving_letter`, `photo` — each `{"type", "file_name", "url", "sha256"}`, optionally with your own `id`, `mime_type`,
   `size_bytes` and `verified` (whether you verified it). HumIQ downloads each link once in the background (public HTTPS
   only, no redirects), checks the size, type and SHA-256 and files it for HR to verify: your `verified` is shown to HR but
   never counts as HumIQ's verification. Salary slips and bank details are never taken. A document that fails never holds

@@ -12818,7 +12818,8 @@
                                         "address_proof",
                                         "education_certificate",
                                         "experience_letter",
-                                        "relieving_letter"
+                                        "relieving_letter",
+                                        "photo"
                                     ]
                                 },
                                 "file_name": {
