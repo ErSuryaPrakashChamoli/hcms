@@ -31,11 +31,13 @@ use App\Domain\Attendance\Models\HolidayCalendar;
 use App\Domain\Attendance\Models\HolidayCalendarRule;
 use App\Domain\Attendance\Models\Shift;
 use App\Domain\Attendance\Models\ShiftBreak;
+use App\Domain\Attendance\Models\ShiftOverride;
 use App\Domain\Attendance\Models\WorkSchedule;
 use App\Domain\Attendance\Models\WorkScheduleAssignment;
 use App\Domain\Attendance\Models\WorkScheduleRule;
 use App\Domain\Attendance\Policies\AttendanceConfigPolicy;
 use App\Domain\Attendance\Policies\AttendanceRecordPolicy;
+use App\Domain\Attendance\Services\AttendanceTimezone;
 use App\Domain\Audit\Listeners\RecordAuthenticationEvents;
 use App\Domain\Audit\Models\AuditEvent;
 use App\Domain\Bgv\Models\BgvCase;
@@ -489,6 +491,9 @@ class AppServiceProvider extends ServiceProvider
         foreach (self::EXPERIENCE_SCOPED as $service) {
             $this->app->scoped($service);
         }
+        // 2026-12-22: the attendance clock of an employee's day, remembered for one request or job (forgotten in boot()
+        // when what decides it changes).
+        $this->app->scoped(AttendanceTimezone::class);
         $this->app['events']->listen(RequestHandled::class, function () {
             foreach (self::EXPERIENCE_SCOPED as $service) {
                 $this->app->forgetInstance($service);
@@ -577,6 +582,11 @@ class AppServiceProvider extends ServiceProvider
         // typed punches and regularisation times stay on the server clock (set on each picker): attendance is worked out on
         // that clock while a location has no time zone (AttendanceTimezone), so the two must move together.
         FilamentTimezone::set(fn () => ViewerClock::zone());
+        foreach ([Location::class, Company::class, Shift::class, EmployeePosition::class, Tenant::class, ShiftOverride::class, WorkScheduleAssignment::class] as $model) {
+            $forget = fn () => $this->app->resolved(AttendanceTimezone::class) ? $this->app->make(AttendanceTimezone::class)->forget() : null;
+            $model::saved($forget);
+            $model::deleted($forget);
+        }
         // A time on its own (a shift's start, a cut-off, a reminder at 09:00) is a wall-clock setting, never a moment: kept as typed.
         TimePicker::configureUsing(fn (TimePicker $picker) => $picker->timezone(fn () => config('app.timezone')));
         // QA audit 2026-11-12: a file field's value is a path the browser can set ($wire.set(...)). Only a file uploaded

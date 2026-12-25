@@ -6,6 +6,7 @@ use App\Domain\Attendance\Models\AttendanceRecord;
 use App\Domain\Attendance\Models\Shift;
 use App\Domain\Attendance\Models\TimeOfficeRequest;
 use App\Domain\Employment\Models\Employee;
+use App\Support\Tenancy\ViewerClock;
 use Illuminate\Support\Carbon;
 
 /**
@@ -79,8 +80,8 @@ final class TimeOfficeDetails
         if ($record !== null) {
             $parts = array_filter([
                 $record->shift?->name,
-                $record->first_in ? 'in '.$record->first_in->format('H:i') : null,
-                $record->last_out ? 'out '.$record->last_out->format('H:i') : null,
+                $record->first_in ? 'in '.$record->first_in->copy()->setTimezone($record->timezone ?: ViewerClock::zone())->format('H:i') : null,
+                $record->last_out ? 'out '.$record->last_out->copy()->setTimezone($record->timezone ?: ViewerClock::zone())->format('H:i') : null,
                 $record->holiday_name ? 'holiday: '.$record->holiday_name : null,
                 $record->leave_request_id !== null ? ($record->is_half_day_leave ? 'half-day leave' : 'on leave') : null,
             ]);

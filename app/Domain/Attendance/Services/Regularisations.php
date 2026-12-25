@@ -51,8 +51,10 @@ final class Regularisations
         if ($date->lt(now()->startOfDay()->subDays($window))) {
             throw new RuntimeException("Regularisation is only allowed within {$window} days.");
         }
-        $inAt = $in ? Carbon::parse($in) : null;
-        $outAt = $out ? Carbon::parse($out) : null;
+        // 2026-12-22: typed times ("2026-12-22 09:30") are read on the employee's attendance clock, not the server's UTC.
+        $clock = app(AttendanceTimezone::class);
+        [$inAt, $inZone] = $in ? $clock->moment($in, $employee) : [null, null];
+        [$outAt, $outZone] = $out ? $clock->moment($out, $employee) : [null, null];
         $this->rules->assertFuture($policy, 'ar', $date, 'Regularisation');
         $this->rules->assertDayTypes($policy, 'ar', $employee, $date, $date, 'Regularisation');
         $this->rules->assertNotProcessed($policy, 'ar', $employee, $date, $date, 'Regularisation');
@@ -83,6 +85,7 @@ final class Regularisations
             'type' => $type,
             'requested_in' => $inAt,
             'requested_out' => $outAt,
+            'source_timezone' => $inZone ?? $outZone ?? $clock->forDay($employee, $date),
             'reason' => $reason,
             'attachments' => array_values(array_filter($attachments)) ?: null,
             'status' => 'pending',

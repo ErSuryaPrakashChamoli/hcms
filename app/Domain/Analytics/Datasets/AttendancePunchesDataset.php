@@ -31,8 +31,8 @@ class AttendancePunchesDataset extends Dataset
     {
         return [
             'date' => ['label' => 'Date', 'type' => 'date', 'value' => fn ($p) => $p->punched_at],
-            'time' => ['label' => 'Time', 'type' => 'string', 'value' => fn ($p) => $p->punched_at?->format('H:i:s')],
-            'month' => ['label' => 'Month', 'type' => 'string', 'value' => fn ($p) => $p->punched_at?->format('Y-m')],
+            'time' => ['label' => 'Time', 'type' => 'string', 'value' => fn ($p) => $p->clockTime()?->format('H:i:s')],
+            'month' => ['label' => 'Month', 'type' => 'string', 'value' => fn ($p) => $p->clockTime()?->format('Y-m')],
             ...$this->employeeFields(fn ($p) => $p->employee),
             'direction' => ['label' => 'Direction', 'type' => 'string', 'value' => fn ($p) => $p->direction],
             'source' => ['label' => 'Source', 'type' => 'string', 'value' => fn ($p) => config('humiq.attendance.sources.'.$p->source, $p->source)],

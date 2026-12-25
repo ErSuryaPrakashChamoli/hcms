@@ -6,6 +6,7 @@ use App\Domain\Attendance\Models\AttendancePunch;
 use App\Domain\Attendance\Models\AttendanceRecord;
 use App\Domain\Attendance\Models\TimeOfficeRequest;
 use App\Domain\Attendance\Services\AttendanceMonthCloses;
+use App\Domain\Attendance\Services\AttendanceTimezone;
 use App\Domain\Attendance\Services\HolidayResolver;
 use App\Domain\Attendance\Services\ShiftResolver;
 use App\Domain\Configuration\Models\PolicyVersion;
@@ -129,7 +130,7 @@ final class RequestRules
             return;
         }
         $punched = AttendancePunch::query()->withoutGlobalScope(AccessScope::class)->where('employee_id', $employee->id)->whereNotIn('processing_status', AttendancePunch::NOT_COUNTED)
-            ->whereBetween('punched_at', [$date->copy()->startOfDay(), $date->copy()->endOfDay()])->exists();
+            ->whereBetween('punched_at', app(AttendanceTimezone::class)->dayRange($employee, $date))->exists(); // the day on the attendance clock
         if (! $punched) {
             throw new RuntimeException('A regularisation needs at least one punch on the day.');
         }
@@ -145,14 +146,19 @@ final class RequestRules
         if ($shift === null) {
             return; // a weekly off or no schedule: nothing to compare with
         }
-        $start = Carbon::parse($date->toDateString().' '.$shift->start_time);
-        $end = Carbon::parse($date->toDateString().' '.$shift->end_time);
+        // 2026-12-22: the shift on the employee's attendance clock, as the calculation reads it (the times are moments).
+        $zone = app(AttendanceTimezone::class)->for($employee, $shift, $date);
+        $start = $shift->startsAt($date, $zone);
+        $end = $shift->endsAt($date, $zone);
+        if ($start === null || $end === null) {
+            return; // a shift without set times (flexible): nothing to compare with
+        }
         if ($end->lte($start)) {
             $end->addDay(); // night shift
         }
         foreach (array_filter([$in, $out]) as $time) {
             if ($time->lt($start) || $time->gt($end)) {
-                throw new RuntimeException("Regularised times must fall within the shift ({$start->format('H:i')}–{$end->format('H:i')}).");
+                throw new RuntimeException('Regularised times must fall within the shift ('.$start->copy()->setTimezone($zone)->format('H:i').'–'.$end->copy()->setTimezone($zone)->format('H:i').').');
             }
         }
     }

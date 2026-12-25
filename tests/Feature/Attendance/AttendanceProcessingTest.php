@@ -97,8 +97,8 @@ it('handles cross-midnight shifts within the punch window', function () {
     expect($record->status)->toBe('present')
         ->and($record->worked_minutes)->toBe(520)
         ->and($record->late_minutes)->toBe(0)
-        ->and($record->first_in->toDateTimeString())->toBe('2026-09-23 21:55:00')
-        ->and($record->last_out->toDateTimeString())->toBe('2026-09-24 07:05:00');
+        ->and(onClock($record, $record->first_in))->toBe('2026-09-23 21:55:00')
+        ->and(onClock($record, $record->last_out))->toBe('2026-09-24 07:05:00');
 });
 
 it('computes overtime beyond the full day and applies policy settings', function () {
@@ -149,7 +149,7 @@ it('applies approved regularisations and reprocesses', function () {
 
     expect($record->status)->toBe('present')
         ->and($record->is_regularised)->toBeTrue()
-        ->and($record->last_out->format('H:i'))->toBe('18:00')
+        ->and(onClock($record, $record->last_out, 'H:i'))->toBe('18:00')
         ->and($record->exceptions)->toBeNull();
 
     $wfh = $regularisations->request($this->employee, '2026-09-24', 'wfh', 'Worked from home');

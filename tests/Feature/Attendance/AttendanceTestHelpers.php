@@ -1,10 +1,12 @@
 <?php
 
+use App\Domain\Attendance\Models\AttendanceRecord;
 use App\Domain\Attendance\Models\Shift;
 use App\Domain\Attendance\Models\WorkSchedule;
 use App\Domain\Attendance\Models\WorkScheduleAssignment;
 use App\Domain\Attendance\Services\PunchIngestion;
 use App\Domain\Employment\Models\Employee;
+use Carbon\CarbonInterface;
 
 function generalShift(array $overrides = []): Shift
 {
@@ -31,4 +33,10 @@ function assignSchedule(Employee $employee, WorkSchedule $schedule, string $from
 function punch(Employee $employee, string $at, string $direction = 'auto'): void
 {
     app(PunchIngestion::class)->record($employee, $at, $direction, 'web');
+}
+
+/** A moment as the day's own clock shows it (the record's time zone): what a typed or device time reads back as. */
+function onClock(AttendanceRecord $record, ?CarbonInterface $at, string $format = 'Y-m-d H:i:s'): ?string
+{
+    return $at?->copy()->setTimezone($record->timezone)->format($format);
 }

@@ -221,7 +221,7 @@ final class EasyTimeSync
                     ->update(['employee_id' => $employee->getKey(), 'processing_status' => 'normalized', 'processing_error' => null]);
             }
             foreach ($punches as $punch) {
-                $local = $punch->punched_at->copy()->setTimezone($punch->source_timezone ?: config('app.timezone'));
+                $local = app(AttendanceTimezone::class)->local($employee, $punch->punched_at); // the work date on the employee's clock
                 [$first, $last] = $ranges[$employee->getKey()] ?? [$local->copy()->subDay()->toDateString(), $local->toDateString()];
                 $ranges[$employee->getKey()] = [min($first, $local->copy()->subDay()->toDateString()), max($last, $local->toDateString())];
             }

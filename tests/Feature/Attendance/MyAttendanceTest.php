@@ -84,7 +84,7 @@ it('offers Regularise on a past day with a missed punch and sends the request fo
         ->assertHasNoActionErrors();
     $request = AttendanceRegularisation::query()->sole();
     expect($request->employee_id)->toBe($this->employee->id)->and($request->status)->toBe('pending')->and($request->type)->toBe('missed_punch')
-        ->and($request->date->toDateString())->toBe('2026-09-23')->and($request->requested_out->format('H:i'))->toBe('18:00');
+        ->and($request->date->toDateString())->toBe('2026-09-23')->and($request->requested_out->setTimezone($request->clockZone())->format('H:i'))->toBe('18:00');
 
     // The day now carries the pending request and no longer offers another one.
     $again = myMonth()->assertSee('AR pending');

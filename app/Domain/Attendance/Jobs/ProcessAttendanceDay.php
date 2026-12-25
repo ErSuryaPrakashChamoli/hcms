@@ -4,6 +4,7 @@ namespace App\Domain\Attendance\Jobs;
 
 use App\Domain\Attendance\Models\AttendancePunch;
 use App\Domain\Attendance\Services\AttendanceProcessor;
+use App\Domain\Attendance\Services\AttendanceTimezone;
 use App\Domain\Employment\Models\Employee;
 use App\Support\Tenancy\Jobs\BindTenantContext;
 use App\Support\Tenancy\Jobs\TenantAwareJob;
@@ -56,7 +57,7 @@ class ProcessAttendanceDay implements ShouldQueue, TenantAwareJob
         try {
             $processor->process($employee, Carbon::parse($this->date));
         } catch (Throwable $e) {
-            AttendancePunch::query()->where('employee_id', $this->employeeId)->whereDate('punched_at', $this->date)->whereNotIn('processing_status', ['processed', 'excluded'])
+            AttendancePunch::query()->where('employee_id', $this->employeeId)->whereBetween('punched_at', app(AttendanceTimezone::class)->dayRange($employee, $this->date))->whereNotIn('processing_status', ['processed', 'excluded'])
                 ->update(['processing_status' => 'failed', 'processing_error' => mb_substr($e->getMessage(), 0, 1000)]);
             throw $e;
         }

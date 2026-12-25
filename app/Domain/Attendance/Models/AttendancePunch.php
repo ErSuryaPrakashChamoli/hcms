@@ -2,13 +2,16 @@
 
 namespace App\Domain\Attendance\Models;
 
+use App\Domain\Attendance\Services\AttendanceTimezone;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Concerns\ScopedByEmployee;
 use App\Domain\Identity\Models\User;
 use App\Support\Tenancy\BelongsToTenant;
+use App\Support\Tenancy\ViewerClock;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * A raw, normalised punch. Never edited; corrections are regularisations.
@@ -27,6 +30,17 @@ class AttendancePunch extends Model
 
     /** HROne parity TX-7: punches kept as evidence but never counted (refused at check-in, or excluded by HR). */
     public const NOT_COUNTED = ['rejected', 'excluded'];
+
+    /**
+     * 2026-12-22: the punch on a clock people read: the zone it was read in (a device's offset, the attendance clock of a
+     * typed or uploaded time), else the viewer's (a web punch is a moment with no zone of its own).
+     */
+    public function clockTime(): ?Carbon
+    {
+        $zone = $this->source_timezone;
+
+        return $this->punched_at?->copy()->setTimezone(AttendanceTimezone::valid($zone) || AttendanceTimezone::isOffset($zone) ? $zone : ViewerClock::zone());
+    }
 
     protected function casts(): array
     {

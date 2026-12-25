@@ -46,9 +46,10 @@ final class PunchIngestion
     {
         // SaaS.3: shadow entitlement observation (never blocks; see Entitlements).
         app(Entitlements::class)->observe(Capability::Attendance, 'attendance.punch.record');
-        $sourceTimezone = $meta['source_timezone'] ?? null;
-        $at = $punchedAt instanceof Carbon ? $punchedAt->copy() : Carbon::parse($punchedAt, $sourceTimezone ?: config('app.timezone'));
-        $at = $at->setTimezone(config('app.timezone'));
+        // 2026-12-22: a wall-clock time (typed, uploaded, a device's local time) is read on its source's zone, else on the
+        // employee's attendance clock (AttendanceTimezone); the zone it was read in is kept with the punch.
+        [$at, $readIn] = app(AttendanceTimezone::class)->moment($punchedAt, $employee, $meta['source_timezone'] ?? null);
+        $sourceTimezone = $readIn ?? ($meta['source_timezone'] ?? null);
         $direction = in_array($direction, ['in', 'out'], true) ? $direction : 'auto';
         $sourceType = $meta['source_type'] ?? ($device ? 'biometric_device' : match ($source) {
             'import' => 'import', 'api' => 'api', 'web' => 'web', 'mobile' => 'mobile', default => 'manual'
@@ -172,7 +173,7 @@ final class PunchIngestion
 
             $stored ? $result['accepted']++ : $result['duplicates']++;
             if ($stored) {
-                $result['dates'][] = $stored->punched_at->toDateString();
+                $result['dates'][] = app(AttendanceTimezone::class)->local($employee, $stored->punched_at)->toDateString();
             }
         }
 
@@ -253,8 +254,9 @@ final class PunchIngestion
             return;
         }
 
+        // The work date is read on the employee's attendance clock (a punch at 00:30 in India is 19:00 UTC the day before).
+        $local = app(AttendanceTimezone::class)->local($employee, $at);
         if ($this->deferred !== null) {
-            $local = $at->copy()->setTimezone($sourceTimezone ?: config('app.timezone'));
             $from = $local->copy()->subDay()->toDateString();
             $to = $local->toDateString();
             [$first, $last] = $this->deferred[$employee->getKey()] ?? [$from, $to];
@@ -267,7 +269,8 @@ final class PunchIngestion
         // overnight shift is still open, otherwise its own date.
         $processor = app(AttendanceProcessor::class);
         $days = [];
-        foreach ([$at->copy()->subDay()->startOfDay(), $at->copy()->startOfDay()] as $candidate) {
+        $today = Carbon::parse($local->toDateString());
+        foreach ([$today->copy()->subDay(), $today] as $candidate) {
             [$from, $to] = $processor->windowFor($employee, $candidate);
             if ($at->betweenIncluded($from, $to)) {
                 $days[] = $candidate;
@@ -275,7 +278,7 @@ final class PunchIngestion
             }
         }
         if ($days === []) {
-            $days[] = $at->copy()->startOfDay();
+            $days[] = $today;
         }
         foreach ($days as $day) {
             ProcessAttendanceDay::dispatch($employee->getKey(), $day->toDateString(), 'punch');

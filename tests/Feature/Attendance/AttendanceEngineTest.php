@@ -36,8 +36,8 @@ it('calculates in the work location timezone while punches are stored in the app
     $employee = employeeAt('Asia/Kolkata');
     assignSchedule($employee, weeklySchedule(generalShift())); // 09:00–18:00 local = 03:30–12:30 UTC
 
-    punch($employee, "{$this->wednesday} 03:35:00"); // 09:05 IST, inside grace
-    punch($employee, "{$this->wednesday} 12:40:00"); // 18:10 IST
+    punch($employee, "{$this->wednesday} 09:05:00"); // read on the location's India clock: 03:35 UTC, inside grace
+    punch($employee, "{$this->wednesday} 18:10:00"); // 12:40 UTC
 
     $record = $this->processor->process($employee, $this->wednesday);
     expect($record->status)->toBe('present')
@@ -48,11 +48,14 @@ it('calculates in the work location timezone while punches are stored in the app
         ->and($record->worked_minutes)->toBe(485)
         ->and($record->scheduled_minutes)->toBe(480);
 
-    // The same clock times punched in UTC (i.e. 14:35 IST) are late.
+    expect(onClock($record, $record->first_in))->toBe("{$this->wednesday} 09:05:00")
+        ->and($record->first_in->toIso8601String())->toBe('2026-09-23T03:35:00+00:00');
+
+    // The same clock times given as UTC moments (14:35 IST) are late.
     $other = employeeAt('Asia/Kolkata');
     assignSchedule($other, WorkScheduleAssignment::query()->first()->schedule);
-    punch($other, "{$this->wednesday} 09:05:00");
-    punch($other, "{$this->wednesday} 18:10:00");
+    punch($other, "{$this->wednesday} 09:05:00Z");
+    punch($other, "{$this->wednesday} 18:10:00Z");
     expect($this->processor->process($other, $this->wednesday)->late_minutes)->toBe(335);
 });
 
@@ -69,13 +72,13 @@ it('attributes overnight punches to the shift work date, including late IN after
     $tue = $this->processor->process($employee, '2026-09-22');
     $wed = $this->processor->process($employee, '2026-09-23');
 
-    expect($tue->status)->toBe('present')->and($tue->first_in->toDateTimeString())->toBe('2026-09-22 21:58:00')->and($tue->last_out->toDateTimeString())->toBe('2026-09-23 06:04:00')->and($tue->worked_minutes)->toBe(456)->and($tue->late_minutes)->toBe(0)
-        ->and($wed->first_in->toDateTimeString())->toBe('2026-09-23 22:20:00')->and($wed->late_minutes)->toBe(20)->and($wed->early_leave_minutes)->toBe(30)->and($wed->status)->toBe('half_day');
+    expect($tue->status)->toBe('present')->and(onClock($tue, $tue->first_in))->toBe('2026-09-22 21:58:00')->and(onClock($tue, $tue->last_out))->toBe('2026-09-23 06:04:00')->and($tue->worked_minutes)->toBe(456)->and($tue->late_minutes)->toBe(0)
+        ->and(onClock($wed, $wed->first_in))->toBe('2026-09-23 22:20:00')->and($wed->late_minutes)->toBe(20)->and($wed->early_leave_minutes)->toBe(30)->and($wed->status)->toBe('half_day');
     // Yesterday's IN after midnight? An IN at 00:30 belongs to the shift that started the evening before.
     punch($employee, '2026-09-25 00:30:00', 'in');
     punch($employee, '2026-09-25 06:00:00', 'out');
     $thu = $this->processor->process($employee, '2026-09-24');
-    expect($thu->first_in->toDateTimeString())->toBe('2026-09-25 00:30:00')->and($thu->late_minutes)->toBe(150)->and(AttendanceRecord::query()->where('employee_id', $employee->id)->whereDate('date', '2026-09-25')->exists())->toBeFalse();
+    expect(onClock($thu, $thu->first_in))->toBe('2026-09-25 00:30:00')->and($thu->late_minutes)->toBe(150)->and(AttendanceRecord::query()->where('employee_id', $employee->id)->whereDate('date', '2026-09-25')->exists())->toBeFalse();
 });
 
 it('deducts unpaid breaks only, and falls back to the single break value without configured breaks', function () {
@@ -107,7 +110,7 @@ it('resolves first IN and last OUT from noisy punches and raises specific except
     punch($employee, "{$wed} 18:20:00", 'out');
     punch($employee, "{$wed} 12:30:00", 'out');
     $record = $this->processor->process($employee, $wed);
-    expect($record->first_in->format('H:i'))->toBe('09:02')->and($record->last_out->format('H:i'))->toBe('18:20')->and($record->status)->toBe('present')->and($record->exceptions)->toBeNull();
+    expect(onClock($record, $record->first_in, 'H:i'))->toBe('09:02')->and(onClock($record, $record->last_out, 'H:i'))->toBe('18:20')->and($record->status)->toBe('present')->and($record->exceptions)->toBeNull();
 
     // Only OUT punches: missing IN.
     $only = employeeAt(null);

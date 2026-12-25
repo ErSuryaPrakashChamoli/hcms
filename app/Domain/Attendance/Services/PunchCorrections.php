@@ -151,10 +151,11 @@ final class PunchCorrections
         $actor ??= auth()->user();
         $reason = mb_substr($this->reason($reason, 'Give the reason for recording the punch.'), 0, 255);
         try {
-            $at = $at instanceof Carbon ? $at->copy() : Carbon::parse($at, config('app.timezone'));
+            $at = app(AttendanceTimezone::class)->moment($at, $employee)[0]; // a typed time is read on the employee's clock
         } catch (Throwable) {
             throw new RuntimeException('Give the date and time of the punch.');
         }
+        $localDay = Carbon::parse(app(AttendanceTimezone::class)->local($employee, $at)->toDateString());
         if (! array_key_exists($direction, self::DIRECTIONS)) {
             throw new RuntimeException('Choose In, Out or Auto.');
         }
@@ -162,10 +163,10 @@ final class PunchCorrections
         if ($at->gt(now())) {
             throw new RuntimeException('A punch cannot be in the future.');
         }
-        if ($employee->joining_date !== null && $at->copy()->startOfDay()->lt($employee->joining_date->copy()->startOfDay())) {
+        if ($employee->joining_date !== null && $localDay->lt($employee->joining_date->copy()->startOfDay())) {
             throw new RuntimeException('Not employed on this day (joins '.$employee->joining_date->format('d M Y').').');
         }
-        if ($employee->exit_date !== null && $at->copy()->startOfDay()->gt($employee->exit_date->copy()->startOfDay())) {
+        if ($employee->exit_date !== null && $localDay->gt($employee->exit_date->copy()->startOfDay())) {
             throw new RuntimeException('Not employed on this day (left '.$employee->exit_date->format('d M Y').').');
         }
         $days = $this->daysOf($employee, $at);
@@ -190,15 +191,17 @@ final class PunchCorrections
      */
     public function daysOf(Employee $employee, Carbon $at): array
     {
+        // The work date is read on the employee's attendance clock (00:30 in India is 19:00 UTC the day before).
+        $today = Carbon::parse(app(AttendanceTimezone::class)->local($employee, $at)->toDateString());
         $days = [];
-        foreach ([$at->copy()->subDay()->startOfDay(), $at->copy()->startOfDay()] as $candidate) {
+        foreach ([$today->copy()->subDay(), $today] as $candidate) {
             [$from, $to] = $this->processor->windowFor($employee, $candidate);
             if ($at->betweenIncluded($from, $to)) {
                 $days[] = $candidate;
             }
         }
 
-        return $days === [] ? [$at->copy()->startOfDay()] : $days;
+        return $days === [] ? [$today] : $days;
     }
 
     /**
@@ -261,6 +264,6 @@ final class PunchCorrections
 
     private function label(AttendancePunch $punch): string
     {
-        return 'Punch '.$punch->punched_at?->format('d M Y H:i').' ('.$punch->direction.')';
+        return 'Punch '.$punch->clockTime()?->format('d M Y H:i').' ('.$punch->direction.')';
     }
 }

@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Domain\Attendance\Models\AttendancePunch;
 use App\Domain\Attendance\Models\AttendanceRecord;
+use App\Domain\Attendance\Services\AttendanceTimezone;
 use App\Domain\Attendance\Services\Regularisations;
 use App\Domain\Communication\Services\Communications;
 use App\Domain\Employment\Models\Employee;
@@ -74,14 +75,16 @@ class MyDay extends Page
     public function getToday(): array
     {
         $employee = $this->employee();
-        $punches = AttendancePunch::query()->where('employee_id', $employee->id)->whereNotIn('processing_status', AttendancePunch::NOT_COUNTED)->whereDate('punched_at', now()->toDateString())->orderBy('punched_at')->get();
-        $record = AttendanceRecord::query()->where('employee_id', $employee->id)->whereDate('date', now()->toDateString())->first();
+        // 2026-12-22: today on the employee's attendance clock (UTC's date is yesterday until 05:30 in India).
+        [$today, $from, $to] = app(AttendanceTimezone::class)->today($employee);
+        $punches = AttendancePunch::query()->where('employee_id', $employee->id)->whereNotIn('processing_status', AttendancePunch::NOT_COUNTED)->whereBetween('punched_at', [$from, $to])->orderBy('punched_at')->get();
+        $record = AttendanceRecord::query()->where('employee_id', $employee->id)->whereDate('date', $today)->first();
         $last = $punches->last();
 
         return [
             'checked_in' => $last !== null && $last->direction !== 'out',
-            'first_in' => $punches->first()?->punched_at,
-            'last_out' => $last?->direction === 'out' ? $last->punched_at : null,
+            'first_in' => $punches->first()?->clockTime(),
+            'last_out' => $last?->direction === 'out' ? $last->clockTime() : null,
             'punches' => $punches->count(),
             'needs_location' => WebPunch::needsLocation($employee),
             'status' => $record?->status,

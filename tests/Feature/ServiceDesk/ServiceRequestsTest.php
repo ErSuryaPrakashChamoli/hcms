@@ -7,6 +7,7 @@ use App\Domain\Audit\Models\AuditEvent;
 use App\Domain\Configuration\Models\Form;
 use App\Domain\Configuration\Services\Forms;
 use App\Domain\Lifecycle\Models\EmployeeTimelineEntry;
+use App\Domain\Organisation\Models\Company;
 use App\Domain\ServiceDesk\Exceptions\ServiceDeskRuleViolation;
 use App\Domain\ServiceDesk\Models\ServiceSlaPolicy;
 use App\Domain\ServiceDesk\Models\Ticket;
@@ -28,6 +29,7 @@ beforeEach(function () {
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->actingAs(tenantUser($this->tenant, ['*']));
+    Company::factory()->create(['timezone' => 'UTC']); // everyone's company: the business clock below reads in UTC (zones: SlaAndProcessorTest)
     $this->manager = activeEmployee(null, ['servicedesk.request', 'servicedesk.team', 'performance.team', 'task.view']);
     $this->employee = activeEmployee($this->manager, ['servicedesk.request', 'task.view', 'leave.apply']);
     $this->other = activeEmployee(null, ['servicedesk.request', 'task.view']);

@@ -4,6 +4,7 @@ namespace App\Domain\Attendance\Imports;
 
 use App\Domain\Attendance\Models\AttendanceDevice;
 use App\Domain\Attendance\Models\AttendancePunch;
+use App\Domain\Attendance\Services\AttendanceTimezone;
 use App\Domain\Attendance\Services\PunchIngestion;
 use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
@@ -11,7 +12,6 @@ use App\Domain\Employment\Imports\EmployeeImport;
 use App\Domain\Employment\Imports\EmployeeImportRow;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -177,7 +177,8 @@ final class PunchImports
                 }
                 $at = null;
                 try {
-                    $at = Carbon::parse($r['punched_at'] ?? '', $tz ?: config('app.timezone'))->setTimezone(config('app.timezone'));
+                    // 2026-12-22: read as the import will (PunchIngestion): on the row's zone, else the employee's attendance clock.
+                    $at = app(AttendanceTimezone::class)->moment((string) ($r['punched_at'] ?? ''), $employees[$code] ?? null, $tz ?: null)[0];
                 } catch (\Throwable) {
                     $errors[] = 'Punch timestamp is not a valid date/time.';
                 }

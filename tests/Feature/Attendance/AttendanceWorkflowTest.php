@@ -96,7 +96,7 @@ it('keeps the original evidence and both snapshots through request, approval, re
     expect($approved->status)->toBe('approved')
         ->and($approved->original_snapshot['status'])->toBe('incomplete')
         ->and($approved->resulting_snapshot['status'])->toBe('present')
-        ->and($after->is_regularised)->toBeTrue()->and($after->last_out->format('H:i'))->toBe('18:05')
+        ->and($after->is_regularised)->toBeTrue()->and(onClock($after, $after->last_out, 'H:i'))->toBe('18:05')
         ->and(AttendancePunch::query()->where('employee_id', $this->employee->id)->count())->toBe(1) // evidence untouched
         ->and(AuditEvent::query()->where('action', 'REGULARISATION_APPROVED')->where('entity_id', (string) $req->id)->exists())->toBeTrue();
     expect(fn () => $regs->approve($req->fresh()))->toThrow(RuntimeException::class, 'already been reviewed');
@@ -187,9 +187,9 @@ it('serves the attendance API inside the key tenant and never exposes source pay
     $this->withHeader('X-Api-Key', $key)->getJson('/api/v1/attendance/records?from=2026-09-01')->assertOk()->assertJsonPath('meta.total', 1)->assertJsonMissing(['payload' => []]);
     $this->withHeader('X-Api-Key', $keyB)->getJson("/api/v1/attendance/records/EMP1/{$this->wed}")->assertNotFound();
 
-    $this->withHeader('X-Api-Key', $key)->postJson('/api/v1/attendance/punches', ['employee_code' => 'EMP2', 'punched_at' => '2026-09-23 03:30:00', 'timezone' => 'Asia/Kolkata', 'direction' => 'in', 'external_id' => 'X-1', 'source_type' => 'mobile'])
+    $this->withHeader('X-Api-Key', $key)->postJson('/api/v1/attendance/punches', ['employee_code' => 'EMP2', 'punched_at' => '2026-09-23 09:00:00', 'timezone' => 'Asia/Kolkata', 'direction' => 'in', 'external_id' => 'X-1', 'source_type' => 'mobile'])
         ->assertCreated()->assertJsonPath('data.status', 'processed');
-    $this->withHeader('X-Api-Key', $key)->postJson('/api/v1/attendance/punches', ['employee_code' => 'EMP2', 'punched_at' => '2026-09-23 03:30:00', 'timezone' => 'Asia/Kolkata', 'direction' => 'in', 'external_id' => 'X-1'])
+    $this->withHeader('X-Api-Key', $key)->postJson('/api/v1/attendance/punches', ['employee_code' => 'EMP2', 'punched_at' => '2026-09-23 09:00:00', 'timezone' => 'Asia/Kolkata', 'direction' => 'in', 'external_id' => 'X-1'])
         ->assertOk()->assertJsonPath('data.status', 'duplicate');
     $this->withHeader('X-Api-Key', $key)->postJson('/api/v1/attendance/punches', ['employee_code' => 'NOBODY', 'punched_at' => '2026-09-23 09:00:00'])->assertStatus(202)->assertJsonPath('data.status', 'failed');
     $this->withHeader('X-Api-Key', $key)->postJson('/api/v1/attendance/punches', ['employee_code' => 'EMP2'])->assertStatus(422);
@@ -201,5 +201,5 @@ it('serves the attendance API inside the key tenant and never exposes source pay
     $this->withHeader('X-Api-Key', $key)->getJson('/api/v1/attendance/schedules')->assertOk()->assertJsonPath('data.0.code', 'MF');
 
     actAsTenant($this->tenant);
-    expect(AttendancePunch::query()->where('external_id', 'X-1')->value('punched_at')->toIso8601String())->toBe('2026-09-22T22:00:00+00:00');
+    expect(AttendancePunch::query()->where('external_id', 'X-1')->value('punched_at')->toIso8601String())->toBe('2026-09-23T03:30:00+00:00'); // 09:00 in India
 });

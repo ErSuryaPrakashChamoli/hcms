@@ -11,6 +11,7 @@ use App\Domain\Platform\Services\SettingsRepository;
 use App\Filament\Pages\AttendanceCalendar;
 use App\Livewire\Attendance\DayDrawer;
 use App\Support\Tenancy\ViewerClock;
+use Carbon\CarbonInterface;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
@@ -40,7 +41,7 @@ final class AttendanceActions
                 ->url(fn (AttendanceRecord $record) => AttendanceCalendar::getUrl(['employee' => $record->employee_id, 'month' => $record->date->format('Y-m')])),
             Action::make('regularise')->label('Regularise')->icon('heroicon-m-pencil-square')
                 ->visible(fn (AttendanceRecord $record) => ! $record->is_locked && auth()->user()->can('regularise', $record))
-                ->fillForm(fn (AttendanceRecord $record) => ['requested_in' => $record->first_in, 'requested_out' => $record->last_out, 'type' => in_array('missed_punch', $record->exceptions ?? [], true) ? 'missed_punch' : null])
+                ->fillForm(fn (AttendanceRecord $record) => ['requested_in' => self::wallClock($record, $record->first_in), 'requested_out' => self::wallClock($record, $record->last_out), 'type' => in_array('missed_punch', $record->exceptions ?? [], true) ? 'missed_punch' : null])
                 ->schema([
                     Select::make('type')->options(config('humiq.attendance.regularisation_types'))->required(),
                     DateTimePicker::make('requested_in')->label('In')->seconds(false)->native(false)->timezone(fn () => config('app.timezone')),
@@ -172,5 +173,14 @@ final class AttendanceActions
         return FileUpload::make('attachments')->label('Supporting documents')->multiple()->maxFiles(5)->disk(config('humiq.documents.disk', 'local'))
             ->directory('regularisations')->visibility('private')->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])
             ->maxSize((int) config('humiq.documents.max_kb', 10240));
+    }
+
+    /**
+     * 2026-12-22: a stored moment as the wall-clock text the attendance pickers show and send back (they keep times as
+     * typed; Regularisations reads them on the employee's attendance clock).
+     */
+    private static function wallClock(AttendanceRecord $record, ?CarbonInterface $at): ?string
+    {
+        return $at?->copy()->setTimezone($record->timezone ?: ViewerClock::zone())->format('Y-m-d H:i:s');
     }
 }

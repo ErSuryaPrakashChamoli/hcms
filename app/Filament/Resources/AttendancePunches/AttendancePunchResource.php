@@ -10,6 +10,7 @@ use App\Filament\Resources\AttendancePunches\Pages\ListAttendancePunches;
 use App\Filament\Support\EmployeeFilters;
 use App\Filament\Support\TimeOfficeRegisters;
 use App\Livewire\Attendance\DayDrawer;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -22,6 +23,7 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use InvalidArgumentException;
 use RuntimeException;
 use UnitEnum;
@@ -79,8 +81,8 @@ class AttendancePunchResource extends Resource
                 SelectFilter::make('source_type')->label('Source')->options(config('humiq.attendance.source_types')),
                 Filter::make('date')->schema([DatePicker::make('from')->native(false), DatePicker::make('until')->native(false)])
                     ->query(fn (Builder $query, array $data) => $query
-                        ->when($data['from'] ?? null, fn (Builder $q, $d) => $q->whereDate('punched_at', '>=', $d))
-                        ->when($data['until'] ?? null, fn (Builder $q, $d) => $q->whereDate('punched_at', '<=', $d))),
+                        ->when($data['from'] ?? null, fn (Builder $q, $d) => $q->where('punched_at', '>=', Carbon::parse($d, ViewerClock::zone())->startOfDay()->utc()))
+                        ->when($data['until'] ?? null, fn (Builder $q, $d) => $q->where('punched_at', '<', Carbon::parse($d, ViewerClock::zone())->addDay()->startOfDay()->utc()))),
                 // HROne parity TX-1: the WO-2 employee filters.
                 ...TimeOfficeRegisters::filters('attendance.view'),
             ])

@@ -6,6 +6,7 @@ use App\Domain\Analytics\Services\WorkforceMetrics;
 use App\Domain\Attendance\Models\AttendancePunch;
 use App\Domain\Attendance\Models\AttendanceRecord;
 use App\Domain\Attendance\Models\AttendanceRegularisation;
+use App\Domain\Attendance\Services\AttendanceTimezone;
 use App\Domain\Attendance\Services\CheckInGuard;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Engagement\Models\CompanyEventInvitation;
@@ -479,8 +480,9 @@ final class HomeComposer
     /** @return array<string, mixed> */
     private function me(User $user, Employee $employee): array
     {
-        $today = now()->toDateString();
-        $punches = AttendancePunch::query()->where('employee_id', $employee->id)->whereNotIn('processing_status', AttendancePunch::NOT_COUNTED)->whereDate('punched_at', $today)->orderBy('punched_at')->get();
+        // 2026-12-22: today on the employee's attendance clock (UTC's date is yesterday until 05:30 in India).
+        [$today, $from, $to] = app(AttendanceTimezone::class)->today($employee);
+        $punches = AttendancePunch::query()->where('employee_id', $employee->id)->whereNotIn('processing_status', AttendancePunch::NOT_COUNTED)->whereBetween('punched_at', [$from, $to])->orderBy('punched_at')->get();
         $record = AttendanceRecord::query()->where('employee_id', $employee->id)->whereDate('date', $today)->first();
         $last = $punches->last();
         $balances = [];
@@ -504,8 +506,8 @@ final class HomeComposer
 
         return [
             'checked_in' => $last !== null && $last->direction !== 'out',
-            'first_in' => $punches->first()?->punched_at,
-            'last_out' => $last?->direction === 'out' ? $last->punched_at : null,
+            'first_in' => $punches->first()?->clockTime(),
+            'last_out' => $last?->direction === 'out' ? $last->clockTime() : null,
             'can_punch' => $user->can('attendance.regularise') || $user->can('leave.apply'),
             'needs_location' => app(CheckInGuard::class)->needsLocation($employee),
             'status' => $record ? config("humiq.attendance.statuses.{$record->status}", $record->status) : null,

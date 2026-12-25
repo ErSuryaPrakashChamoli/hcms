@@ -36,8 +36,9 @@ final class AttendanceDayDetails
         $record = AttendanceRecord::query()->with('shift')->where('employee_id', $employee->id)->whereDate('date', $date->toDateString())->first();
         $resolved = $this->shifts->resolve($employee, $date);
         [$windowStart, $windowEnd] = $this->processor->windowFor($employee, $date);
-        $dayStart = Carbon::parse($date->toDateString().' 00:00:00', config('app.timezone'));
-        $dayEnd = $dayStart->copy()->endOfDay();
+        $timezone = $record?->timezone ?: app(AttendanceTimezone::class)->forDay($employee, $date);
+        $dayStart = Carbon::parse($date->toDateString().' 00:00:00', $timezone)->setTimezone(config('app.timezone'));
+        $dayEnd = $dayStart->copy()->addDay()->subSecond();
         $from = $windowStart->copy()->min($dayStart);
         $to = $windowEnd->copy()->max($dayEnd);
 
@@ -45,7 +46,6 @@ final class AttendanceDayDetails
             ->where('employee_id', $employee->id)->whereBetween('punched_at', [$from, $to])
             ->orderBy('punched_at')->orderBy('id')->get();
         $fences = ($ids = $punches->pluck('attendance_geo_fence_id')->filter()->unique()->all()) === [] ? collect() : GeoFence::query()->whereKey($ids)->pluck('name', 'id');
-        $timezone = $record?->timezone ?: config('app.timezone');
 
         $override = AttendanceOverride::query()->with('creator')->where('employee_id', $employee->id)->whereDate('date', $date->toDateString())->first();
         $holiday = $this->holidays->holidayOn($employee, $date);

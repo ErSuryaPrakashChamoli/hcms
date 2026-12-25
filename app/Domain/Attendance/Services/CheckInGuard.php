@@ -109,7 +109,8 @@ final class CheckInGuard
         $on = fn (string $key) => in_array($policy->setting($key), [true, 1, '1'], true);
 
         if ($on("{$channel}_window_enabled") && ($from = $policy->setting("{$channel}_window_start")) && ($to = $policy->setting("{$channel}_window_end"))) {
-            $time = $at->format('H:i');
+            // 2026-12-22: the window is on the employee's attendance clock; the punch is a moment (UTC).
+            $time = app(AttendanceTimezone::class)->local($employee, $at)->format('H:i');
             [$from, $to] = [substr((string) $from, 0, 5), substr((string) $to, 0, 5)];
             $inside = $from <= $to ? ($time >= $from && $time <= $to) : ($time >= $from || $time <= $to); // a window may cross midnight
             if (! $inside) {
@@ -121,7 +122,7 @@ final class CheckInGuard
             $sources = $channel === 'web' ? ['web'] : ['mobile', 'api'];
             $today = AttendancePunch::query()->withoutGlobalScope(AccessScope::class)->where('employee_id', $employee->id)
                 ->whereIn('source_type', $sources)->whereNotIn('processing_status', AttendancePunch::NOT_COUNTED)
-                ->whereBetween('punched_at', [$at->copy()->startOfDay(), $at->copy()->endOfDay()])->count();
+                ->whereBetween('punched_at', app(AttendanceTimezone::class)->dayRange($employee, app(AttendanceTimezone::class)->local($employee, $at)))->count(); // the day on the attendance clock
             if ($today >= $max) {
                 return "You can mark attendance at most {$max} time(s) a day from ".($channel === 'web' ? 'the web' : 'the app').'.';
             }

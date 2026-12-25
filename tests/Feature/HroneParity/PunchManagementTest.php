@@ -95,6 +95,12 @@ function tx7Day(Employee $employee, string $date): ?AttendanceRecord
 }
 
 /** @return array<string, mixed> the calculated fields of a day (what processing writes) */
+/** A time of the day as its own clock shows it (the record's time zone). */
+function tx7Clock(?AttendanceRecord $record, string $field): ?string
+{
+    return $record?->{$field}?->copy()->setTimezone($record->timezone)->format('H:i');
+}
+
 function tx7Fields(?AttendanceRecord $record): array
 {
     $fields = collect($record?->getAttributes() ?? [])->only(['status', 'first_in', 'last_out', 'worked_minutes', 'late_minutes', 'early_leave_minutes', 'overtime_minutes', 'overtime_status', 'exceptions', 'calculation_basis', 'shift_id', 'is_locked'])->all();
@@ -166,7 +172,7 @@ it('excludes a punch with a reason: kept as evidence, skipped by processing, the
     tx7Punch($this->ravi, '2026-10-13 18:00:00', 'out');
     $before = tx7Fields(tx7Day($this->asha, '2026-10-13'));
     $evidence = collect($wrong->refresh()->getAttributes())->only(['punched_at', 'direction', 'source', 'source_type', 'fingerprint', 'latitude', 'longitude', 'payload', 'attendance_device_id', 'received_at'])->all();
-    expect(tx7Day($this->asha, '2026-10-13')->first_in->format('H:i'))->toBe('06:00')->and($wrong->processing_status)->toBe('processed');
+    expect(tx7Clock(tx7Day($this->asha, '2026-10-13'), 'first_in'))->toBe('06:00')->and($wrong->processing_status)->toBe('processed');
 
     $this->corrections->exclude($wrong, '  Test punch from the new device  ', $this->hr);
     $wrong->refresh();
@@ -175,7 +181,7 @@ it('excludes a punch with a reason: kept as evidence, skipped by processing, the
         ->and($wrong->exclusion_reason)->toBe('Test punch from the new device')->and($wrong->excluded_by)->toBe($this->hr->id)->and($wrong->excluded_at)->not->toBeNull()
         ->and(collect($wrong->getAttributes())->only(array_keys($evidence))->all())->toBe($evidence)
         ->and(AttendancePunch::query()->whereKey($wrong->id)->exists())->toBeTrue()
-        ->and($day->first_in->format('H:i'))->toBe('09:00')->and($day->worked_minutes)->toBe(480)
+        ->and(tx7Clock($day, 'first_in'))->toBe('09:00')->and($day->worked_minutes)->toBe(480)
         ->and(collect(tx7Fields($day))->except('calculation_basis')->all())->toBe(collect(tx7Fields(tx7Day($this->ravi, '2026-10-13')))->except('calculation_basis')->all())
         ->and(app(PunchIngestion::class)->punchesBetween($this->asha, now()->setDate(2026, 10, 13)->startOfDay(), now()->setDate(2026, 10, 13)->endOfDay())->pluck('id'))->not->toContain($wrong->id);
     $audit = AuditEvent::query()->withoutGlobalScopes()->where('entity_type', AttendancePunch::class)->where('entity_id', (string) $wrong->id)->orderBy('id')->get();
@@ -184,7 +190,7 @@ it('excludes a punch with a reason: kept as evidence, skipped by processing, the
 
     // Processing again (a later punch, the nightly run) never counts it and never marks it failed.
     app(AttendanceProcessor::class)->process($this->asha, '2026-10-13');
-    expect($wrong->refresh()->processing_status)->toBe('excluded')->and(tx7Day($this->asha, '2026-10-13')->first_in->format('H:i'))->toBe('09:00');
+    expect($wrong->refresh()->processing_status)->toBe('excluded')->and(tx7Clock(tx7Day($this->asha, '2026-10-13'), 'first_in'))->toBe('09:00');
 
     $this->corrections->restore($wrong, 'It was a real early start', $this->hr);
     $wrong->refresh();
@@ -208,12 +214,12 @@ it('adds a punch by hand with a reason and recalculates the day', function () {
     tx7Punch($this->asha, '2026-10-13 09:00:00', 'in');
     expect(tx7Day($this->asha, '2026-10-13')->status)->toBe('incomplete');
 
-    $punch = $this->corrections->add($this->asha, now()->setDateTime(2026, 10, 13, 18, 0), 'out', 'Forgot to punch out', $this->hr);
+    $punch = $this->corrections->add($this->asha, '2026-10-13 18:00', 'out', 'Forgot to punch out', $this->hr); // read on her clock
     expect($punch->source_type)->toBe('manual')->and($punch->note)->toBe('Forgot to punch out')->and($punch->recorded_by)->toBe($this->hr->id)
         ->and(tx7Day($this->asha, '2026-10-13')->status)->toBe('present')
         ->and(AuditEvent::query()->withoutGlobalScopes()->where('entity_type', AttendancePunch::class)->where('entity_id', (string) $punch->id)->value('reason'))->toBe('Forgot to punch out')
         // The same minute and direction again is already on record.
-        ->and($this->corrections->add($this->asha, now()->setDateTime(2026, 10, 13, 18, 0), 'out', 'Again', $this->hr))->toBeNull();
+        ->and($this->corrections->add($this->asha, '2026-10-13 18:00', 'out', 'Again', $this->hr))->toBeNull();
 });
 
 it('refuses with a reason: no reason, one\'s own punch, outside the scope, without the right, twice, a refused check-in, future and not employed', function () {

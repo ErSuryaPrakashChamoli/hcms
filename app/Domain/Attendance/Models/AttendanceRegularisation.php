@@ -2,6 +2,7 @@
 
 namespace App\Domain\Attendance\Models;
 
+use App\Domain\Attendance\Services\AttendanceTimezone;
 use App\Domain\Audit\Concerns\Auditable;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Concerns\ScopedByEmployee;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['tenant_id', 'employee_id', 'date', 'type', 'requested_in', 'requested_out', 'reason', 'attachments', 'status', 'requested_by', 'reviewed_by', 'reviewed_at', 'review_note', 'original_snapshot', 'resulting_snapshot', 'cancelled_at'])]
+#[Fillable(['tenant_id', 'employee_id', 'date', 'type', 'requested_in', 'requested_out', 'source_timezone', 'reason', 'attachments', 'status', 'requested_by', 'reviewed_by', 'reviewed_at', 'review_note', 'original_snapshot', 'resulting_snapshot', 'cancelled_at'])]
 class AttendanceRegularisation extends Model
 {
     use Auditable, BelongsToTenant;
@@ -32,6 +33,15 @@ class AttendanceRegularisation extends Model
     public function auditLabel(): string
     {
         return config("humiq.attendance.regularisation_types.{$this->type}", $this->type).' on '.$this->date?->toDateString();
+    }
+
+    /** 2026-12-22: the clock its times were typed on (kept with it), else the employee's attendance clock for the day. */
+    public function clockZone(): string
+    {
+        $zone = $this->source_timezone;
+
+        return AttendanceTimezone::valid($zone) || AttendanceTimezone::isOffset($zone) ? $zone
+            : app(AttendanceTimezone::class)->forDay((int) $this->employee_id, $this->date ?? now());
     }
 
     public function employee(): BelongsTo

@@ -4,6 +4,7 @@ namespace App\Domain\Experience\Services;
 
 use App\Domain\Attendance\Models\AttendancePunch;
 use App\Domain\Attendance\Models\GeoFence;
+use App\Domain\Attendance\Services\AttendanceTimezone;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\EmployeePosition;
 use App\Domain\Identity\Models\User;
@@ -65,11 +66,11 @@ final class GeoDashboard
         if ($audience === null) {
             return collect();
         }
-        $today = CarbonImmutable::now();
+        $today = CarbonImmutable::now(app(AttendanceTimezone::class)->organisation()); // the organisation's today, not UTC's
 
         return AttendancePunch::query()->with('employee.person')
             ->whereNotNull('latitude')->whereNotNull('longitude')
-            ->whereBetween('punched_at', [$today->startOfDay(), $today->endOfDay()])
+            ->whereBetween('punched_at', [$today->startOfDay()->utc(), $today->endOfDay()->utc()])
             ->when($audience === 'manager', fn ($q) => $q->whereIn('employee_id', $this->team($viewer)))
             ->orderByDesc('punched_at')->limit(self::CAP)->get()
             ->filter(fn (AttendancePunch $punch) => $punch->employee !== null && $viewer->can('view', $punch))->values();

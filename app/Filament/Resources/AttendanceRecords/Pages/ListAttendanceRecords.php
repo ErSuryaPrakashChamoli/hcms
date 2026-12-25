@@ -13,6 +13,7 @@ use App\Filament\Resources\Employees\Pages\CreateEmployee;
 use App\Filament\Support\Pages\Concerns\HasRegisterTools;
 use App\Filament\Support\Pages\PeopleListRecords;
 use App\Filament\Support\TimeOfficeRegisters;
+use App\Support\Tenancy\ViewerClock;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
@@ -74,7 +75,7 @@ class ListAttendanceRecords extends PeopleListRecords
                 ->authorize(fn () => auth()->user()->can('attendance.punch'))
                 ->schema([
                     Select::make('employee_id')->label('Employee')->options(fn () => CreateEmployee::managerOptions())->searchable()->required(),
-                    DateTimePicker::make('punched_at')->seconds(false)->native(false)->timezone(fn () => config('app.timezone'))->required()->default(now()),
+                    DateTimePicker::make('punched_at')->seconds(false)->native(false)->timezone(fn () => config('app.timezone'))->required()->default(fn () => ViewerClock::now()->format('Y-m-d H:i')),
                     Select::make('direction')->options(['auto' => 'Auto', 'in' => 'In', 'out' => 'Out'])->default('auto'),
                     Textarea::make('note')->required()->maxLength(255),
                 ])

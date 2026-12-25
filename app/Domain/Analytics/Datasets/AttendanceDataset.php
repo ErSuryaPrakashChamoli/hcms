@@ -3,6 +3,7 @@
 namespace App\Domain\Analytics\Datasets;
 
 use App\Domain\Attendance\Models\AttendanceRecord;
+use App\Support\Tenancy\ViewerClock;
 use Illuminate\Database\Eloquent\Builder;
 
 class AttendanceDataset extends Dataset
@@ -38,10 +39,10 @@ class AttendanceDataset extends Dataset
             ...$this->employeeFields(fn ($r) => $r->employee),
             'status' => ['label' => 'Status', 'type' => 'string', 'value' => fn ($r) => $r->status],
             'shift' => ['label' => 'Shift', 'type' => 'string', 'value' => fn ($r) => $r->shift?->name],
-            'scheduled_start' => ['label' => 'Shift start', 'type' => 'string', 'value' => fn ($r) => $r->scheduled_start?->format('H:i')],
-            'scheduled_end' => ['label' => 'Shift end', 'type' => 'string', 'value' => fn ($r) => $r->scheduled_end?->format('H:i')],
-            'first_in' => ['label' => 'First in', 'type' => 'string', 'value' => fn ($r) => $r->first_in?->format('H:i')],
-            'last_out' => ['label' => 'Last out', 'type' => 'string', 'value' => fn ($r) => $r->last_out?->format('H:i')],
+            'scheduled_start' => ['label' => 'Shift start', 'type' => 'string', 'value' => fn ($r) => $r->scheduled_start?->copy()->setTimezone($r->timezone ?: ViewerClock::zone())->format('H:i')],
+            'scheduled_end' => ['label' => 'Shift end', 'type' => 'string', 'value' => fn ($r) => $r->scheduled_end?->copy()->setTimezone($r->timezone ?: ViewerClock::zone())->format('H:i')],
+            'first_in' => ['label' => 'First in', 'type' => 'string', 'value' => fn ($r) => $r->first_in?->copy()->setTimezone($r->timezone ?: ViewerClock::zone())->format('H:i')],
+            'last_out' => ['label' => 'Last out', 'type' => 'string', 'value' => fn ($r) => $r->last_out?->copy()->setTimezone($r->timezone ?: ViewerClock::zone())->format('H:i')],
             'scheduled_hours' => ['label' => 'Scheduled hours', 'type' => 'number', 'value' => fn ($r) => round(($r->scheduled_minutes ?? 0) / 60, 2)],
             'worked_hours' => ['label' => 'Worked hours', 'type' => 'number', 'value' => fn ($r) => round(($r->worked_minutes ?? 0) / 60, 2)],
             'late_minutes' => ['label' => 'Late (minutes)', 'type' => 'number', 'value' => fn ($r) => (int) $r->late_minutes],

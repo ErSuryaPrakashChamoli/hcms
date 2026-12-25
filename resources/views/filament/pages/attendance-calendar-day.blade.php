@@ -76,7 +76,7 @@
                         <strong>{{ config("humiq.attendance.regularisation_types.{$ar->type}", $ar->type) }}</strong>
                         <span>
                             @if ($ar->requested_in || $ar->requested_out)
-                                In {{ $ar->requested_in?->setTimezone(config('app.timezone'))->format('H:i') ?? '–' }}, out {{ $ar->requested_out?->setTimezone(config('app.timezone'))->format('H:i') ?? '–' }} ·
+                                In {{ $ar->requested_in?->setTimezone($ar->clockZone())->format('H:i') ?? '–' }}, out {{ $ar->requested_out?->setTimezone($ar->clockZone())->format('H:i') ?? '–' }} ·
                             @endif
                             {{ \Illuminate\Support\Str::limit((string) $ar->reason, 60) }}
                             @if ($ar->review_note)

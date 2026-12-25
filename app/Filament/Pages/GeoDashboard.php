@@ -64,7 +64,7 @@ class GeoDashboard extends Page
 
         return $punches->map(fn ($p) => [
             'name' => (string) ($p->employee->person?->display_name ?? $p->employee->employee_code),
-            'time' => $p->punched_at->format('H:i'),
+            'time' => $p->clockTime()?->format('H:i'),
             'direction' => (string) $p->direction,
             'coordinates' => round((float) $p->latitude, 5).', '.round((float) $p->longitude, 5),
             'place' => $fences[$p->attendance_geo_fence_id] ?? null,

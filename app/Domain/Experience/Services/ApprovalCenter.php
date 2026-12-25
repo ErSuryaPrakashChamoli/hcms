@@ -463,8 +463,8 @@ final class ApprovalCenter
                 url: $this->safeUrl(fn () => AttendanceRegularisationResource::getUrl('index')),
                 record: $r,
                 changes: array_values(array_filter([
-                    $r->requested_in ? ['label' => 'In', 'before' => null, 'after' => $r->requested_in->format('H:i')] : null,
-                    $r->requested_out ? ['label' => 'Out', 'before' => null, 'after' => $r->requested_out->format('H:i')] : null,
+                    $r->requested_in ? ['label' => 'In', 'before' => null, 'after' => $r->requested_in->copy()->setTimezone($r->clockZone())->format('H:i')] : null,
+                    $r->requested_out ? ['label' => 'Out', 'before' => null, 'after' => $r->requested_out->copy()->setTimezone($r->clockZone())->format('H:i')] : null,
                 ])),
             );
         }

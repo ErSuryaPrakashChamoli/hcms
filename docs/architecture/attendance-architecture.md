@@ -56,12 +56,14 @@ Unknown codes are kept as failed punches (retry after setting the employee code 
 | employee_id (nullable) | resolved employee; null when the code was unknown (the punch is kept as `failed`) |
 | punched_at | stored in the application timezone (UTC in production) |
 | source / source_type | legacy source label / canonical type: biometric_device, mobile, web, api, manual, import |
-| source_timezone | timezone the source reported in, when given |
+| source_timezone | the zone a wall-clock time was read in: the one the source gave (a time zone or an offset such as `+05:30`), else the employee's attendance clock; null when the time carried its own offset or came as a moment (web, app) |
 | attendance_device_id, external_id | device registry and the device's punch id |
 | fingerprint | sha256(tenant + device:external_id) or sha256(tenant + employee/code + minute + direction); **unique per tenant** |
 | payload | what the source sent (only visible with `attendance.manage`) |
 | received_at, processing_status, processing_error, processed_at | lifecycle: received → normalized → processed / failed / ignored |
 | correlation_id | request id or import/API correlation |
+
+Attendance clock (2026-12-22, `AttendanceTimezone`): each employee's day is worked out on the zone of their work location effective that day, else the shift's, the company's, the organisation's (tenant `timezone`, Asia/Kolkata by default), and only then the application's UTC. Every typed or uploaded time ("2026-12-22 09:30") — manual punches, punch uploads, regularisations, the API's `punched_at` / `requested_in` without an offset — is read on that clock by `AttendanceTimezone::moment()`; a time with its own offset (`…Z`, `…+05:30`) is kept as it is, and the API's `timezone` field wins when given. The work date of a punch is its date on that clock (`local()`), and "today" for My day and Home is the employee's today (`today()`). Pickers for attendance times are pinned to the application zone so they pass the wall-clock text through unchanged. Displays use the record's `timezone`, the regularisation's `clockZone()` (its kept `source_timezone`) and the punch's `clockTime()`. Before this, a typed "09:30" was kept as 09:30 UTC and days with no location zone were worked out on UTC; migration `2027_03_25_100001` (`AttendanceClockRepair`) read those again once — manual, import and offset-less biometric punches and regularisation times — and worked out the open days again; locked and closed-month days were left as they were.
 
 Idempotency: the pre-check plus the unique index make retries safe for devices, API, queue retries and imports; a lost race throws `UniqueConstraintViolationException`, which ingestion treats as a duplicate. Punches are never updated except for their processing state. `PunchIngestion::retry()` re-resolves a failed punch from its payload.
 
@@ -118,7 +120,7 @@ Tenant scope on every table; `ScopedByEmployee` on punches, records, regularisat
 |---|---|
 | Day shows `incomplete` | Punches register: direction and window; a lone or only-OUT punch; regularise or add the missing punch |
 | Punch `failed` with unknown code | Employee code in the device; retry after fixing the employee |
-| Late minutes look wrong by hours | Work location timezone vs device timezone (`source_timezone`); the record's `timezone` and `calculation_basis.window` |
+| Late minutes look wrong by hours | The attendance clock (location → shift → company → organisation zone) vs the device's (`source_timezone`); the record's `timezone` and `calculation_basis.window` |
 | Overnight shift punches land on the wrong day | Shift `crosses_midnight`; the window is start−4h … end+4h |
 | Duplicate punches on repeated sync | Not possible for same device+external id; same-minute duplicates are dropped |
 | Nothing recalculates after a punch | Queue worker not running (`docs/operations/queue-and-scheduler.md`) |
