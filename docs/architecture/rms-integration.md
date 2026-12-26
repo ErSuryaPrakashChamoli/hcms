@@ -54,7 +54,7 @@ and `connection.test`.
 | `offer.revised` | Changed fields only: position (planned hire row corrected in place, audited), manager (`ChangeManagerAction` from the joining date), joining date (`UpcomingJoiners::changeJoiningDate`), offered pay (hand-over). No joiner: kept. Joined: refused `already_joined`. |
 | `offer.withdrawn` | `markNotJoining(offer_withdrawn)` (note says lapsed when `offer.status` is expired/lapsed). Pending: hand-over `closed`. Joined: refused. Already not joined: no-op. |
 | `offer.declined` | `markNotJoining(data.reason if HumIQ offers it, else candidate_declined)`; a reason the organisation hid falls back to `other` with a note. |
-| `joining.date_changed` | Through `UpcomingJoiners` (system actor). Past date: refused `invalid_joining_date`. Same date: no-op. |
+| `joining.date_changed` | Through `UpcomingJoiners` (system actor). A past date is taken too (the day the person really joined). Same date: no-op. |
 | `candidate.updated` | Person fields and `onboarding` sections present with a value, each only if no newer event set it; before joining only. Returning: kept on the hand-over only. Not joined: no change. |
 
 Every event first records what it carries on the hand-over (`observe`), each field with the `occurred_at` of the event
@@ -72,7 +72,7 @@ an event may record is fixed per type (a `candidate.updated` never moves the joi
 | `mapping` (company, any other position value except the shift, manager) | map to a record (saved as an `IntegrationMapping` for every later event) or leave an optional value blank (`skip.<dimension>`, `manager=none`); `company=<id>` when RMS named none |
 | `returning_employee` | `returning=link:<id>` (rehire) or `new` |
 | `possible_duplicate` | `duplicate=new` (a different person) — or close the event |
-| `missing` | `expected_joining_date` (no date, or one already past) |
+| `missing` | `expected_joining_date` (no date; a past one is taken as sent) |
 | `requirements` | fix the data (employment data requirements on Block) and reprocess |
 
 Nothing is created from a recruitment value; a value that needs mapping is never a permanent refusal.

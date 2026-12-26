@@ -146,11 +146,12 @@ final class UpcomingJoiners
     }
 
     /**
-     * "Change expected joining date" (§23.3.1 #13).
+     * "Change expected joining date" (§23.3.1 #13). HR gives a date from today on; a recruitment system may also give one
+     * that is over ($allowPast), the day the person really joined.
      *
      * @return array{employee: Employee, onboarding_items: int, rows_moved: int}
      */
-    public function changeJoiningDate(Employee $employee, CarbonInterface|string $date, string $reason, ?User $actor): array
+    public function changeJoiningDate(Employee $employee, CarbonInterface|string $date, string $reason, ?User $actor, bool $allowPast = false): array
     {
         $employee->refresh();
         if (($refusal = $this->refusal($actor, $employee)) !== null) {
@@ -161,7 +162,7 @@ final class UpcomingJoiners
             throw new RuntimeException('Give a reason of at most 500 characters.');
         }
         $new = Carbon::parse($date)->startOfDay();
-        if ($new->lt(now()->startOfDay())) {
+        if (! $allowPast && $new->lt(now()->startOfDay())) {
             throw new RuntimeException('The new joining date cannot be earlier than today.');
         }
         $old = self::expectedDate($employee);

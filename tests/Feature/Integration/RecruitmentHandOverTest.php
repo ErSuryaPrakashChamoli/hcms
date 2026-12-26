@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Audit\Models\AuditEvent;
+use App\Domain\Employment\Actions\ConfirmJoiningAction;
 use App\Domain\Employment\Actions\RehireEmployeeAction;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\RecruitmentHandOver;
@@ -218,7 +219,7 @@ it('closes a hand-over withdrawn before any joiner existed', function () {
         ->and(($this->event)('evt-2')->status)->toBe('succeeded');
 });
 
-it('moves the joining date through Upcoming joiners and refuses a past date', function () {
+it('moves the joining date through Upcoming joiners, to a past date too', function () {
     ($this->send)('evt-1', 'offer.released', rmsPayload());
     ($this->send)('evt-2', 'joining.date_changed', rmsPayload(['offer' => ['expected_joining_date' => '2027-01-04']]));
     $employee = ($this->joiner)();
@@ -227,7 +228,11 @@ it('moves the joining date through Upcoming joiners and refuses a past date', fu
         ->and(WebhookDelivery::query()->where('event', 'employee.joining_date_changed')->sole()->payload['data']['external_references']['offer'])->toBe('OFF-0001');
 
     ($this->send)('evt-3', 'joining.date_changed', rmsPayload(['offer' => ['expected_joining_date' => '2026-12-01']]));
-    expect(($this->event)('evt-3')->result['rejected'])->toBe('invalid_joining_date')->and($employee->refresh()->expected_joining_date->toDateString())->toBe('2027-01-04');
+    expect(($this->event)('evt-3')->status)->toBe('succeeded')->and($employee->refresh()->expected_joining_date->toDateString())->toBe('2026-12-01')
+        ->and($employee->positions()->sole()->effective_from->toDateString())->toBe('2026-12-01');
+
+    // HR moving the date by hand still gives one from today on.
+    expect(fn () => app(UpcomingJoiners::class)->changeJoiningDate($employee, '2026-11-20', 'Typed wrongly', null))->toThrow(RuntimeException::class, 'cannot be earlier than today');
 });
 
 it('keeps the joining date HR moved here when RMS later repeats its own date, and follows a real change from RMS', function () {
@@ -372,14 +377,26 @@ it('finds the manager by employee code or work e-mail, and asks when it cannot',
     expect(($this->event)('evt-2')->status)->toBe('succeeded')->and(($this->joiner)()->reportingRelationships()->count())->toBe(0);
 });
 
-it('asks for a joining date when RMS sends none or one already past', function () {
-    ($this->send)('evt-1', 'offer.released', rmsPayload(['offer' => ['expected_joining_date' => '2026-11-30']]));
+it('creates the joiner from a hand-over sent after the day they joined, and HR marks them as joined on that day', function () {
+    ($this->send)('evt-1', 'candidate.handed_over', rmsPayload(['offer' => ['status' => 'accepted', 'expected_joining_date' => '2026-11-30'], 'handover' => ['reference' => 'HO-1']]));
+    $employee = ($this->joiner)();
+    expect(($this->event)('evt-1')->status)->toBe('succeeded')
+        ->and($employee->lifecycle_state)->toBe(LifecycleState::Preboarding)
+        ->and($employee->expected_joining_date->toDateString())->toBe('2026-11-30')
+        ->and($employee->positions()->sole()->effective_from->toDateString())->toBe('2026-11-30');
+
+    app(ConfirmJoiningAction::class)->handle(rmsDetailsChecked($employee), '2026-11-30', 'Joined');
+    expect($employee->refresh()->joining_date->toDateString())->toBe('2026-11-30')->and($employee->lifecycle_state)->toBe(LifecycleState::Probation);
+});
+
+it('asks for a joining date when RMS sends none, and takes a past one from HR', function () {
+    ($this->send)('evt-1', 'offer.released', rmsPayload(['offer' => ['expected_joining_date' => null]]));
     $event = ($this->event)('evt-1');
     expect($event->review[0])->toMatchArray(['kind' => 'missing', 'field' => 'expected_joining_date']);
 
-    app(InboundEvents::class)->answer($event, ['expected_joining_date' => '2027-01-06'], $this->rms['admin']);
+    app(InboundEvents::class)->answer($event, ['expected_joining_date' => '2026-11-28'], $this->rms['admin']);
     app(InboundEvents::class)->reprocess($event->refresh(), $this->rms['admin'], 'Date given');
-    expect(($this->joiner)()->expected_joining_date->toDateString())->toBe('2027-01-06');
+    expect(($this->joiner)()->expected_joining_date->toDateString())->toBe('2026-11-28');
 });
 
 // ── Returning employees and duplicates ───────────────────────────────────────────────────────────────────────────────

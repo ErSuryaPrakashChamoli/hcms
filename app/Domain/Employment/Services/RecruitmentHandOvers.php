@@ -43,6 +43,8 @@ use RuntimeException;
  * - offer.withdrawn / offer.declined: the upcoming joiner is marked as not joining with the matching reason; someone who has
  *   joined is never touched (refused, already_joined).
  * - joining.date_changed: through UpcomingJoiners::changeJoiningDate (onboarding moves with it).
+ * - a joining date is taken as sent, past, today's or to come: the recruitment system may hand somebody over days after they
+ *   joined (owner, 2026-12-26). HR then marks them as joined with that date.
  * - candidate.updated: the person's name, date of birth, gender, personal e-mail and phone, before joining only; a field the
  *   recruitment system leaves out or sends empty never clears a HumIQ value.
  * - `onboarding` (contract 1.3: the candidate's personal, address, family, education, earlier employment and statutory
@@ -378,11 +380,11 @@ final class RecruitmentHandOvers
             }
         }
 
-        // 4. The joining date: the latest RMS sent, or HR's answer when it is missing or already past.
+        // 4. The joining date: the latest RMS sent (a past one too), or HR's answer when it is missing.
         $date = $this->joiningDate($handOver, $answers);
         if ($date === null) {
             $questions[] = ['key' => 'expected_joining_date', 'kind' => 'missing', 'field' => 'expected_joining_date',
-                'message' => $handOver->expected_joining_date === null ? 'The offer has no expected joining date. Give one.' : 'The expected joining date '.$handOver->expected_joining_date->toDateString().' has passed. Give the new one.'];
+                'message' => 'The offer has no expected joining date. Give one.'];
         }
 
         // 5. Company, organisation values and manager.
@@ -611,18 +613,15 @@ final class RecruitmentHandOvers
         return $this->result($handOver, $base + ['changed' => [...$applied, ...$received['candidate']]] + $this->details($received));
     }
 
-    /** True when the date moved. Refuses a date already past (the recruitment system must send a current one). */
+    /** True when the date moved. A past one is taken too: the person may have joined before the change was sent. */
     private function applyJoiningDate(Employee $employee, Carbon $date, IntegrationSystem $system): bool
     {
         $current = UpcomingJoiners::expectedDate($employee);
         if ($current !== null && $current->isSameDay($date)) {
             return false;
         }
-        if ($date->copy()->startOfDay()->lt(now()->startOfDay())) {
-            throw new IntegrationRejected('The expected joining date '.$date->toDateString().' has passed.', 'invalid_joining_date');
-        }
         try {
-            $this->joiners->changeJoiningDate($employee, $date, "Joining date changed in {$system->name}", null);
+            $this->joiners->changeJoiningDate($employee, $date, "Joining date changed in {$system->name}", null, allowPast: true);
         } catch (RuntimeException $e) {
             throw new IntegrationRejected($e->getMessage(), 'unprocessable');
         }
@@ -791,13 +790,12 @@ final class RecruitmentHandOvers
         $answer = $answers['expected_joining_date'] ?? null;
         if (is_string($answer) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $answer) === 1) {
             $date = Carbon::createFromFormat('!Y-m-d', $answer);
-            if ($date !== false && $date->format('Y-m-d') === $answer && $date->gte(now()->startOfDay())) {
+            if ($date !== false && $date->format('Y-m-d') === $answer) {
                 return $date;
             }
         }
-        $date = $handOver->expected_joining_date?->copy()->startOfDay();
 
-        return $date !== null && $date->gte(now()->startOfDay()) ? $date : null;
+        return $handOver->expected_joining_date?->copy()->startOfDay();
     }
 
     private function linkReferences(IntegrationSystem $system, RecruitmentHandOver $handOver, Employee $employee): void

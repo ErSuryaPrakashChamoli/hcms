@@ -453,7 +453,7 @@ class RecruitmentConnection extends Page implements HasTable
                 $hidden = count($q['matches'] ?? []) - $visible->count();
                 $fields[] = Radio::make("choice_{$i}")->label($message.($hidden > 0 ? " ({$hidden} on record you may not see.)" : ''))->options($options)->required();
             } elseif ($kind === 'missing') {
-                $fields[] = DatePicker::make("date_{$i}")->label($message)->minDate(now()->startOfDay())->required();
+                $fields[] = DatePicker::make("date_{$i}")->label($message)->required();
             } else {
                 $fields[] = Text::make($message);
             }
