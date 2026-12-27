@@ -2449,6 +2449,11 @@
    "bytes": 65535,
    "type": "text"
   },
+  "occurrence": {
+   "size": "smallint",
+   "type": "integer",
+   "unsigned": true
+  },
   "read_at": {
    "type": "timestamp"
   },
@@ -12769,6 +12774,43 @@
   },
   "suffix": {
    "max": 16,
+   "type": "string"
+  },
+  "updated_at": {
+   "type": "timestamp"
+  }
+ },
+ "occasion_reactions": {
+  "created_at": {
+   "type": "timestamp"
+  },
+  "reaction": {
+   "max": 16,
+   "type": "string"
+  },
+  "updated_at": {
+   "type": "timestamp"
+  }
+ },
+ "occasions": {
+  "announced_at": {
+   "type": "timestamp"
+  },
+  "cheered_at": {
+   "type": "timestamp"
+  },
+  "created_at": {
+   "type": "timestamp"
+  },
+  "greeted_at": {
+   "type": "timestamp"
+  },
+  "kind": {
+   "max": 24,
+   "type": "string"
+  },
+  "subject_type": {
+   "max": 120,
    "type": "string"
   },
   "updated_at": {

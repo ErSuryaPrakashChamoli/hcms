@@ -308,6 +308,9 @@ it('audits every domain model except the documented append-only or derived table
         // Operability: recorded errors are telemetry written by the error reporter (no actor, one row per fingerprint);
         // an operator's "mark resolved" is audited explicitly by PlatformErrors on the platform chain.
         'Platform\Models\PlatformError',
+        // Special occasions: the system's own bookkeeping of what to greet and announce, derived from changes that are audited
+        // themselves (promotion, confirmation, joining, pay). Colleagues' wishes and emojis are audited.
+        'People\Models\Occasion',
     ];
     $allowed = array_map(fn (string $c) => 'App\\Domain\\'.$c, $appendOnlyOrDerived);
 

@@ -14,18 +14,19 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * A birthday wish one person sent another on the day (one per sender, recipient, year and kind). Sent through
  * Birthdays::wish(); the message is the sender's own words, so it is kept out of the audit trail. HP-9a: `kind` is
- * birthday, work_anniversary or wedding_anniversary (Anniversaries::wish()).
+ * birthday, work_anniversary or wedding_anniversary (Anniversaries::wish()), or promotion, confirmation or new_joiner
+ * (Occasions::wish(), one per occurrence).
  */
-#[Fillable(['tenant_id', 'employee_id', 'sender_user_id', 'sender_employee_id', 'kind', 'year', 'message', 'read_at'])]
+#[Fillable(['tenant_id', 'employee_id', 'sender_user_id', 'sender_employee_id', 'kind', 'year', 'occurrence', 'message', 'read_at'])]
 class BirthdayWish extends Model
 {
     use Auditable, BelongsToTenant, ScopedByEmployee;
 
-    protected $attributes = ['kind' => 'birthday'];
+    protected $attributes = ['kind' => 'birthday', 'occurrence' => 0];
 
     protected function casts(): array
     {
-        return ['year' => 'integer', 'read_at' => 'datetime'];
+        return ['year' => 'integer', 'occurrence' => 'integer', 'read_at' => 'datetime'];
     }
 
     /** @return list<string> */

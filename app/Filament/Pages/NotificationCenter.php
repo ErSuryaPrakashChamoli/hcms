@@ -200,8 +200,12 @@ class NotificationCenter extends Page
         }
         auth()->user()->notifications()->whereKey($id)->first()?->markAsRead();
         // Birthday greetings, nudges, lists and wishes open the Birthdays page (where the wish button is).
-        $url = str_starts_with((string) $item['event'], 'celebration.') && Birthdays::canAccess()
-            ? Birthdays::getUrl() : $this->linkFor($item['source_type'], $item['source_id']);
+        // A salary increment opens the person's own pay.
+        $url = match (true) {
+            str_starts_with((string) $item['event'], 'celebration.salary_increment.') => MyCompensation::canAccess() ? MyCompensation::getUrl() : null,
+            str_starts_with((string) $item['event'], 'celebration.') && Birthdays::canAccess() => Birthdays::getUrl(),
+            default => $this->linkFor($item['source_type'], $item['source_id']),
+        };
         unset($this->items, $this->counts);
         if ($url !== null) {
             $this->redirect($url, navigate: true);

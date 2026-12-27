@@ -123,6 +123,7 @@ it('lets colleagues wish on the day, once a year, never themselves', function ()
 it('greets the employee, reminds their team and gives HR the day’s list, once a day after 06:00 on the tenant’s clock', function () {
     bornOn($this->asha, '1994-11-14');
     bornOn($this->ravi, '1990-11-14', shared: false);
+    app(SettingsRepository::class)->set('celebration.birthdays.announce_to', 'team');
 
     atTenantTime('2026-11-14 05:30');
     $this->artisan('humiq:birthdays:send')->assertSuccessful();
@@ -210,7 +211,7 @@ it('lets an employee wish a colleague from the Birthdays page and Home, and set 
     // Asha sees her wishes, and moves her celebrated birthday (her date of birth is unchanged).
     $this->actingAs($this->asha->user);
     $this->get(BirthdaysPage::getUrl())->assertOk()->assertSee('Wishes for you')->assertSee('Many happy returns');
-    Livewire::test(BirthdaysPage::class)->callAction('myBirthday', ['birthday_month' => 3, 'birthday_day' => 3, 'birthday_shared' => false])->assertHasNoActionErrors();
+    Livewire::test(BirthdaysPage::class)->call('selectKind', 'birthday')->assertSee('Many happy returns')->callAction('myBirthday', ['birthday_month' => 3, 'birthday_day' => 3, 'birthday_shared' => false])->assertHasNoActionErrors();
     expect($this->asha->person->refresh()->birthday_key)->toBe(303)->and($this->asha->person->date_of_birth->toDateString())->toBe('1994-11-14');
 });
 
@@ -223,12 +224,12 @@ it('keeps set-up and the month download to people who manage birthdays', functio
 
     $this->actingAs($this->hr);
     Livewire::test(BirthdaysPage::class)
-        ->callAction('settings', ['visible_to' => 'company', 'announce_to' => 'manager', 'greeting_enabled' => false, 'greeting_message' => 'Hi {name}', 'digest_enabled' => true, 'digest_lead_days' => 3, 'notify_admins_on_day' => false, 'email' => false])
+        ->callAction('settings', ['digest_enabled' => true, 'digest_lead_days' => 3, 'notify_admins_on_day' => false, 'email' => false])
         ->assertHasNoActionErrors();
     $settings = app(SettingsRepository::class);
-    expect($settings->get('celebration.birthdays.visible_to'))->toBe('company')->and($settings->get('celebration.birthdays.digest_lead_days'))->toBe(3)->and($settings->get('celebration.birthdays.greeting_enabled'))->toBeFalse();
+    expect($settings->get('celebration.birthdays.digest_lead_days'))->toBe(3)->and($settings->get('celebration.birthdays.notify_admins_on_day'))->toBeFalse();
 
-    Livewire::test(BirthdaysPage::class)->callAction('download')->assertFileDownloaded('birthdays-2026-11.csv');
+    Livewire::test(BirthdaysPage::class)->call('selectKind', 'birthday')->callAction('download')->assertFileDownloaded('birthdays-2026-11.csv');
     // Security S4: the list leaves HumIQ, so the download is audited.
     expect(AuditEvent::query()->where('action', 'EXPORT')->where('module', 'people')->where('actor_id', $this->hr->id)->exists())->toBeTrue();
 

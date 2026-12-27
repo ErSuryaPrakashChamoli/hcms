@@ -25,6 +25,7 @@ use App\Filament\Support\AttendanceActions;
 use App\Filament\Support\BirthdayActions;
 use App\Filament\Support\FundraiserActions;
 use App\Filament\Support\LeaveActions;
+use App\Filament\Support\Pages\Concerns\CelebratesColleagues;
 use App\Filament\Support\PendingRequestsPanel;
 use App\Filament\Support\RequestChrome;
 use App\Filament\Support\ServiceDeskActions;
@@ -54,6 +55,8 @@ use RuntimeException;
  */
 class Home extends Dashboard
 {
+    use CelebratesColleagues;
+
     protected static ?string $title = 'Home';
 
     protected static ?string $navigationLabel = 'Home';
@@ -255,6 +258,11 @@ class Home extends Dashboard
                     Notification::make()->danger()->title('Cannot request')->body($e->getMessage())->persistent()->send();
                 }
             });
+    }
+
+    protected function refreshCelebrations(): void
+    {
+        unset($this->home);
     }
 
     public function wishAction(): Action

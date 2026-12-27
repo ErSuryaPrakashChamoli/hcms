@@ -6,8 +6,6 @@ use App\Domain\Employment\Models\Employee;
 use App\Domain\Experience\Services\RoleLens;
 use App\Domain\Identity\Enums\UserStatus;
 use App\Domain\Identity\Models\User;
-use App\Domain\Identity\Scopes\AccessScope;
-use App\Domain\Identity\Services\AccessScopes;
 use App\Domain\Lifecycle\Events\EmployeeReminderDue;
 use App\Domain\Notifications\Services\Notifier;
 use App\Domain\People\Models\BirthdayWish;
@@ -21,7 +19,7 @@ use RuntimeException;
 /**
  * HROne setup parity HP-9a (Engage → Celebration): work and wedding anniversaries, beside birthdays (Birthdays).
  *
- * - Each kind is off until the organisation switches it on (celebration.{kind}.enabled).
+ * - Each kind can be switched off (celebration.{kind}.enabled).
  * - A work anniversary falls on the joining date's day and month, from the first full year of service. A wedding
  *   anniversary is the day and month the person records (no year); colleagues see it only when the person shares it.
  * - The same people are celebrated as for birthdays (working here now), on the tenant's own date; 29 February is
@@ -38,7 +36,6 @@ final class Anniversaries
 
     public function __construct(
         private readonly SettingsRepository $settings,
-        private readonly AccessScopes $scopes,
         private readonly Notifier $notifier,
         private readonly Birthdays $birthdays,
     ) {}
@@ -137,31 +134,7 @@ final class Anniversaries
             ? $query->whereNotNull('joining_date')
             : $query->whereHas('person', fn (Builder $q) => $q->whereNotNull('wedding_anniversary_month')->whereNotNull('wedding_anniversary_day'));
 
-        if ($viewer === null) {
-            return $query;
-        }
-        if ($this->scopes->isScoped($viewer)) {
-            $query = ($viewer->getKey() === auth()->id() ? $query->withoutGlobalScope(AccessScope::class) : $query);
-            $query = $this->scopes->constrainEmployees($query, $viewer);
-        }
-        if ($this->birthdays->canSeeAll($viewer)) {
-            return $query;
-        }
-        if (! $viewer->hasPermission('celebration.view')) {
-            return $query->whereRaw('1 = 0');
-        }
-        if ($kind === 'wedding_anniversary') {
-            $query->whereHas('person', fn (Builder $q) => $q->where('wedding_anniversary_shared', true));
-        }
-        $me = app(RoleLens::class)->employee($viewer);
-
-        return match ($this->setting($kind, 'visible_to')) {
-            'company' => ($company = $me?->currentPosition?->company_id) === null
-                ? $query->whereKey($me?->id ?? 0)
-                : $query->whereHas('currentPosition', fn (Builder $q) => $q->where('company_id', $company)),
-            'team' => $query->whereKey($me === null ? [] : $this->birthdays->team($me)),
-            default => $query,
-        };
+        return $this->birthdays->visible($query, $viewer, (string) $this->setting($kind, 'visible_to'), $kind === 'wedding_anniversary' ? 'wedding_anniversary_shared' : null);
     }
 
     /**
@@ -227,12 +200,6 @@ final class Anniversaries
         return BirthdayWish::query()->where('sender_user_id', $sender->getKey())->where('year', $year)->where('kind', $kind)->pluck('employee_id')->map(fn ($id) => (int) $id)->all();
     }
 
-    /** The kind's greeting as $employee receives it ({name}, {years}, {organisation}). */
-    public function greeting(string $kind, Employee $employee, CarbonInterface $day): string
-    {
-        return $this->birthdays->render((string) $this->setting($kind, 'greeting_message'), (string) $employee->person?->first_name, ['{years}' => self::yearsLabel(self::years($employee, $day))]);
-    }
-
     /**
      * The day's notices for every celebrated kind: the employee's greeting, the nudge to the people around them (never
      * for a wedding anniversary kept private), the day's list to the holders of notify_roles, and employee.{kind}.
@@ -242,6 +209,7 @@ final class Anniversaries
     public function sendDayNotices(CarbonInterface $day): array
     {
         $result = [];
+        $occasions = app(Occasions::class);
         foreach ($this->enabledKinds() as $kind) {
             $counts = ['celebrants' => 0, 'greetings' => 0, 'nudges' => 0, 'lists' => 0];
             $celebrants = $this->on($kind, $day);
@@ -251,13 +219,10 @@ final class Anniversaries
                 $years = self::years($employee, $day);
                 EmployeeReminderDue::dispatch($employee, "employee.{$kind}", $kind === 'work_anniversary' ? ['years' => $years] : []);
 
-                $user = $employee->user;
-                if ($user !== null && $user->isActive()) {
-                    $this->notifier->send([$user], ['in_app'], 'Happy '.$label.', '.$employee->person->first_name.'!', $this->greeting($kind, $employee, $day), "celebration.{$kind}.greeting", $employee);
-                    $counts['greetings']++;
-                }
+                $counts['greetings'] += (int) $occasions->greet($occasions->open($employee, $kind, $day, $kind === 'work_anniversary' ? ['years' => $years] : []));
 
-                if (($kind === 'wedding_anniversary' && ! $employee->person->wedding_anniversary_shared) || $this->setting($kind, 'announce_to') === 'none') {
+                // "Everyone" gets one notice for all of the day's occasions (Occasions::announce).
+                if (($kind === 'wedding_anniversary' && ! $employee->person->wedding_anniversary_shared) || in_array($this->setting($kind, 'announce_to'), ['none', 'everyone'], true)) {
                     continue;
                 }
                 $around = $this->setting($kind, 'announce_to') === 'manager' ? array_filter([(int) $employee->currentManager?->manager_id]) : $this->birthdays->team($employee);

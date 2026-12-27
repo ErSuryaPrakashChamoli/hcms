@@ -24,8 +24,7 @@ use App\Domain\Leave\Services\LeavePrivacy;
 use App\Domain\Leave\Services\LeaveYear;
 use App\Domain\Payroll\Models\PayrollRun;
 use App\Domain\Payroll\Models\Payslip;
-use App\Domain\People\Services\Anniversaries;
-use App\Domain\People\Services\Birthdays;
+use App\Domain\People\Services\Occasions;
 use App\Domain\Platform\Services\SettingsRepository;
 use App\Domain\Recognition\Services\Recognitions;
 use App\Domain\Recognition\Services\SocialWall;
@@ -197,7 +196,7 @@ final class HomeComposer
             'changes' => 'What changed since your last visit', 'team' => 'Your team (Team leave, People on leave today)',
             'foryou' => 'For you (compact, for managers and administrators)', 'operations' => 'People operations', 'payroll' => 'Payroll',
             'workforce' => 'Workforce (Open position)', 'governance' => 'Governance', 'intelligence' => 'Intelligence',
-            'mood' => 'Mood question (Happiness index)', 'team_pulse' => 'Team pulse', 'birthdays' => 'Birthdays and anniversaries (Wish)',
+            'mood' => 'Mood question (Happiness index)', 'team_pulse' => 'Team pulse', 'birthdays' => 'Celebrations (Wish)',
             'wall_of_fame' => 'Wall of fame', 'wall' => 'Social wall', 'events' => 'Upcoming events', 'fundraisers' => 'Fundraisers (Donate now)', 'mission' => 'Mission statement (Core values)', 'circle' => 'Your circle',
             'momentum' => 'Momentum (Goal)', 'actions' => 'Quick actions',
         ];
@@ -312,33 +311,19 @@ final class HomeComposer
         ];
     }
 
-    /** Birthdays today the viewer can see (the Birthdays page's own rule), with who they already wished. */
+    /** What the viewer can celebrate now (Occasions::cards), today's first. */
     private function birthdays(User $user): ?array
     {
-        if (! $user->hasPermission('celebration.view') && ! $user->hasPermission('celebration.manage')) {
+        $cards = app(Occasions::class)->cards($user)->sortByDesc('today')->values();
+        if ($cards->isEmpty()) {
             return null;
         }
-        $service = app(Birthdays::class);
-        $today = $service->today();
-        $people = $service->on($today, $user);
 
-        // HROne setup parity HP-9a: work and wedding anniversaries the organisation celebrates join the card.
-        $anniversaries = [];
-        $celebrations = app(Anniversaries::class);
-        foreach ($celebrations->enabledKinds() as $kind) {
-            $wished = $celebrations->wishedBy($kind, $user, $today->year);
-            foreach ($celebrations->on($kind, $today, $user)->take(6) as $employee) {
-                $anniversaries[] = ['employee' => $employee, 'kind' => $kind, 'wished' => in_array($employee->id, $wished, true),
-                    'label' => $kind === 'work_anniversary' ? Anniversaries::yearsLabel(Anniversaries::years($employee, $today)).' work anniversary' : 'Wedding anniversary'];
-            }
-        }
-
-        return $people->isEmpty() && $anniversaries === [] ? null : [
-            'people' => $people->take(6)->values(),
-            'count' => $people->count(),
-            'wished' => $service->wishedBy($user, $today->year),
+        return [
+            'cards' => $cards->take(6),
+            'count' => $cards->count(),
+            'title' => $cards->every(fn (array $c) => $c['kind'] === 'birthday') ? 'Birthdays today' : ($cards->every('today') ? 'Celebrations today' : 'Celebrations'),
             'url' => BirthdaysPage::getUrl(),
-            'anniversaries' => $anniversaries,
         ];
     }
 

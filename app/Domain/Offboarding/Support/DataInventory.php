@@ -97,7 +97,7 @@ final class DataInventory
         // New columns on people (salutation, is_fresher, personal_phone_country_code), employees (device_user_id,
         // work_phone_country_code: employment), person_family_members, person_qualifications and person_emergency_contacts
         // follow their tables' categories (personal / sensitive), none is a file or a secret.
-        'people' => ['birthday_wishes', 'people', 'person_addresses', 'person_certifications', 'person_emergency_contacts', 'person_experiences', 'person_family_members', 'person_qualifications', 'person_skills', 'skills', 'qualifications', 'qualification_specialisations', 'profile_change_requests',
+        'people' => ['birthday_wishes', 'occasions', 'occasion_reactions', 'people', 'person_addresses', 'person_certifications', 'person_emergency_contacts', 'person_experiences', 'person_family_members', 'person_qualifications', 'person_skills', 'skills', 'qualifications', 'qualification_specialisations', 'profile_change_requests',
             'person_identity_documents', 'person_nominations',
             // HROne parity MS-5: employee_insurance_policies (insurer, policy number, sum assured, validity, the e-card file)
             // and insured_members (who a policy covers; the insurer's member id encrypted at rest, highly sensitive in

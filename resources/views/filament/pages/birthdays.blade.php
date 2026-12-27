@@ -8,7 +8,9 @@
                 @endforeach
             </nav>
         @endif
-        @if ($kind !== 'birthday')
+        @if ($kind === 'all')
+            @include('filament.pages.birthdays.all')
+        @elseif ($kind !== 'birthday')
             @include('filament.pages.birthdays.anniversaries')
         @else
         @if ($this->myWishes->isNotEmpty())

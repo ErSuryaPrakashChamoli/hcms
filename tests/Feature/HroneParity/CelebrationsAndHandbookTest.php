@@ -29,7 +29,7 @@ require_once __DIR__.'/../Performance/PerformanceTestHelpers.php';
 require_once __DIR__.'/../ServiceDesk/ServiceDeskTestHelpers.php';
 
 /* HROne setup parity HP-9a — Engage → Celebration and HR handbook: work and wedding anniversaries beside birthdays
- * (off by default), roles told of the day's celebrations, message preview, the first-login welcome, handbook due days,
+ * (on by default since 2026-12-27), roles told of the day's celebrations, message preview, the first-login welcome, handbook due days,
  * downloads, per-employee acknowledgement lists and date filters. Defaults keep the earlier behaviour. */
 
 function hp9aAt(string $local): void
@@ -53,7 +53,10 @@ beforeEach(function () {
     $this->other = activeEmployee(null, ['celebration.view']);
 });
 
-it('keeps today’s behaviour by default: no anniversaries, the Birthdays page, the built-in welcome, no handbook due date', function () {
+it('goes back to birthdays only when every other occasion is switched off; built-in welcome, no handbook due date', function () {
+    foreach (['work_anniversary', 'wedding_anniversary', 'promotion', 'confirmation', 'new_joiner'] as $kind) {
+        $this->settings->set("celebration.{$kind}.enabled", false);
+    }
     hp9aJoined($this->asha, '2023-11-14');
     hp9aAt('2026-11-14 07:00');
     $this->artisan('humiq:birthdays:send')->assertSuccessful();
@@ -75,7 +78,7 @@ it('keeps today’s behaviour by default: no anniversaries, the Birthdays page, 
 });
 
 it('celebrates work anniversaries from the first full year: greeting, nudges, the event and once a day', function () {
-    $this->settings->set('celebration.work_anniversary.enabled', true);
+    $this->settings->set('celebration.work_anniversary.announce_to', 'team');
     hp9aJoined($this->asha, '2023-11-14');
     hp9aJoined($this->ravi, '2026-11-14'); // joined today: no anniversary yet
     hp9aJoined($this->other, '2020-02-29');
@@ -168,8 +171,9 @@ it('sends the day’s list to the roles chosen for birthdays and anniversaries',
     expect($to('celebration.birthday.today')->value('subject'))->toBe('Birthday today: '.$this->asha->person->display_name)
         ->and($to('celebration.work_anniversary.today')->value('body'))->toContain($this->ravi->person->display_name.' ('.$this->ravi->employee_code.'), 5 years');
 
-    // Without the setting nobody outside the team and celebration managers is told (as before).
-    expect(NotificationDelivery::query()->where('event', 'celebration.birthday.today')->where('user_id', $this->other->user_id)->exists())->toBeFalse();
+    // Everyone else gets one notice for the day's occasions; the role holder, who has both lists, none.
+    expect(NotificationDelivery::query()->where('event', 'celebration.day')->where('user_id', $this->other->user_id)->count())->toBe(1)
+        ->and($to('celebration.day')->exists())->toBeFalse();
 });
 
 it('turns Birthdays into Celebrations with a tab per occasion, wishes on Home and a message preview', function () {

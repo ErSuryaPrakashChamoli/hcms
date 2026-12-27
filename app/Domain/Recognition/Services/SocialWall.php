@@ -21,7 +21,7 @@ use App\Domain\Lifecycle\Events\EmployeeLifecycleChanged;
 use App\Domain\Lifecycle\Events\EmployeeReminderDue;
 use App\Domain\Notifications\Services\Notifier;
 use App\Domain\People\Services\Anniversaries;
-use App\Domain\People\Services\Birthdays;
+use App\Domain\People\Services\Occasions;
 use App\Domain\Performance\Events\PerformanceEvent;
 use App\Domain\Platform\Services\SettingsRepository;
 use App\Domain\Recognition\Events\RecognitionEvent;
@@ -45,7 +45,7 @@ use Throwable;
  * HROne setup parity HP-9e (Engage → Social wall): the wall, off until engage.wall.enabled.
  *
  * - **Posts:** HR writes posts (wall.post; attachments while engage.wall.attachments); the system posts public badges,
- *   rewards between colleagues, celebrations (shared birthdays and wedding anniversaries, work anniversaries), published
+ *   rewards between colleagues, celebrations (shared birthdays and wedding anniversaries, work anniversaries, promotions and confirmations), published
  *   announcements, published company events (GO-15), new joiners and — while engage.wall.show_achievements — completed
  *   goals and learning certificates.
  *   Each event is posted once (dedupe key); a withdrawn badge's post is hidden.
@@ -476,7 +476,7 @@ final class SocialWall
     }
 
     /**
-     * Celebration posts only for viewers who may see that celebration (Birthdays / Anniversaries rules).
+     * Celebration posts only for viewers who may see that celebration (Occasions::query).
      *
      * @param  Collection<int, WallPost>  $posts
      * @return Collection<int, WallPost>
@@ -490,7 +490,7 @@ final class SocialWall
         $visible = [];
         foreach ($celebrations->groupBy(fn (WallPost $p) => (string) ($p->meta['kind'] ?? 'birthday')) as $kind => $group) {
             $ids = $group->pluck('employee_id')->filter()->unique()->values()->all();
-            $query = $kind === 'birthday' ? app(Birthdays::class)->query($viewer) : app(Anniversaries::class)->query($kind, $viewer);
+            $query = app(Occasions::class)->query($kind, $viewer);
             foreach ($query->whereIn('employees.id', $ids)->pluck('employees.id') as $id) {
                 $visible[$kind.':'.$id] = true;
             }

@@ -6390,6 +6390,34 @@ a.pos-folder-file-name:hover { text-decoration: underline; }
 .pos-obg-table tbody tr:last-child > * { border-bottom: 0; }
 @media (max-width: 640px) { .pos-obg-table tr > :first-child { min-width: 128px; } }
 
+/* Celebrations: a card per occasion with the emojis colleagues send (x-pos.celebration), and the wish templates page */
+.pos-celebration { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--pos-space-3); padding: var(--pos-space-3) var(--pos-space-4); }
+.pos-celebration + .pos-celebration { box-shadow: inset 0 1px 0 var(--pos-border); }
+.pos-celebration-emoji { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--pos-radius-pill); font-size: 20px; line-height: 1; background: var(--pos-accent-soft); }
+.pos-celebration-body { display: grid; justify-items: start; gap: var(--pos-space-1); min-width: 0; }
+.pos-celebration-end { align-self: center; }
+.pos-cheers { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--pos-space-1); }
+.pos-cheer { display: inline-flex; align-items: center; gap: 4px; min-width: 34px; min-height: 30px; justify-content: center; padding: 0 var(--pos-space-2); border-radius: var(--pos-radius-pill); font-size: var(--pos-fs-body); line-height: 1; background: var(--pos-surface-muted); transition: background var(--pos-dur-1) var(--pos-ease); }
+button.pos-cheer:hover { background: var(--pos-state-hover); }
+button.pos-cheer:focus-visible { outline: 2px solid var(--pos-focus); outline-offset: 2px; }
+.pos-cheer[aria-pressed='true'] { background: var(--pos-state-selected); box-shadow: inset 0 0 0 1px var(--pos-primary); }
+.pos-cheer-count { font-size: var(--pos-fs-caption); font-weight: var(--pos-fw-semibold); font-variant-numeric: tabular-nums; color: var(--pos-text-secondary); }
+.pos-received-more > summary { padding: .75rem 1rem; cursor: pointer; font-size: .8125rem; font-weight: 600; color: var(--pos-primary, inherit); }
+.pos-received-cheers { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pos-space-2); padding: var(--pos-space-3) var(--pos-space-4); }
+.pos-wish-templates { display: grid; gap: var(--pos-space-4); align-items: start; }
+.pos-wish-kinds { display: grid; padding: var(--pos-space-2); }
+.pos-wish-kind { display: flex; align-items: center; gap: var(--pos-space-3); min-height: 40px; padding: 0 var(--pos-space-3); border-radius: var(--pos-radius-md); text-align: start; font-size: var(--pos-fs-body); color: var(--pos-text); }
+.pos-wish-kind > :last-child:not(:nth-child(2)) { margin-inline-start: auto; }
+.pos-wish-kind:hover { background: var(--pos-state-hover); }
+.pos-wish-kind[aria-current='true'] { background: var(--pos-state-selected); color: var(--pos-state-selected-text); font-weight: var(--pos-fw-semibold); }
+.pos-wish-kind:focus-visible { outline: 2px solid var(--pos-focus); outline-offset: -2px; }
+.pos-wish-form { display: grid; gap: var(--pos-space-4); min-width: 0; }
+.pos-wish-preview { display: grid; justify-items: center; gap: var(--pos-space-3); padding: var(--pos-space-5) var(--pos-space-4); text-align: center; overflow-wrap: anywhere; }
+.pos-wish-preview-emoji { font-size: 44px; line-height: 1.2; }
+.pos-wish-preview-title { font-size: var(--pos-fs-lead); line-height: var(--pos-lh-lead); font-weight: var(--pos-fw-semibold); color: var(--pos-text); }
+@media (min-width: 900px) { .pos-wish-templates { grid-template-columns: 220px minmax(0, 1fr); } .pos-wish-preview { grid-column: 2; } }
+@media (min-width: 1280px) { .pos-wish-templates { grid-template-columns: 220px minmax(0, 1fr) minmax(260px, 360px); } .pos-wish-preview { grid-column: 3; } }
+
 /* ------------------------------------------------------------------ AE. Messages and calls (2026-12-27)
  * The panel (shell/chat.blade.php) opens beside the page and does not block it: conversations left, the open one right;
  * on a phone one at a time, full screen. The call in progress and the incoming call sit above everything.

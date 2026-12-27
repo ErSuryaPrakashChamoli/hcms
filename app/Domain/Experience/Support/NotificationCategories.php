@@ -63,7 +63,7 @@ final class NotificationCategories
                 return 'approvals';
             }
         }
-        foreach (['comment', 'mention', 'reply', 'feedback.', 'birthday.wish'] as $needle) {
+        foreach (['comment', 'mention', 'reply', 'feedback.', '.wish'] as $needle) {
             if (str_contains($e, $needle)) {
                 return 'mentions';
             }

@@ -11,20 +11,20 @@ use App\Domain\People\Actions\UpdatePersonAction;
 use App\Domain\People\Models\Person;
 use App\Domain\People\Services\Anniversaries;
 use App\Domain\People\Services\Birthdays as BirthdayService;
+use App\Domain\People\Services\Occasions;
 use App\Domain\Platform\Services\SettingsRepository;
 use App\Filament\Resources\Employees\Schemas\EmployeeForm;
 use App\Filament\Support\BirthdayActions;
+use App\Filament\Support\Pages\Concerns\CelebratesColleagues;
 use App\Support\Csv\SpreadsheetCell;
 use App\Support\Tenancy\TenantContext;
 use BackedEnum;
 use Filament\Actions\Action;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
-use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Grid;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
@@ -34,13 +34,15 @@ use UnitEnum;
 /**
  * Birthdays: today's birthdays with a wish button, the next two weeks, any month, and the wishes you received.
  * Colleagues see the day and month only, as the tenant shares them (BirthdayService::query); celebration managers see
- * everyone in their scope, download a month's list and set up greetings, nudges and the lists they receive.
+ * everyone in their scope, download a month's list, choose the lists they receive and open the wish templates.
  *
  * HROne setup parity HP-9a: when the organisation celebrates work or wedding anniversaries, the page becomes
  * "Celebrations" with one tab per occasion (the same today / coming up / month lists and wishes, Anniversaries).
  */
 class Birthdays extends Page
 {
+    use CelebratesColleagues;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCake;
 
     protected static string|UnitEnum|null $navigationGroup = 'Me';
@@ -57,10 +59,10 @@ class Birthdays extends Page
 
     public int $month;
 
-    /** birthday, or an anniversary kind the organisation celebrates (HP-9a). */
+    /** all (everything to celebrate now), birthday, or an anniversary kind the organisation celebrates (HP-9a). */
     public string $kind = 'birthday';
 
-    /** @return array<string, string> the occasions this page shows (birthdays first) */
+    /** @return array<string, string> the page's tabs: everything now, then the calendar of each yearly occasion (birthdays only: no tabs) */
     public static function kinds(): array
     {
         $kinds = ['birthday' => 'Birthdays'];
@@ -68,7 +70,7 @@ class Birthdays extends Page
             $kinds[$kind] = Anniversaries::PLURAL[$kind];
         }
 
-        return $kinds;
+        return app(Occasions::class)->publicKinds() === ['birthday'] ? $kinds : ['all' => 'Now'] + $kinds;
     }
 
     public static function getNavigationLabel(): string
@@ -110,6 +112,7 @@ class Birthdays extends Page
         $today = $this->birthdays()->today();
         $this->year = $today->year;
         $this->month = $today->month;
+        $this->kind = array_key_first(self::kinds());
     }
 
     public function manages(): bool
@@ -149,9 +152,11 @@ class Birthdays extends Page
     #[Computed]
     public function openable(): array
     {
-        $ids = $this->kind === 'birthday'
-            ? $this->today->pluck('id')->merge($this->upcoming->pluck('id'))->merge($this->monthList->pluck('id'))->unique()->values()->all()
-            : $this->anniversariesToday->pluck('id')->merge($this->anniversariesUpcoming->pluck('id'))->merge($this->anniversariesMonth->pluck('id'))->unique()->values()->all();
+        $ids = match (true) {
+            $this->kind === 'all' => $this->cards->pluck('employee.id')->unique()->values()->all(),
+            $this->kind === 'birthday' => $this->today->pluck('id')->merge($this->upcoming->pluck('id'))->merge($this->monthList->pluck('id'))->unique()->values()->all(),
+            default => $this->anniversariesToday->pluck('id')->merge($this->anniversariesUpcoming->pluck('id'))->merge($this->anniversariesMonth->pluck('id'))->unique()->values()->all(),
+        };
 
         return $ids === [] ? [] : app(PeopleVisibility::class)->query(auth()->user())->whereKey($ids)->pluck('id')->map(fn ($id) => (int) $id)->all();
     }
@@ -169,39 +174,63 @@ class Birthdays extends Page
         return $this->me === null ? collect() : $this->birthdays()->wishesFor($this->me, $this->birthdays()->today()->year);
     }
 
+    private function onAnniversaries(): bool
+    {
+        return isset(Anniversaries::KINDS[$this->kind]);
+    }
+
+    /** Everything the viewer can celebrate now (Occasions::cards). */
+    #[Computed]
+    public function cards(): Collection
+    {
+        return app(Occasions::class)->cards(auth()->user());
+    }
+
+    /** What colleagues sent the viewer in the last 30 days. @return array{wishes: Collection, reactions: Collection} */
+    #[Computed]
+    public function received(): array
+    {
+        return $this->me === null ? ['wishes' => collect(), 'reactions' => collect()] : app(Occasions::class)->received($this->me);
+    }
+
+    protected function refreshCelebrations(): void
+    {
+        unset($this->cards, $this->wished, $this->anniversariesWished);
+    }
+
     /** @return Collection<int, Employee> (HP-9a) */
     #[Computed]
     public function anniversariesToday(): Collection
     {
-        return $this->kind === 'birthday' ? collect() : $this->anniversaries()->on($this->kind, $this->birthdays()->today(), auth()->user());
+        return ! $this->onAnniversaries() ? collect() : $this->anniversaries()->on($this->kind, $this->birthdays()->today(), auth()->user());
     }
 
     /** @return Collection<int, Employee> */
     #[Computed]
     public function anniversariesUpcoming(): Collection
     {
-        return $this->kind === 'birthday' ? collect() : $this->anniversaries()->upcoming($this->kind, $this->birthdays()->today(), 14, auth()->user());
+        return ! $this->onAnniversaries() ? collect() : $this->anniversaries()->upcoming($this->kind, $this->birthdays()->today(), 14, auth()->user());
     }
 
     /** @return Collection<int, Employee> */
     #[Computed]
     public function anniversariesMonth(): Collection
     {
-        return $this->kind === 'birthday' ? collect() : $this->anniversaries()->inMonth($this->kind, $this->year, $this->month, auth()->user());
+        return ! $this->onAnniversaries() ? collect() : $this->anniversaries()->inMonth($this->kind, $this->year, $this->month, auth()->user());
     }
 
     /** @return list<int> people already wished for this occasion this year */
     #[Computed]
     public function anniversariesWished(): array
     {
-        return $this->kind === 'birthday' ? [] : $this->anniversaries()->wishedBy($this->kind, auth()->user(), $this->birthdays()->today()->year);
+        return ! $this->onAnniversaries() ? [] : $this->anniversaries()->wishedBy($this->kind, auth()->user(), $this->birthdays()->today()->year);
     }
 
     /** The anniversary wishes you received this year. */
     #[Computed]
     public function myAnniversaryWishes(): Collection
     {
-        return $this->kind === 'birthday' || $this->me === null ? collect() : $this->anniversaries()->wishesFor($this->kind, $this->me, $this->birthdays()->today()->year);
+        return ! $this->onAnniversaries() || $this->me === null ? collect() : $this->anniversaries()->wishesFor($this->kind, $this->me, $this->birthdays()->today()->year);
     }
 
     /**
@@ -258,16 +287,12 @@ class Birthdays extends Page
 
     public function wishAction(): Action
     {
-        return BirthdayActions::wish(function () {
-            unset($this->wished);
-        });
+        return BirthdayActions::wish(fn () => $this->refreshCelebrations());
     }
 
     public function wishAnniversaryAction(): Action
     {
-        return BirthdayActions::wishAnniversary(function () {
-            unset($this->anniversariesWished);
-        });
+        return BirthdayActions::wishAnniversary(fn () => $this->refreshCelebrations());
     }
 
     /** HP-9a: your own wedding anniversary (day and month) and whether colleagues see it, while the organisation celebrates them. */
@@ -290,19 +315,19 @@ class Birthdays extends Page
 
     /**
      * HP-9a: the messages employees receive, as the organisation has written them, filled in for you (HROne's "Preview
-     * message"): the birthday greeting, each celebrated anniversary's greeting and the first-login welcome.
+     * message"): the greeting of each occasion and the first-login welcome.
      *
      * @return list<array{label: string, text: string}>
      */
     public function previewMessages(): array
     {
         $first = $this->me?->person?->first_name ?? strtok((string) auth()->user()->name, ' ');
+        $occasions = app(Occasions::class);
         $messages = [];
-        if ($this->birthdays()->setting('greeting_enabled')) {
-            $messages[] = ['label' => 'Birthday greeting', 'text' => $this->birthdays()->render((string) $this->birthdays()->setting('greeting_message'), (string) $first)];
-        }
-        foreach ($this->anniversaries()->enabledKinds() as $kind) {
-            $messages[] = ['label' => Anniversaries::KINDS[$kind].' greeting', 'text' => $this->birthdays()->render((string) $this->anniversaries()->setting($kind, 'greeting_message'), (string) $first, ['{years}' => Anniversaries::yearsLabel(3)])];
+        foreach (Occasions::KINDS as $kind => $occasion) {
+            if ($occasions->greets($kind)) {
+                $messages[] = ['label' => $occasion['label'].' greeting', 'text' => $occasions->compose($kind, (string) $first, (string) ($this->me?->person?->display_name ?? auth()->user()->name), $occasions->sample($kind))['message']];
+            }
         }
         $settings = app(SettingsRepository::class);
         if ($settings->get('experience.welcome.enabled')) {
@@ -345,7 +370,7 @@ class Birthdays extends Page
     public function downloadAction(): Action
     {
         return Action::make('download')->label('Download month')->icon(Heroicon::OutlinedArrowDownTray)->color('gray')
-            ->visible(fn () => $this->manages())
+            ->visible(fn () => $this->manages() && $this->kind !== 'all')
             ->action(function (): StreamedResponse {
                 // Security S4: a list of people with their work e-mail leaves HumIQ; the download is audited.
                 $rows = $this->kind === 'birthday' ? $this->monthList : $this->anniversariesMonth;
@@ -388,45 +413,42 @@ class Birthdays extends Page
 
     public function settingsAction(): Action
     {
-        $keys = ['visible_to', 'announce_to', 'greeting_enabled', 'greeting_message', 'digest_enabled', 'digest_lead_days', 'notify_admins_on_day', 'email'];
+        $keys = ['digest_enabled', 'digest_lead_days', 'notify_admins_on_day', 'email'];
 
-        return Action::make('settings')->label('Set up')->icon(Heroicon::OutlinedCog6Tooth)->color('gray')
+        return Action::make('settings')->label('Lists for HR')->icon(Heroicon::OutlinedCog6Tooth)->color('gray')
             ->visible(fn () => $this->manages())
-            ->modalHeading('Birthday set-up')
-            ->modalDescription(('Lists and notices go to everyone who manages birthdays.'))
+            ->modalHeading('Birthday lists for HR')
+            ->modalDescription('They go to everyone who manages celebrations.')
             ->fillForm(fn () => collect($keys)->mapWithKeys(fn (string $k) => [$k => $this->birthdays()->setting($k)])->all())
             ->schema([
-                Section::make('Colleagues')->columns(2)->schema([
-                    Select::make('visible_to')->label('Colleagues see birthdays of')->options(BirthdayService::VISIBLE_TO)->required(),
-                    Select::make('announce_to')->label('On the day, remind')->options(BirthdayService::ANNOUNCE_TO)->required()
-                        ->helperText('Never for people who keep their birthday private.'),
-                ]),
-                Section::make('Greeting to the employee')->schema([
-                    Toggle::make('greeting_enabled')->label('Send our greeting on the morning of the birthday'),
-                    Textarea::make('greeting_message')->label('Greeting')->rows(2)->maxLength(500)->required()
-                        ->helperText('Use {name} and {organisation}'),
-                ]),
-                Section::make('Lists for HR')->columns(2)->schema([
+                Grid::make(2)->schema([
                     Toggle::make('digest_enabled')->label('Send the month’s birthday list'),
                     TextInput::make('digest_lead_days')->label('Days before the month starts')->numeric()->integer()->minValue(0)->maxValue(25)->required(),
                     Toggle::make('notify_admins_on_day')->label('Also send the day’s list each morning'),
-                    Toggle::make('email')->label('Email the lists and the greeting too (in-app always)'),
+                    Toggle::make('email')->label('E-mail the month’s list too'),
                 ]),
             ])
             ->action(function (array $data) use ($keys) {
                 $settings = app(SettingsRepository::class);
                 foreach ($keys as $key) {
                     $value = $data[$key] ?? null;
-                    $settings->set("celebration.birthdays.{$key}", is_bool($value) ? $value : ($key === 'digest_lead_days' ? (int) $value : (string) $value), 'Birthday set-up');
+                    $settings->set("celebration.birthdays.{$key}", is_bool($value) ? $value : ($key === 'digest_lead_days' ? (int) $value : (string) $value), 'Birthday lists for HR');
                 }
                 unset($this->today, $this->upcoming, $this->monthList, $this->openable);
-                Notification::make()->success()->title('Birthday set-up saved')->send();
+                Notification::make()->success()->title('Birthday lists saved')->send();
             });
+    }
+
+    /** What each occasion's wish says, and who is told (WishTemplates). */
+    public function templatesAction(): Action
+    {
+        return Action::make('templates')->label('Wish templates')->icon(Heroicon::OutlinedEnvelopeOpen)->color('gray')
+            ->visible(fn () => $this->manages())->url(fn () => WishTemplates::getUrl());
     }
 
     protected function getHeaderActions(): array
     {
-        return [$this->myBirthdayAction(), $this->myAnniversaryAction(), $this->downloadAction(), $this->previewAction(), $this->settingsAction()];
+        return [$this->myBirthdayAction(), $this->myAnniversaryAction(), $this->downloadAction(), $this->previewAction(), $this->templatesAction(), $this->settingsAction()];
     }
 
     private function birthdays(): BirthdayService

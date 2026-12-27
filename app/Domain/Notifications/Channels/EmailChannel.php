@@ -2,7 +2,9 @@
 
 namespace App\Domain\Notifications\Channels;
 
+use App\Domain\Notifications\Contracts\MailAction;
 use App\Domain\Notifications\Contracts\MailEnvelope;
+use App\Domain\Notifications\Contracts\MailView;
 use App\Domain\Notifications\Exceptions\RecipientNotMailed;
 use App\Domain\Notifications\Mail\NotificationMail;
 use App\Domain\Notifications\Models\NotificationDelivery;
@@ -31,7 +33,9 @@ final class EmailChannel implements Channel
         Mail::to([$address, ...($addresses['to'] ?? [])])
             ->cc($addresses['cc'] ?? [])
             ->bcc($addresses['bcc'] ?? [])
-            ->send(new NotificationMail($delivery->subject, $delivery->body, $envelope->mailAttachments($delivery)));
+            ->send(new NotificationMail($delivery->subject, $delivery->body, $envelope->mailAttachments($delivery),
+                action: $envelope instanceof MailAction ? $envelope->mailAction($delivery) : null,
+                look: $envelope instanceof MailView ? $envelope->mailView($delivery) : null));
     }
 
     /**

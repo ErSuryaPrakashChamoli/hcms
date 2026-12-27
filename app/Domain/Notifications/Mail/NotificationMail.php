@@ -17,8 +17,10 @@ class NotificationMail extends Mailable
      * @param  list<array{content: string, name: string, mime: string}>  $files  HROne parity WO-13: attached files (none by default)
      * @param  bool  $plainText  HROne parity WO-4: a plain-text mail without the layout (whose header links to the application) —
      *                           for people who have no access yet (humiq.notifications.plain_text_events)
+     * @param  array{label: string, url: string}|null  $action  a button under the text (MailAction)
+     * @param  array{view: string, data: array<string, mixed>}|null  $look  a view of its own instead of the standard layout (MailView)
      */
-    public function __construct(public readonly string $subjectLine, public readonly string $bodyText, public readonly array $files = [], public readonly bool $plainText = false) {}
+    public function __construct(public readonly string $subjectLine, public readonly string $bodyText, public readonly array $files = [], public readonly bool $plainText = false, public readonly ?array $action = null, public readonly ?array $look = null) {}
 
     public function envelope(): Envelope
     {
@@ -31,7 +33,7 @@ class NotificationMail extends Mailable
             return new Content(text: 'mail.notification-text', with: ['bodyText' => $this->bodyText]);
         }
 
-        return new Content(markdown: 'mail.notification', with: ['bodyText' => $this->bodyText]);
+        return new Content(markdown: $this->look['view'] ?? 'mail.notification', with: ['bodyText' => $this->bodyText, 'action' => $this->action] + ($this->look['data'] ?? []));
     }
 
     /** @return list<Attachment> */

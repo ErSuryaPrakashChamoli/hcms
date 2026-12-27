@@ -40,7 +40,7 @@ final class Birthdays
 
     public const VISIBLE_TO = ['organisation' => 'Everyone in the organisation', 'company' => 'People in the same company', 'team' => 'Their manager, team-mates and direct reports'];
 
-    public const ANNOUNCE_TO = ['none' => 'Nobody (the Birthdays page only)', 'manager' => 'Their line manager', 'team' => 'Their manager, team-mates and direct reports'];
+    public const ANNOUNCE_TO = ['everyone' => 'Everyone who may see it', 'none' => 'Nobody (the Birthdays page only)', 'manager' => 'Their line manager', 'team' => 'Their manager, team-mates and direct reports'];
 
     public const MESSAGE_MAX = 500;
 
@@ -149,6 +149,19 @@ final class Birthdays
         $query = Employee::query()->with(['person', 'user', 'currentManager', 'currentPosition.designation', 'currentPosition.department'])
             ->whereIn('lifecycle_state', self::STATES);
 
+        return $this->visible($query, $viewer, (string) $this->setting('visible_to'), 'birthday_shared');
+    }
+
+    /**
+     * $query (of employees) narrowed to the people whose occasion $viewer may see: celebration managers their whole access
+     * scope; colleagues within $visibleTo, and only people who share it when $sharedColumn names their choice (null viewer:
+     * a system run sees everyone).
+     *
+     * @param  Builder<Employee>  $query
+     * @return Builder<Employee>
+     */
+    public function visible(Builder $query, ?User $viewer, string $visibleTo, ?string $sharedColumn = null): Builder
+    {
         if ($viewer === null) {
             return $query;
         }
@@ -164,11 +177,12 @@ final class Birthdays
         if (! $viewer->hasPermission('celebration.view')) {
             return $query->whereRaw('1 = 0');
         }
-
-        $query->whereHas('person', fn (Builder $q) => $q->where('birthday_shared', true));
+        if ($sharedColumn !== null) {
+            $query->whereHas('person', fn (Builder $q) => $q->where($sharedColumn, true));
+        }
         $me = app(RoleLens::class)->employee($viewer);
 
-        return match ($this->setting('visible_to')) {
+        return match ($visibleTo) {
             'company' => ($company = $me?->currentPosition?->company_id) === null
                 ? $query->whereKey($me?->id ?? 0)
                 : $query->whereHas('currentPosition', fn (Builder $q) => $q->where('company_id', $company)),
@@ -332,18 +346,13 @@ final class Birthdays
             return $counts;
         }
 
-        $organisation = $this->organisationName();
+        $occasions = app(Occasions::class);
         foreach ($celebrants as $employee) {
             EmployeeReminderDue::dispatch($employee, 'employee.birthday', ['day' => $employee->person->birthdayLabel()]);
+            $counts['greetings'] += (int) $occasions->greet($occasions->open($employee, 'birthday', $day));
 
-            $user = $employee->user;
-            if ($this->setting('greeting_enabled') && $user !== null && $user->isActive()) {
-                $body = strtr((string) $this->setting('greeting_message'), ['{name}' => $employee->person->first_name, '{organisation}' => (string) $organisation]);
-                $this->notifier->send([$user], $this->channels(), 'Happy birthday, '.$employee->person->first_name.'!', $body, 'celebration.birthday.greeting', $employee);
-                $counts['greetings']++;
-            }
-
-            if (! $employee->person->birthday_shared || $this->setting('announce_to') === 'none') {
+            // "Everyone" gets one notice for all of the day's occasions (Occasions::announce).
+            if (! $employee->person->birthday_shared || in_array($this->setting('announce_to'), ['none', 'everyone'], true)) {
                 continue;
             }
             $around = $this->setting('announce_to') === 'manager' ? array_filter([(int) $employee->currentManager?->manager_id]) : $this->team($employee);

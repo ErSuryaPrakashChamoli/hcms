@@ -296,6 +296,7 @@ use App\Domain\People\Models\Qualification;
 use App\Domain\People\Models\QualificationSpecialisation;
 use App\Domain\People\Policies\InsurancePolicyPolicy;
 use App\Domain\People\Policies\ProfileChangeRequestPolicy;
+use App\Domain\People\Services\Occasions;
 use App\Domain\Performance\Events\PerformanceEvent;
 use App\Domain\Performance\Listeners\PerformanceWorkflowBridge;
 use App\Domain\Performance\Models\Appraisal;
@@ -744,6 +745,9 @@ class ParityServiceProvider extends ServiceProvider
         Event::listen(EmployeeReminderDue::class, [SocialWall::class, 'onReminder']);
         Event::listen(CommunicationEvent::class, [SocialWall::class, 'onCommunication']);
         Event::listen(EmployeeLifecycleChanged::class, [SocialWall::class, 'onLifecycle']);
+        // Special occasions: promotions, confirmations, joiners and increments are celebrated by the next daily run.
+        Event::listen(EmployeeLifecycleChanged::class, [Occasions::class, 'onLifecycle']);
+        Event::listen(EmploymentEvent::class, [Occasions::class, 'onEmployment']);
         Event::listen(PerformanceEvent::class, [SocialWall::class, 'onPerformance']);
         Event::listen(LearningEvent::class, [SocialWall::class, 'onLearning']);
         // HROne parity GO-15: a published company event is posted to its invitees (wall post type `event`); hidden when cancelled.
