@@ -7,6 +7,7 @@ use App\Filament\Support\TenantBranding;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 
 /*
 | HumIQ's own logo (owner, 2026-12-09): the sign-in page and the menu use the logo published with the public website
@@ -86,7 +87,7 @@ it('keeps an organisation its own brand; a workspace showing the HumIQ name with
 });
 
 it('wears the website\'s published tab icon on the sign-in page, the workspace and the studio, and the HumIQ mark until then', function () {
-    $builtIn = '<link rel="icon" href="'.asset('favicon.svg').'"';
+    $builtIn = '<link rel="icon" href="'.asset('favicon.ico').'"';
     $icon = humiqLogoPicture('icon.png');
     app(Website::class)->saveArea('site', ['enabled' => true, 'favicon' => $icon], $this->operator);
     // A draft is not enough: the icon shows once published.
@@ -102,4 +103,17 @@ it('wears the website\'s published tab icon on the sign-in page, the workspace a
     actAsTenant($tenant);
     $this->actingAs(tenantUser($tenant, ['*']))->get('/admin')->assertOk()->assertSee($published, false);
     app(TenantContext::class)->clear();
+});
+
+it('wears the published tab icon on the error pages and the external feedback form, and favicon.ico until then', function () {
+    $builtIn = '<link rel="icon" href="'.asset('favicon.ico').'"';
+    $feedback = URL::signedRoute('feedback360.external', ['tenant' => 1, 'token' => str_repeat('a', 64)]);
+    $this->get('/admin/no-such-page')->assertNotFound()->assertSee($builtIn, false);
+    $this->get($feedback)->assertSee($builtIn, false);
+
+    $icon = humiqLogoPicture('icon.png');
+    publishHumiqLogo(['favicon' => $icon]);
+    $published = '<link rel="icon" href="'.route('website.media', ['key' => $icon]).'"';
+    $this->get('/admin/no-such-page')->assertNotFound()->assertSee($published, false);
+    $this->get($feedback)->assertSee($published, false);
 });

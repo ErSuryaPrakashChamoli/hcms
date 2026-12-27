@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>Feedback</title>
+    <link rel="icon" href="{{ \App\Filament\Support\TenantBranding::favicon() }}">
     <style>
         :root { color-scheme: light; }
         body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f5f6f8; color: #1f2430; line-height: 1.5; }

@@ -73,7 +73,8 @@ final class TenantBranding
     /**
      * The browser tab icon of the sign-in page, the workspace and the Website studio: the public website's, as published
      * from Platform → Public website → Site and brand → Logo and icon, so every HumIQ page wears the same one (owner,
-     * 2026-12-27). The built-in HumIQ mark until one is published, or when the website's tables cannot be read.
+     * 2026-12-27). Until one is published, or when the website's tables cannot be read, public/favicon.ico: the same
+     * picture, which browsers also use for pages that name no icon (print pages, documents).
      */
     public static function favicon(): string
     {
@@ -88,7 +89,7 @@ final class TenantBranding
         } catch (Throwable) {
             $icon = null;
         }
-        $icon ??= asset('favicon.svg');
+        $icon ??= asset('favicon.ico');
         $request?->attributes->set(self::FAVICON, $icon);
 
         return $icon;
