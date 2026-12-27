@@ -560,8 +560,8 @@ final class AttendanceProcessor
         return $this->window($shift, $date, $this->timezones->for($employee, $shift, $date));
     }
 
-    /** @return array{0: Carbon, 1: Carbon} */
-    private function window(?Shift $shift, Carbon $date, string $timezone): array
+    /** The moments a day's punches are read from and to, for a shift already resolved. @return array{0: Carbon, 1: Carbon} */
+    public function window(?Shift $shift, Carbon $date, string $timezone): array
     {
         $hours = (int) $this->settings->get('attendance.punch_window_hours', 4);
 

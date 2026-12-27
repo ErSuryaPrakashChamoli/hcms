@@ -82,4 +82,46 @@ final class HolidayResolver
 
         return $holiday;
     }
+
+    /**
+     * Who has a holiday on the date: holidayOn() for many employees in a few reads (the same rules, applicability,
+     * restricted-holiday choices and holiday changes). Nothing is worked out per person on a day without a holiday.
+     *
+     * @param  iterable<Employee>  $employees  with their person loaded
+     * @return array<int, Holiday> employee id => holiday
+     */
+    public function holidaysOn(iterable $employees, Carbon $date): array
+    {
+        $employees = collect($employees)->keyBy(fn (Employee $e) => (int) $e->id);
+        if ($employees->isEmpty()) {
+            return [];
+        }
+        $holidays = Holiday::query()->whereDate('date', $date->toDateString())->orderBy('id')->get()->groupBy('holiday_calendar_id')->map(fn ($rows) => $rows->first());
+        $changes = EmployeeHolidayChange::query()->whereIn('employee_id', $employees->keys()->all())->live()->onDay($date)->orderBy('id')->get()->keyBy('employee_id');
+        $out = [];
+        foreach ($changes as $id => $change) {
+            if ($change->adds() && ($holiday = $change->asHoliday()) !== null) {
+                $out[(int) $id] = $holiday;
+            }
+        }
+        $ask = $employees->except($changes->keys()->all());
+        if ($holidays->isEmpty() || $ask->isEmpty()) {
+            return $out;
+        }
+
+        $rules = HolidayCalendarRule::query()->with('calendar')->where('status', 'active')->orderBy('priority')->orderBy('id')->get();
+        $chosen = TimeOfficeRequest::query()->whereIn('employee_id', $ask->keys()->all())->where('type', 'restricted_holiday')
+            ->whereIn('holiday_id', $holidays->pluck('id')->all())->effective()->get(['employee_id', 'holiday_id'])
+            ->mapWithKeys(fn (TimeOfficeRequest $r) => [$r->employee_id.':'.$r->holiday_id => true]);
+        foreach ($this->context->buildMany($ask, $date) as $id => $context) {
+            $calendar = $rules->first(fn (HolidayCalendarRule $r) => ($r->calendar === null || app(EntityApplicability::class)->allowsContext($r->calendar, $context, $date))
+                && $this->rules->matches($r->conditions ?? [], $context, 'all'))?->calendar;
+            $holiday = $calendar !== null && $calendar->status->value === 'active' ? $holidays->get($calendar->id) : null;
+            if ($holiday !== null && ! ($holiday->type === 'optional' && $calendar->optional_requires_selection && ! isset($chosen[$id.':'.$holiday->id]))) {
+                $out[(int) $id] = $holiday;
+            }
+        }
+
+        return $out;
+    }
 }

@@ -659,6 +659,8 @@ return [
             // HCM programme: a manager's monthly attendance register of their own team (TeamAttendanceRegister).
             'attendance.team_register' => 'See the monthly attendance register of one\'s own team',
             'attendance.team_export' => 'Download the monthly attendance register of one\'s own team',
+            // The Organisation view of the Attendance card on Home, view only (AvailabilityAnalysis::mayOrganisation).
+            'attendance.organisation_view' => 'See the whole organisation on the Attendance card on Home (view only)',
         ],
         'notification' => [
             'notification.view' => 'View notification templates and rules',
@@ -834,7 +836,7 @@ return [
         'executive' => [
             'name' => 'Executive',
             'description' => 'Workforce Command Centre and dashboards, no transactions.',
-            'permissions' => ['analytics.view', 'analytics.executive', 'analytics.reports', 'ai.workforce', 'company.view', 'organisation.view', 'workforce.analytics', 'compensation.analytics'],
+            'permissions' => ['analytics.view', 'analytics.executive', 'analytics.reports', 'ai.workforce', 'company.view', 'organisation.view', 'workforce.analytics', 'compensation.analytics', 'attendance.view', 'attendance.organisation_view', 'leave.view'],
         ],
         'alumni' => [
             'name' => 'Alumni',
@@ -1447,7 +1449,7 @@ return [
         // HCM programme M5 (audit C6): a half-day holiday is off for one half; the other half is worked or taken as leave.
         'attendance.half_day_holidays' => true,
         // HCM programme: the team attendance register also lists everyone below a manager's reports (off: direct reports only).
-        'attendance.team_register.indirect' => false,
+        'attendance.team_register.indirect' => true,
         // HROne parity TX-3 (owner decision TIM-1 / D-TX1): HR closes a company's attendance month before it is used. Off:
         // days lock only when they are finalized, as before. On: closed days refuse requests and overrides like locked days.
         'attendance.month_close.enabled' => false,

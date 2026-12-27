@@ -59,14 +59,15 @@ final class HomeComposer
     /**
      * UX.16: one Home, composed per experience. The main column leads with what that person is here for; personal
      * items stay one compact "For you" block away for everyone who is also an employee.
+     * Owner, 2026-12-27: 'availability' (AvailabilityAnalysis) is on every Home: the organisation, the team or oneself.
      */
     public const MAIN = [
-        'employee' => ['personal', 'decisions', 'attention', 'day', 'requests', 'changes'],
-        'manager' => ['decisions', 'team', 'day', 'changes', 'foryou'],
-        'hr' => ['operations', 'decisions', 'changes', 'foryou'],
-        'payroll' => ['payroll', 'decisions', 'changes', 'foryou'],
-        'executive' => ['workforce', 'changes', 'decisions', 'foryou'],
-        'admin' => ['governance', 'decisions', 'foryou'],
+        'employee' => ['personal', 'decisions', 'attention', 'day', 'availability', 'requests', 'changes'],
+        'manager' => ['availability', 'decisions', 'team', 'day', 'changes', 'foryou'],
+        'hr' => ['operations', 'availability', 'decisions', 'changes', 'foryou'],
+        'payroll' => ['payroll', 'availability', 'decisions', 'changes', 'foryou'],
+        'executive' => ['workforce', 'availability', 'changes', 'decisions', 'foryou'],
+        'admin' => ['governance', 'availability', 'decisions', 'foryou'],
     ];
 
     /**
@@ -192,6 +193,7 @@ final class HomeComposer
         $labels = [
             'personal' => 'For you: leave balance and my numbers (Leave balance)', 'decisions' => 'Decisions waiting for you (Inbox)',
             'attention' => 'Needs attention', 'day' => 'My day (Task for today, Yesterday attendance)', 'requests' => 'My requests',
+            'availability' => 'Attendance: who is in today, last 7 days, month to date (Team attendance)',
             'changes' => 'What changed since your last visit', 'team' => 'Your team (Team leave, People on leave today)',
             'foryou' => 'For you (compact, for managers and administrators)', 'operations' => 'People operations', 'payroll' => 'Payroll',
             'workforce' => 'Workforce (Open position)', 'governance' => 'Governance', 'intelligence' => 'Intelligence',

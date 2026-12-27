@@ -25,7 +25,7 @@ use RuntimeException;
  * (PaidDayTally, the paid-days register's own reading). Read only, from processed days.
  *
  * The team is worked out here, never taken from the request: the people reporting to the viewer today through a manager
- * relationship type (not mentors, buddies or project leads), and with attendance.team_register.indirect on, everyone below them
+ * relationship type (not mentors, buddies or project leads), and with attendance.team_register.indirect on (the default), everyone below them
  * (humiq.access.max_depth levels) — always within the viewer's access scope (the Employee and AttendanceRecord queries
  * carry AccessScope) and never the viewer. Needs attendance.team_register; the CSV needs attendance.team_export and is
  * audited as an attendance export.
@@ -56,7 +56,7 @@ final class TeamAttendanceRegister
 
     public function indirect(): bool
     {
-        return (bool) $this->settings->get('attendance.team_register.indirect', false);
+        return (bool) $this->settings->get('attendance.team_register.indirect', true);
     }
 
     /** @return list<int> the viewer's team today, inside their access scope, never the viewer */

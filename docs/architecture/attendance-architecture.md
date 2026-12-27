@@ -150,7 +150,7 @@ processed record (a day told by half — half-day holiday or HR's half statuses 
 past day not processed; blank ahead and outside employment. Totals per person from `PaidDayTally::fromDays`: present,
 leave, unpaid leave, absent, half days. The team is worked out on the server: reports today through a manager
 relationship type (`humiq.performance.manager_relationship_types`; never mentors, buddies, project leads), with
-`attendance.team_register.indirect` (off) every level below (`humiq.access.max_depth`), always intersected with the
+`attendance.team_register.indirect` (on) every level below (`humiq.access.max_depth`), always intersected with the
 viewer's access scope, never the viewer. Permissions `attendance.team_register` (page, managers with current reports) and
 `attendance.team_export` (CSV, formula-safe cells, audited `export` with the employee ids), both on the Manager role.
 Tests: `tests/Feature/Attendance/TeamAttendanceRegisterTest.php`.

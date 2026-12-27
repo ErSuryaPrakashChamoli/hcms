@@ -8,6 +8,7 @@ use App\Domain\Identity\Models\UserAccessScope;
 use App\Domain\Identity\Services\AccessScopes;
 use App\Domain\Identity\Services\CurrentEmployee;
 use App\Domain\Organisation\Models\Company;
+use App\Domain\Platform\Models\TenantSetting;
 use App\Domain\Platform\Services\SettingsRepository;
 use App\Filament\Pages\TeamAttendance;
 use Filament\Facades\Filament;
@@ -29,6 +30,7 @@ beforeEach(function () {
     $this->below = employeeWithUser($this->asha);
     $this->stranger = employeeWithUser();
     $this->register = app(TeamAttendanceRegister::class);
+    app(SettingsRepository::class)->set('attendance.team_register.indirect', false, 'test'); // direct reports only, unless a test says otherwise
 
     $day = fn ($employee, string $date, string $status, array $extra = []) => AttendanceRecord::create(['employee_id' => $employee->id, 'date' => $date, 'status' => $status, 'processed_at' => now()] + $extra);
     $day($this->asha, '2026-11-02', 'present');
@@ -70,9 +72,10 @@ it('lists the manager\'s direct reports with their codes and totals, never anyon
         ->and(fn () => $this->register->register($this->stranger->user, '2026-11'))->toThrow(RuntimeException::class, 'cannot see');
 });
 
-it('adds the people below only when switched on, and the access scope always has the last word', function () {
+it('lists the people below unless switched off, and the access scope always has the last word', function () {
     expect($this->register->teamIds($this->manager->user))->not->toContain($this->below->id);
-    app(SettingsRepository::class)->set('attendance.team_register.indirect', true, 'test');
+    TenantSetting::query()->where('key', 'attendance.team_register.indirect')->delete();
+    app(SettingsRepository::class)->forget(); // on is the default (owner, 2026-12-27)
     expect($this->register->teamIds($this->manager->user))->toContain($this->below->id, $this->asha->id, $this->ravi->id)
         ->not->toContain($this->manager->id)->not->toContain($this->stranger->id);
 

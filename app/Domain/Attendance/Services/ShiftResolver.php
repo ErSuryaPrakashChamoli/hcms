@@ -14,6 +14,7 @@ use App\Domain\Configuration\Services\RuleEngine;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\EmployeePosition;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -130,6 +131,7 @@ final class ShiftResolver
         $shifts = Shift::query()->get()->keyBy(fn (Shift $s) => (int) $s->id);
         $rules = null;
         $positions = null;
+        $bulk = null;
 
         $out = [];
         foreach ($employees as $id => $employee) {
@@ -147,8 +149,14 @@ final class ShiftResolver
                     $position = ($positions[$id] ?? collect())->first(fn (EmployeePosition $p) => $p->isEffectiveOn($day));
                     $key = ($position?->id ?? 0).'|'.($employee->joining_date ? (int) $employee->joining_date->diffInMonths($day) : '-');
                     if (! array_key_exists($key, $contexts)) {
-                        $employee->loadMissing('person');
-                        $contexts[$key] = $this->context->build($employee, $day->copy());
+                        // One day: everybody's context in one go (the same values as build()).
+                        if ($from->equalTo($to)) {
+                            $bulk ??= $this->context->buildMany(EloquentCollection::make($employees->all())->loadMissing('person'), $day->copy());
+                            $contexts[$key] = $bulk[$id];
+                        } else {
+                            $employee->loadMissing('person');
+                            $contexts[$key] = $this->context->build($employee, $day->copy());
+                        }
                     }
                     $rule = $rules->filter(fn (WorkScheduleRule $r) => $r->isEffectiveOn($day))
                         ->first(fn (WorkScheduleRule $r) => ($r->schedule === null || app(EntityApplicability::class)->allowsContext($r->schedule, $contexts[$key], $day))
