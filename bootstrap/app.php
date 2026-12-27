@@ -31,6 +31,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
         // Phase 14: liveness and readiness. No session, cookies or tenant: probes never create sessions.
         then: function () {
+            // Messages and calls: signed in like the workspace, but never writing the session.
+            Route::group([], __DIR__.'/../routes/chat.php');
             Route::get('/health/live', [HealthController::class, 'live'])->name('health.live');
             Route::get('/health/ready', [HealthController::class, 'ready'])->middleware('throttle:60,1')->name('health.ready');
             // SaaS.7: payment-provider webhooks. Outside the web and api groups (no session, CSRF or API key): the

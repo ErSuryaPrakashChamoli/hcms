@@ -147,7 +147,7 @@ the policy approves locations for a period). The punch API takes `photos[]` (fil
 employee's policy turns continuous tracking on (`attendance_location_pings`).
 
 Web check-in (Home, My day) now sends a browser device id and, when the policy needs it, the browser's location
-(Permissions-Policy allows geolocation for HumIQ's own origin; camera and microphone stay off), with the request
+(Permissions-Policy allows geolocation for HumIQ's own origin; the camera stays off; the microphone is for calls), with the request
 IP; a refused punch is reported as not accepted with the reason, and rejected punches no longer show the employee
 as checked in.
 

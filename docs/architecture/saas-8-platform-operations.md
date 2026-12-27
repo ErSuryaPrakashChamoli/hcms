@@ -100,7 +100,7 @@ failed ──"Send again" (notification.resend, reason)──► queued ──�
 ## 4. Security hardening
 - **`SecurityHeaders`** (appended to every response: panel, API, downloads, health):
   - `X-Frame-Options: SAMEORIGIN` and `Content-Security-Policy: frame-ancestors 'self'`;
-  - `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()` (none is used);
+  - `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(self), geolocation=(self)` (calls and punches; the camera is off);
   - `Strict-Transport-Security: max-age=<HUMIQ_HSTS_MAX_AGE, default 31536000>` on HTTPS requests only, without subdomains;
   - a header a route already set is kept;
   - a full script CSP is not attempted (Filament and Livewire need nonces).

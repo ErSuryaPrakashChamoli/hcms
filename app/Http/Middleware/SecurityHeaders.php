@@ -14,8 +14,9 @@ use Symfony\Component\HttpFoundation\Response;
  *   (HumIQ embeds no iframes of its own). Only the frame-ancestors directive is set: a full script CSP would need
  *   Filament / Livewire nonces and is not attempted here.
  * - X-Content-Type-Options nosniff; Referrer-Policy strict-origin-when-cross-origin (no paths or tokens in referrers);
- *   Permissions-Policy turns off camera and microphone, which HumIQ does not use, and allows geolocation for
- *   HumIQ's own pages only (web check-in sends the location when the employee's check-in policy needs it).
+ *   Permissions-Policy turns off the camera, which HumIQ does not use, and allows HumIQ's own pages only the microphone
+ *   (voice calls between colleagues; the browser still asks the person) and geolocation (web check-in sends the location
+ *   when the employee's check-in policy needs it).
  * - X-Robots-Tag noindex, nofollow (SaaS.11; humiq.security.robots_tag), with robots.txt disallowing everything;
  * - Strict-Transport-Security only on HTTPS requests, for humiq.security.hsts_max_age seconds (0 turns it off);
  *   subdomains are not included (that commitment is the operator's).
@@ -37,7 +38,7 @@ class SecurityHeaders
         $set('Content-Security-Policy', "frame-ancestors 'self'");
         $set('X-Content-Type-Options', 'nosniff');
         $set('Referrer-Policy', 'strict-origin-when-cross-origin');
-        $set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
+        $set('Permissions-Policy', 'camera=(), microphone=(self), geolocation=(self)');
         // SaaS.11: a private HR platform is never indexed. robots.txt asks crawlers not to visit; this header also keeps
         // out of search results a page reached through a shared link (invitation and signup links carry their token
         // in the path). Empty turns it off.

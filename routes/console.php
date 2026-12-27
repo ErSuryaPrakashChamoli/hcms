@@ -74,6 +74,8 @@ Schedule::command('humiq:reports:run-due')->hourly()->withoutOverlapping()->onOn
 // Phase 14: inbound integration events (the queue applies them at once; this run picks up retries and expired leases).
 Schedule::command('humiq:integrations:process')->everyMinute()->withoutOverlapping()->onOneServer();
 Schedule::command('humiq:webhooks:deliver')->everyMinute()->withoutOverlapping()->onOneServer();
+// Calls whose browsers all went away without saying so.
+Schedule::command('humiq:chat:tidy')->everyMinute()->withoutOverlapping()->onOneServer();
 // SaaS.8: notification deliveries stuck in sending (worker lost) or left queued (job lost).
 Schedule::command('humiq:notifications:recover')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command('humiq:retention:purge')->dailyAt('03:30')->withoutOverlapping()->onOneServer();

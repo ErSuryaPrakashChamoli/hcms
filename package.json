@@ -20,5 +20,9 @@
     },
     "optionalDependencies": {
         "@laravel/multiplex": "^0.4.1"
+    },
+    "dependencies": {
+        "livekit-client": "^2.26.3",
+        "pusher-js": "^8.6.0"
     }
 }

@@ -110,6 +110,8 @@ step "Caches: clear the stale ones, rebuild config, routes, events, views, Filam
 php artisan optimize:clear --except=cache
 php artisan optimize
 php artisan queue:restart
+# The live line for messages and calls, where it runs (docs/operations/chat-and-calls.md): loads this release.
+php artisan reverb:restart || true
 
 step "PHP: reload the website's PHP, so it serves this release (its opcode cache keeps the old code until then)"
 reloaded=""

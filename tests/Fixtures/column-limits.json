@@ -1838,6 +1838,10 @@
   "reviewed_at": {
    "type": "timestamp"
   },
+  "source_timezone": {
+   "max": 64,
+   "type": "string"
+  },
   "status": {
    "max": 32,
    "type": "string"
@@ -3093,6 +3097,132 @@
   "track_type": {
    "max": 32,
    "type": "string"
+  },
+  "updated_at": {
+   "type": "timestamp"
+  }
+ },
+ "chat_call_participants": {
+  "created_at": {
+   "type": "timestamp"
+  },
+  "joined_at": {
+   "type": "timestamp"
+  },
+  "muted": {
+   "size": "tinyint",
+   "type": "integer",
+   "unsigned": false
+  },
+  "rung_at": {
+   "type": "timestamp"
+  },
+  "seen_at": {
+   "type": "timestamp"
+  },
+  "session": {
+   "max": 36,
+   "type": "string"
+  },
+  "status": {
+   "max": 10,
+   "type": "string"
+  },
+  "updated_at": {
+   "type": "timestamp"
+  }
+ },
+ "chat_call_signals": {
+  "created_at": {
+   "type": "timestamp"
+  },
+  "from_session": {
+   "max": 36,
+   "type": "string"
+  },
+  "kind": {
+   "max": 10,
+   "type": "string"
+  },
+  "payload": {
+   "bytes": 16777215,
+   "type": "text"
+  },
+  "to_session": {
+   "max": 36,
+   "type": "string"
+  },
+  "updated_at": {
+   "type": "timestamp"
+  }
+ },
+ "chat_calls": {
+  "answered_at": {
+   "type": "timestamp"
+  },
+  "created_at": {
+   "type": "timestamp"
+  },
+  "ended_at": {
+   "type": "timestamp"
+  },
+  "updated_at": {
+   "type": "timestamp"
+  }
+ },
+ "chat_conversations": {
+  "created_at": {
+   "type": "timestamp"
+  },
+  "direct_key": {
+   "max": 41,
+   "type": "string"
+  },
+  "kind": {
+   "max": 10,
+   "type": "string"
+  },
+  "last_message_at": {
+   "type": "timestamp"
+  },
+  "name": {
+   "max": 80,
+   "type": "string"
+  },
+  "updated_at": {
+   "type": "timestamp"
+  }
+ },
+ "chat_members": {
+  "created_at": {
+   "type": "timestamp"
+  },
+  "is_admin": {
+   "size": "tinyint",
+   "type": "integer",
+   "unsigned": false
+  },
+  "left_at": {
+   "type": "timestamp"
+  },
+  "updated_at": {
+   "type": "timestamp"
+  }
+ },
+ "chat_messages": {
+  "body": {
+   "bytes": 65535,
+   "type": "text"
+  },
+  "created_at": {
+   "type": "timestamp"
+  },
+  "kind": {
+   "max": 10,
+   "type": "string"
+  },
+  "removed_at": {
+   "type": "timestamp"
   },
   "updated_at": {
    "type": "timestamp"
@@ -16114,6 +16244,11 @@
   "archived_at": {
    "type": "timestamp"
   },
+  "bonus_in_ctc": {
+   "size": "tinyint",
+   "type": "integer",
+   "unsigned": false
+  },
   "change_note": {
    "bytes": 65535,
    "type": "text"
@@ -16145,6 +16280,16 @@
   "pay_frequency": {
    "max": 16,
    "type": "string"
+  },
+  "pf_charges_in_ctc": {
+   "size": "tinyint",
+   "type": "integer",
+   "unsigned": false
+  },
+  "pf_in_ctc": {
+   "size": "tinyint",
+   "type": "integer",
+   "unsigned": false
   },
   "status": {
    "max": 24,

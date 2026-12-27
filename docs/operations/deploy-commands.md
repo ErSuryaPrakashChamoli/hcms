@@ -83,6 +83,8 @@ tenant's uploads to the website until the next `./deploy.sh` hands storage back.
 Without the worker no e-mail, notification or export goes out; without the scheduler nothing runs on time (leave
 accrual, attendance processing, reminders, reports).
 
+Messages and calls need their own set-up once: `sudo bash deploy/calls-setup.sh`, see `docs/operations/chat-and-calls.md`.
+
 ## 3. Demo organisation (to show the product working)
 
 A fictional company, **Demo Group** (address `demo`), with every module filled through the real services: two

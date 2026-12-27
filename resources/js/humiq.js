@@ -5,6 +5,8 @@
 
 // Dropdowns drawn in the page instead of the browser's popup window (select-list.js).
 import './select-list.js';
+// Messages and calls between colleagues ($store.chat).
+import './chat.js';
 
 const isTyping = (e) => {
     const t = e.target;

@@ -413,6 +413,9 @@ enum AuditAction: string
     case FailedJobsRetried = 'FAILED_JOBS_RETRIED';
     case FailedJobsForgotten = 'FAILED_JOBS_FORGOTTEN';
     case PlatformErrorResolved = 'PLATFORM_ERROR_RESOLVED';
+    // Messages: an administrator looked up a colleague's conversations / opened one, with the reason (never what was written).
+    case ConversationsReviewed = 'CONVERSATIONS_REVIEWED';
+    case ConversationReviewed = 'CONVERSATION_REVIEWED';
 
     public function label(): string
     {

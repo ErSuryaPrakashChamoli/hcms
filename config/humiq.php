@@ -493,6 +493,11 @@ return [
             'communication.manage' => 'Prepare announcements, circulars and newsletters for the people in your scope, and publish approved ones',
             'communication.approve' => 'Approve announcements — never one you prepared (Phase 13)',
         ],
+        // Messages and calls need no permission (everyone who works here has them: ChatAccess); making a group does.
+        'chat' => [
+            'chat.create_group' => 'Create groups for messages and group calls',
+            'chat.review' => 'Read colleagues\' conversations, with a reason (recorded in the audit trail)',
+        ],
         'engagement' => [
             'engagement.view' => 'View surveys, audiences and campaigns (configuration only — never responses)',
             'engagement.manage' => 'Prepare surveys, audiences and campaigns for the people in your scope',
@@ -761,22 +766,22 @@ return [
         'account-owner' => [
             'name' => 'Account Owner',
             'description' => 'Sets up the organisation, people and roles, without payroll or sensitive data.',
-            'permissions' => ['company.view', 'company.create', 'company.update', 'organisation.view', 'organisation.create', 'organisation.update', 'organisation.design', 'legal_entity.view', 'legal_entity.create', 'legal_entity.update', 'establishment.view', 'establishment.create', 'establishment.update', 'people_setup.view', 'people_setup.create', 'people_setup.update', 'policy.view', 'employee.view', 'employee.create', 'employee.update', 'employee.import', 'user.view', 'user.create', 'user.update', 'user.assign_roles', 'role.view', 'settings.view', 'settings.update', 'features.view', 'security.manage', 'audit.view', 'notification.view', 'data.export', 'task.view', 'task.act', 'task.delegate', 'celebration.view', 'celebration.manage', 'product.feedback'],
+            'permissions' => ['company.view', 'company.create', 'company.update', 'organisation.view', 'organisation.create', 'organisation.update', 'organisation.design', 'legal_entity.view', 'legal_entity.create', 'legal_entity.update', 'establishment.view', 'establishment.create', 'establishment.update', 'people_setup.view', 'people_setup.create', 'people_setup.update', 'policy.view', 'employee.view', 'employee.create', 'employee.update', 'employee.import', 'user.view', 'user.create', 'user.update', 'user.assign_roles', 'role.view', 'settings.view', 'settings.update', 'features.view', 'security.manage', 'audit.view', 'notification.view', 'data.export', 'task.view', 'task.act', 'task.delegate', 'celebration.view', 'celebration.manage', 'product.feedback', 'chat.create_group', 'chat.review'],
         ],
         'tenant-hr-admin' => [
             'name' => 'Tenant HR Admin',
             'description' => 'Configures the HRMS for the tenant.',
-            'permissions' => ['company.*', 'organisation.*', 'people_setup.*', 'employee.*', 'partner.*', 'bulk.*', 'custom_field.*', 'form.*', 'policy.*', 'configuration.view', 'configuration.update', 'configuration.publish', 'configuration.rollback', 'configuration.delete', 'configuration.clone', 'configuration.share', 'configuration.override', 'blueprint.*', 'workflow.*', 'task.*', 'notification.*', 'onboarding.*', 'document.*', 'bgv.*', 'api_key.*', 'integration.*', 'attendance.*', 'leave.*', 'payroll.*', 'compliance.*', 'performance.*', 'learning.*', 'skills.*', 'development.*', 'career.*', 'talent.view', 'talent.manage', 'talent.assess', 'talent.review', 'talent.confidential', 'talent.analytics', 'succession.view', 'succession.manage', 'succession.assess', 'succession.team', 'workforce.*', 'compensation.*', 'asset.*', 'project.*', 'expense.*', 'servicedesk.*', 'grievance.*', 'kb.*', 'communication.*', 'engagement.*', 'exit.*', 'letter.*', 'alumni.*', 'analytics.*', 'ai.*', 'sso.*', 'webhook.*', 'security.*', 'currency.*', 'warehouse.*', 'user.*', 'role.view', 'settings.*', 'features.view', 'audit.view', 'celebration.*', 'recognition.*', 'wall.*', 'feedback.*', 'product.feedback'],
+            'permissions' => ['company.*', 'organisation.*', 'people_setup.*', 'employee.*', 'partner.*', 'bulk.*', 'custom_field.*', 'form.*', 'policy.*', 'configuration.view', 'configuration.update', 'configuration.publish', 'configuration.rollback', 'configuration.delete', 'configuration.clone', 'configuration.share', 'configuration.override', 'blueprint.*', 'workflow.*', 'task.*', 'notification.*', 'onboarding.*', 'document.*', 'bgv.*', 'api_key.*', 'integration.*', 'attendance.*', 'leave.*', 'payroll.*', 'compliance.*', 'performance.*', 'learning.*', 'skills.*', 'development.*', 'career.*', 'talent.view', 'talent.manage', 'talent.assess', 'talent.review', 'talent.confidential', 'talent.analytics', 'succession.view', 'succession.manage', 'succession.assess', 'succession.team', 'workforce.*', 'compensation.*', 'asset.*', 'project.*', 'expense.*', 'servicedesk.*', 'grievance.*', 'kb.*', 'communication.*', 'engagement.*', 'exit.*', 'letter.*', 'alumni.*', 'analytics.*', 'ai.*', 'sso.*', 'webhook.*', 'security.*', 'currency.*', 'warehouse.*', 'user.*', 'role.view', 'settings.*', 'features.view', 'audit.view', 'celebration.*', 'recognition.*', 'wall.*', 'feedback.*', 'product.feedback', 'chat.create_group'],
         ],
         'hr-manager' => [
             'name' => 'HR Manager',
             'description' => 'Operates HR processes.',
-            'permissions' => ['company.view', 'organisation.view', 'people_setup.view', 'employee.view', 'employee.create', 'employee.update', 'employee.position', 'employee.lifecycle', 'employee.message', 'employee.contract_extend', 'bulk.run', 'compensation.view', 'compensation.propose', 'compensation.review', 'form.view', 'form.submit', 'form.approve', 'policy.view', 'configuration.view', 'workflow.view', 'workflow.run', 'task.*', 'notification.view', 'notification.deliveries', 'onboarding.*', 'document.view', 'document.upload', 'document.verify', 'document.share', 'document.bulk_upload', 'bgv.*', 'attendance.view', 'attendance.approve', 'leave.*', 'expense.view', 'expense.approve', 'servicedesk.*', 'grievance.*', 'kb.*', 'communication.*', 'engagement.view', 'engagement.manage', 'engagement.approve', 'engagement.analytics', 'engagement.comments', 'engagement.responses', 'engagement.participate', 'engagement.feedback', 'engagement.events', 'exit.*', 'asset.liability', 'letter.*', 'alumni.*', 'analytics.view', 'analytics.reports', 'analytics.export', 'ai.use', 'ai.manager', 'ai.hr', 'ai.workforce', 'user.view', 'audit.view', 'celebration.view', 'celebration.manage', 'recognition.view', 'recognition.give', 'recognition.manage', 'recognition.points', 'wall.view', 'wall.post', 'wall.moderate', 'engagement.mood', 'feedback.view'],
+            'permissions' => ['company.view', 'organisation.view', 'people_setup.view', 'employee.view', 'employee.create', 'employee.update', 'employee.position', 'employee.lifecycle', 'employee.message', 'employee.contract_extend', 'bulk.run', 'compensation.view', 'compensation.propose', 'compensation.review', 'form.view', 'form.submit', 'form.approve', 'policy.view', 'configuration.view', 'workflow.view', 'workflow.run', 'task.*', 'notification.view', 'notification.deliveries', 'onboarding.*', 'document.view', 'document.upload', 'document.verify', 'document.share', 'document.bulk_upload', 'bgv.*', 'attendance.view', 'attendance.approve', 'leave.*', 'expense.view', 'expense.approve', 'servicedesk.*', 'grievance.*', 'kb.*', 'communication.*', 'engagement.view', 'engagement.manage', 'engagement.approve', 'engagement.analytics', 'engagement.comments', 'engagement.responses', 'engagement.participate', 'engagement.feedback', 'engagement.events', 'exit.*', 'asset.liability', 'letter.*', 'alumni.*', 'analytics.view', 'analytics.reports', 'analytics.export', 'ai.use', 'ai.manager', 'ai.hr', 'ai.workforce', 'user.view', 'audit.view', 'celebration.view', 'celebration.manage', 'recognition.view', 'recognition.give', 'recognition.manage', 'recognition.points', 'wall.view', 'wall.post', 'wall.moderate', 'engagement.mood', 'feedback.view', 'chat.create_group'],
         ],
         'hr-executive' => [
             'name' => 'HR Executive',
             'description' => 'Day-to-day HR operations.',
-            'permissions' => ['company.view', 'organisation.view', 'people_setup.view', 'employee.view', 'employee.create', 'employee.update', 'task.view', 'task.act', 'task.delegate', 'onboarding.view', 'onboarding.act', 'document.view', 'document.upload', 'bgv.view', 'leave.view', 'leave.apply', 'user.view', 'celebration.view', 'recognition.view', 'recognition.give', 'wall.view', 'engagement.mood'],
+            'permissions' => ['company.view', 'organisation.view', 'people_setup.view', 'employee.view', 'employee.create', 'employee.update', 'task.view', 'task.act', 'task.delegate', 'onboarding.view', 'onboarding.act', 'document.view', 'document.upload', 'bgv.view', 'leave.view', 'leave.apply', 'user.view', 'celebration.view', 'recognition.view', 'recognition.give', 'wall.view', 'engagement.mood', 'chat.create_group'],
         ],
         'payroll-admin' => [
             'name' => 'Payroll Admin',
@@ -814,12 +819,12 @@ return [
         'department-head' => [
             'name' => 'Department Head',
             'description' => 'Heads a department: approves for it. Give each holder an access scope of their department.',
-            'permissions' => ['company.view', 'organisation.view', 'employee.view', 'task.view', 'task.act', 'task.delegate', 'attendance.view', 'attendance.approve', 'leave.view', 'leave.approve', 'expense.approve', 'performance.team', 'workforce.team', 'employee.team_changes', 'exit.clear', 'analytics.view', 'analytics.reports'],
+            'permissions' => ['company.view', 'organisation.view', 'employee.view', 'task.view', 'task.act', 'task.delegate', 'attendance.view', 'attendance.approve', 'leave.view', 'leave.approve', 'expense.approve', 'performance.team', 'workforce.team', 'employee.team_changes', 'exit.clear', 'analytics.view', 'analytics.reports', 'chat.create_group'],
         ],
         'manager' => [
             'name' => 'Manager',
             'description' => 'People manager.',
-            'permissions' => ['company.view', 'organisation.view', 'employee.view', 'task.view', 'task.act', 'task.delegate', 'onboarding.view', 'onboarding.act', 'attendance.view', 'attendance.approve', 'attendance.regularise', 'attendance.team_register', 'attendance.team_export', 'leave.view', 'leave.apply', 'leave.approve', 'payroll.request', 'expense.claim', 'expense.approve', 'performance.goals', 'performance.review', 'performance.feedback', 'performance.team', 'performance.initiatives', 'learning.learn', 'learning.assign', 'learning.team', 'learning.approve', 'skills.self', 'skills.assess', 'development.own', 'development.team', 'career.self', 'career.team', 'career.openings_hire', 'workforce.team', 'employee.team_changes', 'asset.own', 'asset.request', 'servicedesk.request', 'servicedesk.team', 'grievance.raise', 'kb.view', 'communication.view', 'engagement.participate', 'engagement.team_results', 'exit.clear', 'exit.resign', 'ai.use', 'ai.manager', 'celebration.view', 'recognition.view', 'recognition.give', 'wall.view', 'engagement.mood'],
+            'permissions' => ['company.view', 'organisation.view', 'employee.view', 'task.view', 'task.act', 'task.delegate', 'onboarding.view', 'onboarding.act', 'attendance.view', 'attendance.approve', 'attendance.regularise', 'attendance.team_register', 'attendance.team_export', 'leave.view', 'leave.apply', 'leave.approve', 'payroll.request', 'expense.claim', 'expense.approve', 'performance.goals', 'performance.review', 'performance.feedback', 'performance.team', 'performance.initiatives', 'learning.learn', 'learning.assign', 'learning.team', 'learning.approve', 'skills.self', 'skills.assess', 'development.own', 'development.team', 'career.self', 'career.team', 'career.openings_hire', 'workforce.team', 'employee.team_changes', 'asset.own', 'asset.request', 'servicedesk.request', 'servicedesk.team', 'grievance.raise', 'kb.view', 'communication.view', 'engagement.participate', 'engagement.team_results', 'exit.clear', 'exit.resign', 'ai.use', 'ai.manager', 'celebration.view', 'recognition.view', 'recognition.give', 'wall.view', 'engagement.mood', 'chat.create_group'],
         ],
         'employee' => [
             'name' => 'Employee',
@@ -861,6 +866,7 @@ return [
         // 2026-12-22: the EasyTime Pro database set up on this server belongs to one client; Markedge switches it on for that
         // organisation (Platform → Tenants → EasyTime), for one organisation at a time (EasyTimeSync::switchFor).
         'attendance.easytime' => ['enabled' => false, 'platform' => true, 'description' => 'EasyTime Pro punches read from this server\'s EasyTime database, switched per organisation by Markedge'],
+        'communication.chat' => ['enabled' => true, 'description' => 'Messages and voice calls between colleagues'],
         'organisation.designer' => ['enabled' => false, 'description' => 'Visual organisation designer'],
         'audit.sensitive_access' => ['enabled' => true, 'description' => 'Audit views of sensitive fields'],
         'configuration.approval' => ['enabled' => false, 'description' => 'Medium and high-risk configuration changes need approval'],
@@ -4559,6 +4565,25 @@ return [
     'kb' => [
         'categories' => ['hr_policy' => 'HR policies', 'attendance' => 'Attendance', 'leave' => 'Leave', 'travel' => 'Travel', 'posh' => 'PoSH', 'wfh' => 'Work from home', 'it' => 'IT', 'conduct' => 'Code of conduct', 'expense' => 'Expenses', 'benefits' => 'Benefits', 'payroll' => 'Payroll & tax', 'other' => 'Other'],
     ],
+    /*
+    | Messages and calls between colleagues (docs/architecture/chat-and-calls.md). media: our own call server, which holds
+    | big calls and reaches people on any network. Without it browsers connect to each other directly: call_max people, and
+    | one network only unless a relay (coturn) is set. The live line (Reverb) makes rings instant; its public address is the
+    | workspace's own unless set here. deploy/calls-setup.sh sets up both.
+    */
+    'chat' => [
+        'message_max' => 4000,
+        'group_max' => 500,
+        'call_max' => (int) env('HUMIQ_CALL_MAX', 12),
+        // Our own call server (LiveKit). With it a call holds call_max people, from any network. url: where browsers reach it when
+        // not at /media on the workspace's own address; api: where HumIQ itself does.
+        'media' => ['key' => env('HUMIQ_CALL_SERVER_KEY'), 'secret' => env('HUMIQ_CALL_SERVER_SECRET'), 'url' => env('HUMIQ_CALL_SERVER_URL'),
+            'api' => env('HUMIQ_CALL_SERVER_API', 'http://127.0.0.1:7880'), 'call_max' => (int) env('HUMIQ_CALL_SERVER_MAX', 300)],
+        'ring_seconds' => 40,
+        'relay' => ['urls' => env('HUMIQ_CALL_RELAY_URLS', ''), 'secret' => env('HUMIQ_CALL_RELAY_SECRET', '')],
+        'line' => ['host' => env('HUMIQ_LIVE_HOST'), 'port' => env('HUMIQ_LIVE_PORT'), 'tls' => env('HUMIQ_LIVE_TLS')],
+    ],
+
     'communication' => [
         'types' => ['announcement' => 'Announcement', 'circular' => 'Circular', 'newsletter' => 'Newsletter', 'policy' => 'Policy publication', 'instruction' => 'Instruction'],
         /*

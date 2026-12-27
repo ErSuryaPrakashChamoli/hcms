@@ -199,7 +199,7 @@ enum Capability: string
             self::Assets => ['asset'],
             self::ServiceDesk => ['servicedesk', 'grievance', 'kb'],
             self::Expense => ['expense'],
-            self::Engagement => ['communication', 'engagement', 'celebration', 'recognition', 'wall'],
+            self::Engagement => ['communication', 'chat', 'engagement', 'celebration', 'recognition', 'wall'],
             self::Exit => ['exit', 'letter', 'alumni'],
             self::Analytics => ['analytics'],
             self::Ai => ['ai'],

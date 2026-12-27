@@ -465,6 +465,8 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Laravel\Reverb\ApplicationManagerServiceProvider;
+use Laravel\Reverb\ReverbServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -484,6 +486,13 @@ class AppServiceProvider extends ServiceProvider
 
     public function register(): void
     {
+        // The live line for messages and calls (docs/operations/chat-and-calls.md). Not left to package discovery: Reverb stops
+        // every artisan command when the cached settings are older than itself, which is the state in the middle of a deploy.
+        if ($this->app->runningInConsole() && config('reverb.servers.reverb.scaling') !== null) {
+            $this->app->register(ApplicationManagerServiceProvider::class);
+            $this->app->register(ReverbServiceProvider::class);
+        }
+
         // Compliance reports: the catalogue is read once per process.
         $this->app->singleton(ReportCatalogue::class);
         // Experience Transformation: per-request read models (the shell asks them several times per page).

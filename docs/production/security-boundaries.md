@@ -85,7 +85,7 @@ Tests: `tests/Feature/Security/OutboundSsrfTest.php`, covering:
 | `Content-Security-Policy` | `frame-ancestors 'self'` | The same, for modern browsers. Only this directive: a script policy needs Filament / Livewire nonces and is not attempted |
 | `X-Content-Type-Options` | `nosniff` | Downloads and API responses are not content-sniffed |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` | No path or token leaves in a referrer |
-| `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` | Unused browser features are off |
+| `Permissions-Policy` | `camera=(), microphone=(self), geolocation=(self)` | The microphone for calls and the location for punches, on our own pages only; the camera is off |
 | `Strict-Transport-Security` | `max-age=HUMIQ_HSTS_MAX_AGE` (31536000) | HTTPS requests only; subdomains not included (the operator's choice) |
 
 A reverse proxy may add headers. It must not remove these. Tests: `tests/Feature/Operations/SecurityHardeningTest.php`.

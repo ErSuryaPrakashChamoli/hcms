@@ -1,5 +1,6 @@
 @auth
     @if (app(\App\Support\Tenancy\TenantContext::class)->has())
+        @include('filament.shell.chat-button')
         {{-- HROne parity AC-1: HR actions by module (the Actions panel), for people who have any to run. --}}
         @if (app(\App\Domain\Experience\Services\ActionCatalogue::class)->hasAny(auth()->user()))
             <button type="button" class="pos-btn pos-btn-secondary pos-btn-sm pos-quick-launch pos-actions-launch" x-data x-on:click="$dispatch('pos-actions-open')" aria-haspopup="dialog" title="HR actions by module">

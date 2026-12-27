@@ -203,6 +203,10 @@ it('audits every domain model except the documented append-only or derived table
         'Engagement\Models\SurveyResponse', 'Engagement\Models\SurveyAnswer', 'Engagement\Models\SurveyParticipation',
         'Engagement\Models\EngagementIdentity', 'Engagement\Models\EmployeeFeedback', 'Engagement\Models\EngagementReminderLog',
         'Communication\Models\CommunicationRecipient',
+        // Messages and calls: private conversations, readable by their members only; copying them into the audit trail
+        // would show them to auditors. Members see who changed a group as notes in the conversation.
+        'Chat\Models\ChatConversation', 'Chat\Models\ChatMember', 'Chat\Models\ChatMessage', 'Chat\Models\ChatCall',
+        'Chat\Models\ChatCallParticipant', 'Chat\Models\ChatCallSignal',
         // HROne setup parity HP-9f: mood bot check-ins and participations are the same anonymity boundary (audited
         // explicitly by MoodCheckIns, anonymously unless the organisation chose identified check-ins).
         'Engagement\Models\MoodCheckIn', 'Engagement\Models\MoodParticipation',

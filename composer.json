@@ -9,6 +9,7 @@
         "php": "^8.3",
         "filament/filament": "^5.12.1",
         "laravel/framework": "^13.40",
+        "laravel/reverb": "^1.15",
         "laravel/tinker": "^3.0",
         "league/csv": "^9.29.1",
         "league/flysystem-aws-s3-v3": "^3.0",
@@ -78,7 +79,9 @@
     },
     "extra": {
         "laravel": {
-            "dont-discover": []
+            "dont-discover": [
+                "laravel/reverb"
+            ]
         }
     },
     "config": {

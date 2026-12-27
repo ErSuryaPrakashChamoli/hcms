@@ -21,5 +21,8 @@
             @livewire(\App\Livewire\Experience\AiAssistant::class)
         @endif
         @include('filament.shell.bottom-nav')
+        @if (app(\App\Domain\Chat\Services\ChatAccess::class)->allowed(auth()->user()))
+            @include('filament.shell.chat')
+        @endif
     @endif
 @endauth
