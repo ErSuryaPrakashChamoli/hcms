@@ -19,6 +19,9 @@
             <span class="text-gray-500 dark:text-gray-400">· {{ \App\Support\Tenancy\ViewerClock::at($request->closed_at)?->format('j M Y, H:i') }}@if ($request->close_reason) · {{ $request->close_reason }}@endif</span>
         @endif
     </div>
+    @if ($request->signatory_name)
+        <p class="text-sm">{{ $request->signatory_name }} <span class="text-gray-500 dark:text-gray-400">· {{ $request->signatory_designation ?: 'Signing authority' }}{{ $request->signatory_signature_path ? '' : ' · No signature' }}</span></p>
+    @endif
     <ol class="space-y-1 text-sm">
         @foreach ($request->signers as $signer)
             <li>

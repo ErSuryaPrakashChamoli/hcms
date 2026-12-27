@@ -15,6 +15,7 @@ use App\Http\Controllers\Form12bbController;
 use App\Http\Controllers\GrievanceAttachmentController;
 use App\Http\Controllers\LearningCertificateDownloadController;
 use App\Http\Controllers\LetterDownloadController;
+use App\Http\Controllers\Letters\HeldController;
 use App\Http\Controllers\MyDocumentsZipController;
 use App\Http\Controllers\Offboarding\ExportDownloadController;
 use App\Http\Controllers\ParityFileController;
@@ -30,6 +31,7 @@ use App\Http\Controllers\WorkspaceBrandLogoController;
 use App\Http\Middleware\EnforceAccountSecurity;
 use App\Http\Middleware\EnforceSecurityPolicy;
 use App\Http\Middleware\EnsureSessionIsValid;
+use App\Http\Middleware\HoldForAppointmentLetter;
 use App\Http\Middleware\ResolveTenant;
 use Illuminate\Support\Facades\Route;
 
@@ -42,7 +44,12 @@ Route::get('/', [SiteController::class, 'home'])->middleware('web')->name('websi
 | password check, an active account in an accessible tenant under the current session epochs, the tenant
 | security policy (IP allow-list, idle timeout) and completed account security (MFA, verified e-mail).
 */
-$protected = ['web', 'auth', 'auth.session', EnsureSessionIsValid::class, ResolveTenant::class, EnforceSecurityPolicy::class, EnforceAccountSecurity::class];
+$protected = ['web', 'auth', 'auth.session', EnsureSessionIsValid::class, ResolveTenant::class, EnforceSecurityPolicy::class, EnforceAccountSecurity::class, HoldForAppointmentLetter::class];
+
+// Where someone who has not accepted their appointment letter is held (HoldForAppointmentLetter), with sign-out.
+Route::get('/letters/accept-first', HeldController::class)
+    ->middleware(array_values(array_diff($protected, [HoldForAppointmentLetter::class])))
+    ->name(HoldForAppointmentLetter::ROUTE);
 
 Route::post('/admin/exit-tenant', ExitTenantController::class)
     ->middleware(['web', 'auth'])

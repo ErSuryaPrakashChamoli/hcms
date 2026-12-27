@@ -142,6 +142,7 @@ use App\Domain\Experience\BulkOperations\RemindReviewersOperation;
 use App\Domain\Experience\BulkOperations\RemoveShiftOperation;
 use App\Domain\Experience\BulkOperations\ReopenReviewsOperation;
 use App\Domain\Experience\BulkOperations\SendEmailOperation;
+use App\Domain\Experience\BulkOperations\SendLettersOperation;
 use App\Domain\Experience\BulkOperations\SendResetLinksOperation;
 use App\Domain\Experience\BulkOperations\StartClearanceOperation;
 use App\Domain\Experience\BulkOperations\StartOnboardingOperation;
@@ -480,6 +481,8 @@ class ParityServiceProvider extends ServiceProvider
             // HROne parity WO-13: bulk letter generation (employees) and "Generate & publish" (letters not yet issued).
             GenerateLettersOperation::class,
             PublishLettersOperation::class,
+            // Letters sent to their employees to read, accept and sign.
+            SendLettersOperation::class,
             // HROne parity WO-11: start / cancel clearance stages (Clearances register; D-WO3: cancel, never delete) and start
             // clearance / complete exit from the Employees register.
             StartStageClearanceOperation::class,

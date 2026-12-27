@@ -330,7 +330,7 @@ final class Letters
      * the employee until its replacement is issued (issue() revokes it then). With $issue, a replacement that needs no
      * approval is issued straight away. Needs letter.issue.
      */
-    public function supersede(Letter $letter, User $actor, string $reason, ?LetterTemplate $template = null, bool $issue = false): Letter
+    public function supersede(Letter $letter, User $actor, string $reason, ?LetterTemplate $template = null, bool $issue = false, ?LetterSignatory $signatory = null): Letter
     {
         self::mayChange($actor);
         $reason = trim($reason);
@@ -351,7 +351,7 @@ final class Letters
         $employee = $letter->employee()->firstOrFail();
         $sameTemplate = (int) $template->id === (int) $letter->letter_template_id;
         $active = fn (?int $id) => $id ? LetterSignatory::query()->where('status', ActiveStatus::Active)->find($id) : null;
-        $signatory = $sameTemplate ? $active($letter->letter_signatory_id) : null;
+        $signatory ??= $sameTemplate ? $active($letter->letter_signatory_id) : null;
         $others = $sameTemplate ? array_filter([2 => $active($letter->letter_signatory_2_id), 3 => $active($letter->letter_signatory_3_id), 4 => $active($letter->letter_signatory_4_id)]) : null;
 
         $replacement = DB::transaction(function () use ($letter, $actor, $reason, $template, $employee, $signatory, $others) {

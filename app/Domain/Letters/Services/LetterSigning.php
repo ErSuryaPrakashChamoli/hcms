@@ -12,10 +12,13 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Letters\Contracts\LetterSignatureProvider;
 use App\Domain\Letters\Models\Letter;
+use App\Domain\Letters\Models\LetterSignatory;
 use App\Domain\Letters\Models\LetterSigner;
 use App\Domain\Letters\Models\LetterSigningRequest;
 use App\Domain\Letters\Support\ESign\InvalidSigningCallback;
 use App\Domain\Letters\Support\ESign\SigningUpdate;
+use App\Domain\Notifications\Jobs\DeliverNotification;
+use App\Domain\Notifications\Models\NotificationDelivery;
 use App\Domain\Notifications\Services\Notifier;
 use App\Domain\Platform\Models\Tenant;
 use App\Support\Tenancy\TenantContext;
@@ -26,6 +29,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -48,6 +52,10 @@ use Throwable;
  *   its SHA-256 is kept. The issued letter, its file and its document are never touched.
  * - cancel() (letter.issue), expiry (expireDue, humiq:letters:esign-expire) and a revoked or superseded letter
  *   (letterWithdrawn, from Letters) close an open request; a revoked letter's signed copy is archived like its document.
+ *
+ * The employee signs from the link e-mailed to them (LetterAcceptance): consent, a drawn or typed signature and the one-time
+ * code sent to the same address, with or without a sign-in. They may decline only an appointment letter, and that takes their
+ * access away (AppointmentAcceptance). Their copy of the signed PDF opens with a password.
  *
  * Every step is audited on the letter (metadata `esign`: started, signed, declined, cancelled, expired, completed,
  * signature_refused) and on the request and signer rows (their field changes). Signers who cannot otherwise see the letter
@@ -108,8 +116,11 @@ final class LetterSigning
 
     /**
      * @param  list<int>  $userIds  people who sign for the organisation, in order
+     * @param  string  $sendTo  the employee's address: auto (their sign-in, else work, else personal), signin, work or personal
+     * @param  bool  $sendAgain  the letter goes again to the address it went to before (AppointmentAcceptance::restore)
+     * @param  LetterSignatory|null  $signatory  the signing authority; null: the letter's own (LetterAuthority::suggested)
      */
-    public function start(Letter $letter, User $actor, array $userIds, bool $employeeSigns, ?int $expiresInDays = null): LetterSigningRequest
+    public function start(Letter $letter, User $actor, array $userIds, bool $employeeSigns, ?int $expiresInDays = null, string $sendTo = 'auto', bool $sendAgain = false, ?LetterSignatory $signatory = null): LetterSigningRequest
     {
         if (! $actor->hasPermission('letter.issue')) {
             throw new RuntimeException('You cannot send letters for e-signature.');
@@ -146,20 +157,21 @@ final class LetterSigning
         }
         if ($employeeSigns) {
             $own = $employee->user_id ? User::forCurrentTenant()->find($employee->user_id) : null;
-            if (! $own instanceof User || ! $own->isActive()) {
-                throw new RuntimeException('The employee cannot sign: they have no active sign-in.');
-            }
-            $signers[] = ['kind' => LetterSigner::EMPLOYEE, 'user_id' => $own->id, 'employee_id' => $employee->id,
-                'name' => mb_substr((string) ($employee->person?->full_name ?: $own->name), 0, 255), 'email' => $own->email];
+            [$address, $addressKind] = $this->employeeAddress($employee, $own, $sendTo, $sendAgain ? null : $actor);
+            $signers[] = ['kind' => LetterSigner::EMPLOYEE, 'user_id' => $own?->id, 'employee_id' => $employee->id,
+                'name' => mb_substr((string) ($employee->person?->full_name ?: $own?->name), 0, 255), 'email' => $address, 'email_kind' => $addressKind];
         }
         if ($signers === []) {
             throw new RuntimeException('Choose who signs.');
         }
 
-        return DB::transaction(function () use ($letter, $actor, $driver, $days, $signers, $employeeSigns) {
+        return DB::transaction(function () use ($letter, $actor, $driver, $days, $signers, $employeeSigns, $signatory) {
             $locked = Letter::query()->withoutGlobalScope(AccessScope::class)->lockForUpdate()->findOrFail($letter->id);
             if ($locked->status !== 'issued') {
                 throw new RuntimeException('Only an issued letter can be sent for e-signature.');
+            }
+            if ($employeeSigns && $locked->latestSigningRequest?->employeeHasSigned() === true) {
+                throw new RuntimeException('The employee has already signed this letter.');
             }
             if (self::requests()->where('open_letter_id', $locked->id)->exists()) {
                 throw new RuntimeException('This letter is already out for signing.');
@@ -171,7 +183,9 @@ final class LetterSigning
                 throw new RuntimeException('The letter no longer matches the copy issued to the employee, so it cannot be sent for signing.');
             }
 
-            $request = LetterSigningRequest::create([
+            $authority = LetterAuthority::snapshot(LetterAuthority::resolve($locked, $signatory));
+
+            $request = LetterSigningRequest::create($authority + [
                 'letter_id' => $locked->id,
                 'employee_id' => $locked->employee_id,
                 'open_letter_id' => $locked->id,
@@ -180,6 +194,7 @@ final class LetterSigning
                 'document_id' => $locked->document_id,
                 'document_sha256' => $sha,
                 'employee_signs' => $employeeSigns,
+                'acceptance_required' => $employeeSigns && LetterAcceptance::canBeDeclined($locked),
                 'expires_at' => now()->addDays($days),
                 'started_by' => $actor->id,
             ]);
@@ -195,7 +210,7 @@ final class LetterSigning
             }
             $this->audit->record(AuditAction::Submitted, 'letters', $locked, [], null, actor: $actor, metadata: [
                 'esign' => 'started', 'request_id' => $request->id, 'driver' => $driver->key(), 'document_sha256' => $sha,
-                'signers' => count($signers), 'employee_signs' => $employeeSigns, 'expires_at' => $request->expires_at->toIso8601String(),
+                'signers' => count($signers), 'employee_signs' => $employeeSigns, 'expires_at' => $request->expires_at->toIso8601String(), 'signing_authority' => $request->signatory_name,
             ]);
             if ($driver->signsInHumiq() && ($first = $request->currentSigner()) !== null) {
                 $this->notifyTurn($request, $first);
@@ -203,6 +218,80 @@ final class LetterSigning
 
             return $request;
         });
+    }
+
+    /**
+     * "Send to employee": an approved letter is issued first, then sent (both or neither).
+     *
+     * @param  list<int>  $userIds
+     */
+    public function send(Letter $letter, User $actor, array $userIds = [], bool $employeeSigns = true, ?int $expiresInDays = null, string $sendTo = 'auto', ?LetterSignatory $signatory = null): LetterSigningRequest
+    {
+        if (! $actor->hasPermission('letter.issue')) {
+            throw new RuntimeException('You cannot send letters for e-signature.');
+        }
+
+        return DB::transaction(function () use ($letter, $actor, $userIds, $employeeSigns, $expiresInDays, $sendTo, $signatory) {
+            $issued = $letter->status === 'approved' ? $this->letters->issue($letter, $actor) : $letter;
+
+            return $this->start($issued, $actor, $userIds, $employeeSigns, $expiresInDays, $sendTo, signatory: $signatory);
+        });
+    }
+
+    /** The addresses an employee's letter can go to. */
+    public const SEND_TO = ['auto' => 'Their sign-in e-mail, else work, else personal', 'signin' => 'Sign-in e-mail', 'work' => 'Work e-mail', 'personal' => 'Personal e-mail'];
+
+    /**
+     * Where the employee's letter, one-time code and signed copy go. $actor null: an address already chosen before.
+     *
+     * @return array{0: string, 1: string} address and kind
+     */
+    private function employeeAddress(Employee $employee, ?User $own, string $sendTo, ?User $actor): array
+    {
+        if (! array_key_exists($sendTo, self::SEND_TO)) {
+            throw new RuntimeException('Choose where the letter goes.');
+        }
+        $valid = fn (?string $address) => filled($address) && filter_var($address, FILTER_VALIDATE_EMAIL) ? $address : null;
+        $found = array_filter([
+            // A sign-in turned off because an appointment letter was not accepted still gets that letter, or the new one.
+            'signin' => $valid($own !== null && ($own->isActive() || self::requests()->where('employee_id', $employee->id)
+                ->whereNotNull('access_withdrawn_at')->whereNull('access_restored_at')->exists()) ? $own->email : null),
+            'work' => $valid($employee->work_email),
+            'personal' => $valid($employee->person?->personal_email),
+        ]);
+        $kind = $sendTo === 'auto' ? array_key_first($found) : $sendTo;
+        if ($kind === null || ! isset($found[$kind])) {
+            throw new RuntimeException($sendTo === 'auto' ? 'The employee has no e-mail address on file.' : 'The employee has no '.mb_strtolower(self::SEND_TO[$sendTo]).' on file.');
+        }
+        if ($kind === 'personal' && $actor !== null && ! $actor->hasPermission('employee.sensitive.view')) {
+            throw new RuntimeException('Writing to the personal e-mail needs access to sensitive personal data.');
+        }
+
+        return [$found[$kind], $kind];
+    }
+
+    /** The employee's own step from the link e-mailed to them (the link is signed; tenancy applies). */
+    public function employeeStep(int $signerId): ?LetterSigner
+    {
+        $signer = LetterSigner::query()->with(['request' => fn ($q) => $q->withoutGlobalScope(AccessScope::class)
+            ->with(['signers', 'letter' => fn ($l) => $l->withoutGlobalScope(AccessScope::class)])])->find($signerId);
+
+        return $signer !== null && $signer->isEmployee() && $signer->request?->letter !== null ? $signer : null;
+    }
+
+    /** E-mails the employee their link again (letter.issue). */
+    public function remind(LetterSigningRequest $request, User $actor): void
+    {
+        if (! $actor->hasPermission('letter.issue')) {
+            throw new RuntimeException('You cannot send letters for e-signature.');
+        }
+        $this->loadFor($request);
+        $signer = $request->currentSigner();
+        if ($signer === null || ! $signer->isEmployee() || $request->isPastExpiry() || ! $this->driverOf($request)->signsInHumiq()) {
+            throw new RuntimeException('The letter is not waiting for the employee.');
+        }
+        $this->mailEmployee($request, $signer, LetterSigner::MAIL_LINK);
+        $this->audit->record(AuditAction::LetterEmailed, 'letters', $request->letter, [], null, actor: $actor, metadata: ['esign' => 'reminded', 'request_id' => $request->id]);
     }
 
     /**
@@ -226,9 +315,9 @@ final class LetterSigning
     }
 
     /** Records that the signer opened the letter (once per signer in ten minutes). */
-    public function viewed(LetterSigner $signer, User $user): void
+    public function viewed(LetterSigner $signer, ?User $user): void
     {
-        if (Cache::add("letters:esign:view:{$user->id}:{$signer->id}", true, now()->addMinutes(10))) {
+        if (Cache::add("letters:esign:view:{$user?->id}:{$signer->id}", true, now()->addMinutes(10))) {
             $this->audit->record(AuditAction::View, 'letters', $signer->request->letter, [], null, actor: $user, metadata: ['esign' => 'viewed', 'request_id' => $signer->letter_signing_request_id, 'position' => $signer->position]);
         }
     }
@@ -246,7 +335,13 @@ final class LetterSigning
         return $this->letters->file($step->request->letter);
     }
 
-    public function sign(LetterSigner $signer, User $user, string $typedName, bool $consent, ?string $ip = null, ?string $userAgent = null): LetterSigningRequest
+    /**
+     * $user is null for an employee without a sign-in, who signs from the link e-mailed to them. An employee signs only
+     * through LetterAcceptance: with a signature and the one-time code from their e-mail.
+     *
+     * @param  array{kind: string, disk: ?string, path: ?string}|null  $signature  the employee's signature
+     */
+    public function sign(LetterSigner $signer, ?User $user, string $typedName, bool $consent, ?string $ip = null, ?string $userAgent = null, ?array $signature = null): LetterSigningRequest
     {
         $typedName = trim((string) preg_replace('/\s+/u', ' ', $typedName));
         if (! $consent) {
@@ -254,7 +349,7 @@ final class LetterSigning
         }
         $written = [];
         try {
-            $outcome = DB::transaction(function () use ($signer, $user, $typedName, $ip, $userAgent, &$written) {
+            $outcome = DB::transaction(function () use ($signer, $user, $typedName, $ip, $userAgent, $signature, &$written) {
                 $request = $this->lockForStep($signer, $user);
                 if (is_string($request)) {
                     return $request;
@@ -262,6 +357,12 @@ final class LetterSigning
                 $mine = $request->signers->firstWhere('id', $signer->id);
                 if (! self::sameName($typedName, (string) $mine->name)) {
                     throw new RuntimeException("Type your full name as {$mine->name}.");
+                }
+                if ($mine->isEmployee()) {
+                    self::requireCode($mine);
+                    if ($signature === null) {
+                        throw new RuntimeException('Sign the letter first.');
+                    }
                 }
                 $sha = $this->documentHash($request->letter);
                 if (! hash_equals($request->document_sha256, $sha)) {
@@ -271,11 +372,12 @@ final class LetterSigning
 
                     return 'tampered';
                 }
-                $consent = self::consent();
+                $consent = $mine->isEmployee() ? LetterAcceptance::consentFor($request->letter) : self::consent();
                 $mine->withAuditAction(AuditAction::Approved)->update([
                     'status' => LetterSigner::SIGNED, 'signed_at' => now(), 'typed_name' => mb_substr($typedName, 0, 255),
                     'ip' => $ip !== null ? mb_substr($ip, 0, 45) : null, 'user_agent' => $userAgent !== null ? mb_substr($userAgent, 0, 500) : null,
                     'consent_version' => mb_substr($consent['version'], 0, 32), 'consent_text' => $consent['text'], 'document_sha256' => $sha,
+                    'signature_kind' => $signature['kind'] ?? null, 'signature_disk' => $signature['disk'] ?? null, 'signature_path' => $signature['path'] ?? null,
                 ]);
                 $this->audit->record(AuditAction::Approved, 'letters', $request->letter, [], null, actor: $user, metadata: [
                     'esign' => 'signed', 'request_id' => $request->id, 'position' => $mine->position, 'signer' => $mine->name, 'role' => $mine->kind,
@@ -302,7 +404,8 @@ final class LetterSigning
         return $outcome;
     }
 
-    public function decline(LetterSigner $signer, User $user, string $reason, ?string $ip = null, ?string $userAgent = null): LetterSigningRequest
+    /** An employee declines only a letter they must accept (humiq.letters.acceptance.decline_types), with the one-time code. */
+    public function decline(LetterSigner $signer, ?User $user, string $reason, ?string $ip = null, ?string $userAgent = null): LetterSigningRequest
     {
         $reason = trim($reason);
         if (mb_strlen($reason) < 3 || mb_strlen($reason) > 500) {
@@ -314,6 +417,12 @@ final class LetterSigning
                 return $request;
             }
             $mine = $request->signers->firstWhere('id', $signer->id);
+            if ($mine->isEmployee()) {
+                if (! LetterAcceptance::canBeDeclined($request->letter)) {
+                    throw new RuntimeException('This letter cannot be declined.');
+                }
+                self::requireCode($mine);
+            }
             $mine->withAuditAction(AuditAction::Rejected)->update([
                 'status' => LetterSigner::DECLINED, 'declined_at' => now(), 'decline_reason' => $reason,
                 'ip' => $ip !== null ? mb_substr($ip, 0, 45) : null, 'user_agent' => $userAgent !== null ? mb_substr($userAgent, 0, 500) : null,
@@ -413,9 +522,26 @@ final class LetterSigning
         $letter = $request->letter;
         $readsLetters = $user->hasPermission('letter.view') || $user->hasPermission('letter.issue') || $user->hasPermission('letter.manage');
         $signed = $request->signers->contains(fn (LetterSigner $s) => (int) $s->user_id === (int) $user->id);
-        $own = $letter->status === 'issued' && (int) (Employee::query()->withoutGlobalScope(AccessScope::class)->whereKey($request->employee_id)->value('user_id')) === (int) $user->id;
+        $isEmployee = (int) (Employee::query()->withoutGlobalScope(AccessScope::class)->whereKey($request->employee_id)->value('user_id')) === (int) $user->id;
+        $own = $letter->status === 'issued' && $isEmployee;
         if (! $readsLetters && ! $signed && ! $own) {
             throw new RuntimeException('You cannot download this signed letter.');
+        }
+        $content = $this->signedContent($request);
+        // The employee's own copy opens with their password; HR's is the file as signed.
+        if ($isEmployee) {
+            $content = $this->pdf->protect($content, SignedLetterPdf::passwordFor($request->employee_id));
+        }
+        $this->audit->record(AuditAction::Download, 'letters', $letter, [], null, actor: $user, metadata: ['esign' => 'signed_copy', 'request_id' => $request->id, 'signed_sha256' => $request->signed_sha256]);
+
+        return ['content' => $content, 'name' => Str::slug($letter->number).'-signed.pdf', 'mime' => 'application/pdf'];
+    }
+
+    /** The signed copy as stored, checked against the hash recorded when it was made. */
+    public function signedContent(LetterSigningRequest $request): string
+    {
+        if (! $request->isCompleted() || blank($request->signed_file_path)) {
+            throw new RuntimeException('The signed copy is not ready.');
         }
         $disk = Storage::disk($request->signed_file_disk ?: config('humiq.documents.disk'));
         $content = $disk->exists($request->signed_file_path) ? (string) $disk->get($request->signed_file_path) : null;
@@ -425,9 +551,8 @@ final class LetterSigning
         if (! hash_equals((string) $request->signed_sha256, hash('sha256', $content))) {
             throw new RuntimeException('The signed copy no longer matches its recorded hash.');
         }
-        $this->audit->record(AuditAction::Download, 'letters', $letter, [], null, actor: $user, metadata: ['esign' => 'signed_copy', 'request_id' => $request->id, 'signed_sha256' => $request->signed_sha256]);
 
-        return ['content' => $content, 'name' => Str::slug($letter->number).'-signed.pdf', 'mime' => 'application/pdf'];
+        return $content;
     }
 
     /**
@@ -567,10 +692,14 @@ final class LetterSigning
             'completed_at' => $at($completedAt),
             'document_sha256' => $request->document_sha256,
             'document_name' => $this->letters->file($letter)['name'],
+            'authority' => filled($request->signatory_name) ? trim($request->signatory_name.' · '.$request->signatory_designation, ' ·') : null,
             'signers' => $request->signers->sortBy('position')->values()->map(fn (LetterSigner $s) => [
                 'position' => $s->position, 'name' => $s->name, 'role' => $s->roleLabel(), 'email' => $s->email, 'typed_name' => $s->typed_name,
                 'signed_at' => $at($s->signed_at), 'ip' => $s->ip, 'user_agent' => $s->user_agent, 'consent_version' => $s->consent_version,
                 'consent_text' => $s->consent_text, 'document_sha256' => $s->document_sha256,
+                'signature' => match ($s->signature_kind) {
+                    'drawn' => 'Drawn by the signer', 'typed' => 'Typed name', default => null
+                }, 'code_verified_at' => $at($s->otp_verified_at),
             ])->all(),
         ];
     }
@@ -591,7 +720,7 @@ final class LetterSigning
             $completedAt = now();
             $certificate = $this->certificate($request, $completedAt);
             $external = $this->driverOf($request)->signedFile($request);
-            $content = $external['content'] ?? $this->pdf->render($letter, $certificate);
+            $content = $external['content'] ?? $this->pdf->render($letter, $certificate, $request->signers, LetterAuthority::under($request));
             $sha = hash('sha256', $content);
 
             $disk = (string) config('humiq.documents.disk');
@@ -617,6 +746,10 @@ final class LetterSigning
                 'esign' => 'completed', 'request_id' => $request->id, 'document_sha256' => $request->document_sha256, 'signed_sha256' => $sha, 'signed_document_id' => $document->id,
             ]);
             $this->tell([$request->started_by, $employee->user_id], "Letter {$letter->number} is signed", $request);
+            $signer = $request->signers->first(fn (LetterSigner $s) => $s->isEmployee());
+            if ($signer !== null) {
+                $this->mailEmployee($request, $signer, LetterSigner::MAIL_SIGNED);
+            }
         });
     }
 
@@ -627,6 +760,14 @@ final class LetterSigning
             'status' => $status, 'closed_at' => now(), 'closed_by' => $actor?->id, 'close_reason' => $reason !== null ? mb_substr($reason, 0, 500) : null, 'open_letter_id' => null,
         ]);
         $this->audit->record($action, 'letters', $request->letter, [], $reason, actor: $actor, metadata: ['esign' => $event, 'request_id' => $request->id] + $metadata);
+        $refusedBy = $status === LetterSigningRequest::DECLINED && $request->acceptance_required
+            ? $request->signers->first(fn (LetterSigner $s) => $s->isEmployee() && $s->status === LetterSigner::DECLINED) : null;
+        if ($refusedBy !== null) {
+            // The employee did not accept their appointment letter: access goes and HR is alerted, in this same transaction.
+            app(AppointmentAcceptance::class)->refused($request, $refusedBy);
+
+            return;
+        }
         $label = LetterSigningRequest::STATUSES[$status] ?? $status;
         if ((int) $request->started_by !== (int) $actor?->id) {
             $this->tell([$request->started_by], "Signing of letter {$request->letter->number}: ".mb_strtolower($label), $request);
@@ -637,15 +778,15 @@ final class LetterSigning
      * Locks the signer's request and checks that it is this person's turn on an open, unexpired request of an issued letter.
      * Returns a refusal key when the refusal leaves a record behind (the request expired, the letter was withdrawn).
      */
-    private function lockForStep(LetterSigner $signer, User $user): LetterSigningRequest|string
+    private function lockForStep(LetterSigner $signer, ?User $user): LetterSigningRequest|string
     {
         $request = self::requests()->lockForUpdate()->find($signer->letter_signing_request_id);
-        if ($request === null || (int) $request->tenant_id !== (int) $user->tenant_id) {
+        if ($request === null || ($user !== null && (int) $request->tenant_id !== (int) $user->tenant_id)) {
             throw new RuntimeException('This letter is not yours to sign.');
         }
         $this->loadFor($request);
         $mine = $request->signers->firstWhere('id', $signer->id);
-        if ($mine === null || (int) $mine->user_id !== (int) $user->id) {
+        if ($mine === null || ($user === null ? ! $mine->isEmployee() || $mine->user_id !== null : (int) $mine->user_id !== (int) $user->id)) {
             throw new RuntimeException('This letter is not yours to sign.');
         }
         if (! $this->driverOf($request)->signsInHumiq()) {
@@ -684,9 +825,42 @@ final class LetterSigning
 
     private function notifyTurn(LetterSigningRequest $request, LetterSigner $signer): void
     {
+        if ($signer->isEmployee()) {
+            $this->mailEmployee($request, $signer, LetterSigner::MAIL_LINK);
+        }
         $due = $request->expires_at?->format('j M Y');
         $this->tell([$signer->user_id], "Letter to sign: {$request->letter->number}".($due ? " (by {$due})" : ''), $request);
         $signer->forceFill(['notified_at' => now()])->saveQuietly();
+    }
+
+    /** The e-mail address was proved with a one-time code moments ago (LetterCodes). */
+    private static function requireCode(LetterSigner $signer): void
+    {
+        $minutes = (int) config('humiq.letters.acceptance.otp_verified_minutes', 15);
+        if ($signer->otp_verified_at === null || $signer->otp_verified_at->lt(now()->subMinutes($minutes))) {
+            throw new RuntimeException('Enter the code sent to your e-mail.');
+        }
+    }
+
+    /**
+     * An e-mail to the employee about their step (the link, or the signed copy) on the delivery log: sent after the
+     * transaction commits, retried and resendable like any other. The signer row is its envelope.
+     */
+    private function mailEmployee(LetterSigningRequest $request, LetterSigner $signer, string $event): void
+    {
+        $letter = $request->letter;
+        $company = (string) ($letter->context['company']['name'] ?? '');
+        $type = mb_strtolower((string) config("humiq.letters.types.{$letter->type}", 'letter'));
+        $type = str_ends_with($type, 'letter') || str_ends_with($type, 'certificate') || str_ends_with($type, 'statement') ? $type : "{$type} letter";
+        [$subject, $body] = $event === LetterSigner::MAIL_SIGNED
+            ? ["Your signed letter {$letter->number}", "Dear {$signer->name},\n\nYour signed {$type} is attached.\n\n".SignedLetterPdf::passwordRule((int) $request->employee_id)]
+            : ["Please read and sign: {$letter->subject}", "Dear {$signer->name},\n\n".($company !== '' ? "{$company} has sent you" : 'You have')." your {$type}. Please read it and sign it by "
+                .ViewerClock::at($request->expires_at)?->format('j M Y').'.'];
+        $delivery = NotificationDelivery::create([
+            'user_id' => $signer->user_id, 'channel' => 'email', 'event' => $event, 'subject' => mb_substr($subject, 0, 200), 'body' => $body, 'status' => 'queued',
+            'recipient' => $signer->email, 'source_type' => $signer->getMorphClass(), 'source_id' => $signer->getKey(), 'correlation_id' => Context::get('request_id'),
+        ]);
+        DeliverNotification::dispatch($delivery->id)->afterCommit();
     }
 
     /** In-app notices only; a failure never stops signing. @param  list<int|null>  $userIds */
@@ -706,7 +880,7 @@ final class LetterSigning
         }
     }
 
-    private static function sameName(string $typed, string $recorded): bool
+    public static function sameName(string $typed, string $recorded): bool
     {
         $normal = fn (string $name) => mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $name)));
 

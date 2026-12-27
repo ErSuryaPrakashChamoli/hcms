@@ -1,7 +1,9 @@
 <?php
 
+use App\Domain\Letters\Services\LetterAcceptance;
 use App\Http\Controllers\Billing\ProviderWebhookController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\Letters\EmployeeLetterController;
 use App\Http\Controllers\Letters\SigningCallbackController;
 use App\Http\Middleware\ApiDeprecation;
 use App\Http\Middleware\ApiResponseContract;
@@ -41,6 +43,12 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->middleware('throttle:billing-webhooks')->name('billing.webhooks');
             // Documents and letters — e-signature: an external e-sign provider's callback, authenticated the same way (the
             // provider's HMAC over the raw body, checked by its driver); rate-limited per IP.
+            // A letter sent to an employee: the private link e-mailed to them (EmployeeLetterController). No session, so it
+            // works with or without a sign-in and never acts as whoever is signed in on that browser; the signed link opens
+            // it and the one-time code sent to the same e-mail signs it.
+            Route::match(['get', 'post'], '/letters/for/{tenant}/{signer}/{part?}', EmployeeLetterController::class)
+                ->whereNumber(['tenant', 'signer'])->whereIn('part', EmployeeLetterController::PARTS)
+                ->middleware(['signed:relative', 'throttle:60,1'])->name(LetterAcceptance::ROUTE);
             Route::post('/webhooks/esign/{driver}', SigningCallbackController::class)->where('driver', '[a-z0-9_-]{1,24}')
                 ->middleware('throttle:60,1')->name('esign.callback');
         },

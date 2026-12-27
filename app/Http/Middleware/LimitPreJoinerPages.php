@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Domain\Identity\Models\User;
 use App\Filament\Pages\MyJoining;
 use App\Filament\Pages\MyProfile;
+use App\Filament\Pages\SignLetter;
 use App\Filament\Pages\TaskInbox;
 use Closure;
 use Illuminate\Http\Request;
@@ -34,6 +35,6 @@ class LimitPreJoinerPages
     /** @return list<string> */
     public static function allowed(): array
     {
-        return [MyJoining::getRouteName(), MyProfile::getRouteName(), TaskInbox::getRouteName()];
+        return [MyJoining::getRouteName(), MyProfile::getRouteName(), TaskInbox::getRouteName(), SignLetter::getRouteName()];
     }
 }

@@ -11855,6 +11855,10 @@
    "max": 255,
    "type": "string"
   },
+  "email_kind": {
+   "max": 16,
+   "type": "string"
+  },
   "ip": {
    "max": 45,
    "type": "string"
@@ -11870,6 +11874,24 @@
   "notified_at": {
    "type": "timestamp"
   },
+  "otp_expires_at": {
+   "type": "timestamp"
+  },
+  "otp_hash": {
+   "max": 64,
+   "type": "string"
+  },
+  "otp_sent_at": {
+   "type": "timestamp"
+  },
+  "otp_tries": {
+   "size": "tinyint",
+   "type": "integer",
+   "unsigned": true
+  },
+  "otp_verified_at": {
+   "type": "timestamp"
+  },
   "position": {
    "size": "tinyint",
    "type": "integer",
@@ -11877,6 +11899,18 @@
   },
   "provider_reference": {
    "max": 191,
+   "type": "string"
+  },
+  "signature_disk": {
+   "max": 32,
+   "type": "string"
+  },
+  "signature_kind": {
+   "max": 8,
+   "type": "string"
+  },
+  "signature_path": {
+   "max": 255,
    "type": "string"
   },
   "signed_at": {
@@ -11899,6 +11933,21 @@
   }
  },
  "letter_signing_requests": {
+  "acceptance_required": {
+   "size": "tinyint",
+   "type": "integer",
+   "unsigned": false
+  },
+  "access_restored_at": {
+   "type": "timestamp"
+  },
+  "access_status_before": {
+   "max": 16,
+   "type": "string"
+  },
+  "access_withdrawn_at": {
+   "type": "timestamp"
+  },
   "close_reason": {
    "max": 500,
    "type": "string"
@@ -11933,6 +11982,22 @@
   },
   "provider_reference": {
    "max": 191,
+   "type": "string"
+  },
+  "signatory_designation": {
+   "max": 255,
+   "type": "string"
+  },
+  "signatory_name": {
+   "max": 255,
+   "type": "string"
+  },
+  "signatory_signature_disk": {
+   "max": 32,
+   "type": "string"
+  },
+  "signatory_signature_path": {
+   "max": 255,
    "type": "string"
   },
   "signed_file_disk": {

@@ -114,6 +114,7 @@ use App\Domain\Leave\Models\LeaveType;
 use App\Domain\Letters\Models\Letter;
 use App\Domain\Letters\Models\LetterSignatory;
 use App\Domain\Letters\Models\LetterTemplate;
+use App\Domain\Letters\Support\LetterRefusalTaskSource;
 use App\Domain\Letters\Support\LetterSigningTaskSource;
 use App\Domain\Letters\Support\LetterTaskSource;
 use App\Domain\Lifecycle\Enums\LifecycleState;
@@ -4394,6 +4395,24 @@ return [
         | verified against any live provider; none = e-signing is not offered. The consent text is what each signer agrees
         | to; change consent_version whenever the text changes (every signature keeps both).
         */
+        /*
+        | Letters sent to the employee (LetterAcceptance): what they agree to, the one-time code e-mailed to them and the
+        | signature they draw. Only the types in `decline_types` can be declined; the same types must be accepted before
+        | the employee uses HumIQ, and declining one takes their access away (AppointmentAcceptance). Change
+        | consent_version whenever a consent text changes.
+        */
+        'acceptance' => [
+            'decline_types' => ['appointment'],
+            'consent_version' => '2026-12-v1',
+            'consent' => 'I have read and understood this letter and its conditions. I agree to sign it electronically.',
+            'accept_consent' => 'I have read and understood this letter and its terms and conditions, and I accept them. I agree to sign it electronically.',
+            'otp_minutes' => 10,
+            'otp_tries' => 5,
+            'otp_resend_seconds' => 30,
+            'otp_per_hour' => 8,
+            'otp_verified_minutes' => 15,
+            'signature_max_bytes' => 400000,
+        ],
         'esign' => [
             'driver' => env('HUMIQ_ESIGN_DRIVER') ?: 'humiq',
             'default_expiry_days' => 14,
@@ -4582,6 +4601,8 @@ return [
             LetterTaskSource::class,
             // Documents and letters — e-signature: letters waiting for this person's signature (their turn in the order).
             LetterSigningTaskSource::class,
+            // Appointment letters not accepted: the employee's access is off until HR gives it back.
+            LetterRefusalTaskSource::class,
             // HROne parity GO-9: performance task kinds — reviews to write in an open stage, goal sheets to create, goal
             // check-ins due (employee / company / team), published ratings to acknowledge, PIP evaluations due at the plan end.
             PerformanceReviewTaskSource::class,

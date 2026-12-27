@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Domain\Letters\Models\LetterSigner;
 use App\Domain\Letters\Models\LetterSigningRequest;
+use App\Domain\Letters\Services\LetterAcceptance;
 use App\Domain\Letters\Services\Letters;
 use App\Domain\Letters\Services\LetterSigning;
 use BackedEnum;
@@ -23,7 +24,7 @@ use RuntimeException;
  * employees signing their own letter alike, reached from My work / Task inbox, My HR or the letter's page. Only that signer
  * opens it (anyone else gets "not found", also from another tenant). The letter as issued, the signing order, and — when
  * it is their turn — Sign (full name typed + consent) or Decline (with a reason). Download the letter, and the signed copy
- * once complete.
+ * once complete. An employee signing their own letter is taken to the page their e-mail opens (LetterAcceptance).
  */
 class SignLetter extends Page
 {
@@ -51,6 +52,12 @@ class SignLetter extends Page
         abort_unless(static::canAccess(), 403);
         $step = $this->step();
         abort_if($step === null, 404);
+        // An employee signs on the page their e-mail opens: consent, signature and one-time code.
+        if ($step->isEmployee() && app(LetterSigning::class)->driverOf($step->request)->signsInHumiq()) {
+            $this->redirect(LetterAcceptance::link($step));
+
+            return;
+        }
         app(LetterSigning::class)->viewed($step, auth()->user());
     }
 

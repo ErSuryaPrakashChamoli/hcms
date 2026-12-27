@@ -38,6 +38,7 @@ use App\Filament\Widgets\TenantOverview;
 use App\Http\Middleware\EnforceAccountSecurity;
 use App\Http\Middleware\EnforceSecurityPolicy;
 use App\Http\Middleware\EnsureSessionIsValid;
+use App\Http\Middleware\HoldForAppointmentLetter;
 use App\Http\Middleware\LimitPreJoinerPages;
 use App\Http\Middleware\ResolveTenant;
 use App\Http\Middleware\SetAuditSource;
@@ -163,6 +164,8 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::TOPBAR_LOGO_AFTER, fn () => view('filament.shell.rail-toggle'))
             ->renderHook(PanelsRenderHook::SIDEBAR_NAV_END, fn () => view('filament.shell.sidebar-personal'))
             ->renderHook(PanelsRenderHook::SIDEBAR_FOOTER, fn () => view('filament.shell.rail-footer'))
+            // Appointment letters not accepted: a red alert on every page of the people who issue letters, until it is settled.
+            ->renderHook(PanelsRenderHook::CONTENT_BEFORE, fn () => view('filament.letters.refusal-alert'))
             ->renderHook(PanelsRenderHook::PAGE_START, fn () => view('filament.shell.space-bar'))
             ->renderHook(PanelsRenderHook::BODY_END, fn () => view('filament.shell.body-end'))
             // UX.15 closure: the HumIQ module experience. Lists get their context and lens above the table; record
@@ -280,6 +283,8 @@ class AdminPanelProvider extends PanelProvider
                 ResolveTenant::class,
                 EnforceSecurityPolicy::class,
                 EnforceAccountSecurity::class,
+                // Until an appointment letter sent to the person is accepted, nothing else opens.
+                HoldForAppointmentLetter::class,
                 // HCM programme: before joining day, only the pre-boarding pages.
                 LimitPreJoinerPages::class,
             ], isPersistent: true)

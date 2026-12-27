@@ -18,8 +18,8 @@ class ListLetters extends PeopleListRecords
 {
     use HasRegisterTools;
 
-    /** HROne parity WO-13: "Generate & publish" on letters not yet issued (selected rows or all matching). */
-    public const BULK_OPERATIONS = ['letters.publish'];
+    /** "Send to employee" to read and sign; HROne parity WO-13: "Generate & publish" on letters not yet issued (selected rows or all matching). */
+    public const BULK_OPERATIONS = ['letters.send', 'letters.publish'];
 
     /** HROne parity WO-13: the process letter registers HROne keeps per type (§23.7.1 #1, #22–27), as views. */
     private const PROCESS_TYPES = [

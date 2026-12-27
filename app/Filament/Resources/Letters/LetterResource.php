@@ -6,6 +6,7 @@ use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Letters\Models\Letter;
 use App\Domain\Letters\Models\LetterSignatory;
+use App\Domain\Letters\Models\LetterSigningRequest;
 use App\Domain\Letters\Models\LetterTemplate;
 use App\Domain\Letters\Services\LetterDownloads;
 use App\Domain\Letters\Services\LetterEmails;
@@ -17,6 +18,7 @@ use App\Domain\Organisation\Models\EmploymentType;
 use App\Filament\RelationManagers\AuditHistoryRelationManager;
 use App\Filament\Resources\Letters\Pages\ListLetters;
 use App\Filament\Resources\Letters\Pages\ViewLetter;
+use App\Filament\Resources\LetterSignatories\LetterSignatoryResource;
 use App\Filament\Resources\LetterTemplates\LetterTemplateResource;
 use App\Filament\Support\BulkRecordActions;
 use App\Filament\Support\EmployeeFilters;
@@ -73,7 +75,7 @@ class LetterResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        $query = parent::getEloquentQuery()->with(['employee.person', 'template', 'signatory', 'requester', 'approver']);
+        $query = parent::getEloquentQuery()->with(['employee.person', 'template', 'signatory', 'requester', 'approver', 'latestSigningRequest.signers']);
         $user = auth()->user();
         if ($user->can('letter.issue') || $user->can('letter.view') || $user->can('letter.manage')) {
             return $query;
@@ -96,13 +98,14 @@ class LetterResource extends Resource
             ->schema([
                 Select::make('employee_id')->label('Employee')->required()->searchable()->options(fn () => Employee::query()->with('person')->get()->mapWithKeys(fn ($e) => [$e->id => "{$e->employee_code} · {$e->person?->full_name}"])->all()),
                 Select::make('template_id')->label('Template')->required()->options(fn () => LetterTemplate::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all()),
-                Select::make('letter_signatory_id')->label('Signing authority')->placeholder('As on the template')->options(fn () => LetterTemplateResource::signatories()),
+                LetterSignatoryResource::picker()->placeholder('As on the template'),
                 // HROne parity WO-13 (§23.7.1 #8): up to four signatories; blank = the template's.
                 ...self::moreSignatoryFields(),
                 KeyValue::make('extra')->label('Extra variables')->keyLabel('Variable')->valueLabel('Value'),
             ])
             ->action(fn (array $data) => ServiceDeskActions::run(fn () => app(Letters::class)->generate(LetterTemplate::query()->findOrFail($data['template_id']), Employee::query()->findOrFail($data['employee_id']), $data['extra'] ?? [], auth()->user(),
-                signatory: filled($data['letter_signatory_id'] ?? null) ? LetterSignatory::query()->findOrFail($data['letter_signatory_id']) : null, others: self::othersFrom($data)), fn ($l) => "Letter {$l->number} ".($l->status === 'approved' ? 'ready to issue' : 'sent for approval')));
+                signatory: filled($data['letter_signatory_id'] ?? null) ? LetterSignatory::query()->findOrFail($data['letter_signatory_id']) : null, others: self::othersFrom($data)), fn ($l) => "Letter {$l->number} ".($l->status === 'approved' ? 'ready to send' : 'sent for approval'),
+                fn (Letter $l) => [Action::make('open')->label('Open')->url(self::getUrl('view', ['record' => $l]))]));
     }
 
     /** HROne parity WO-13: the second, third and fourth signatory pickers (blank = as on the template). @return list<Select> */
@@ -152,7 +155,9 @@ class LetterResource extends Resource
                 ->visible(fn (Letter $record) => in_array($record->status, ['pending_approval', 'approved'], true) && $issue())
                 ->schema([Textarea::make('note')->required()->maxLength(500)])
                 ->action(fn (Letter $record, array $data) => ServiceDeskActions::run(fn () => app(Letters::class)->reject($record, auth()->user(), $data['note']), 'Rejected')),
-            Action::make('issue')->label('Issue')->icon(Heroicon::OutlinedPaperAirplane)->color('primary')
+            // Documents and letters — e-signature: send, sign (the signer's own step), cancel, check, signed copy.
+            ...LetterSigningActions::forLetter(),
+            Action::make('issue')->label('Issue')->icon(Heroicon::OutlinedDocumentCheck)->color('gray')
                 ->visible(fn (Letter $record) => $record->status === 'approved' && $issue())
                 ->requiresConfirmation()->modalDescription('The employee is told and gets it in their documents.')
                 ->action(fn (Letter $record) => ServiceDeskActions::run(fn () => app(Letters::class)->issue($record, auth()->user()), 'Letter issued')),
@@ -171,8 +176,6 @@ class LetterResource extends Resource
                     return response()->streamDownload(fn () => print ($file['content']), $file['name'], ['Content-Type' => $file['mime']]);
                 }),
             ...self::lifecycleActions(),
-            // Documents and letters — e-signature: send, sign (the signer's own step), cancel, check, signed copy.
-            ...LetterSigningActions::forLetter(),
         ];
     }
 
@@ -209,11 +212,13 @@ class LetterResource extends Resource
                 ->schema([
                     Select::make('template_id')->label('Template')->placeholder('The same template')
                         ->options(fn () => LetterTemplate::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all()),
+                    LetterSignatoryResource::picker()->placeholder('The same signing authority'),
                     Textarea::make('reason')->label('Why')->required()->maxLength(500),
                     Toggle::make('issue')->label('Issue the new letter at once when it needs no approval')->default(false),
                 ])
                 ->action(fn (Letter $record, array $data) => ServiceDeskActions::run(fn () => app(Letters::class)->supersede($record, auth()->user(), (string) $data['reason'],
-                    filled($data['template_id'] ?? null) ? LetterTemplate::query()->findOrFail($data['template_id']) : null, (bool) ($data['issue'] ?? false)),
+                    filled($data['template_id'] ?? null) ? LetterTemplate::query()->findOrFail($data['template_id']) : null, (bool) ($data['issue'] ?? false),
+                    filled($data['letter_signatory_id'] ?? null) ? LetterSignatory::query()->where('status', 'active')->findOrFail((int) $data['letter_signatory_id']) : null),
                     fn (Letter $new) => "Letter {$new->number} ".match ($new->status) {
                         'issued' => 'issued', 'approved' => 'ready to issue', default => 'sent for approval'
                     }, fn (Letter $new) => [Action::make('open')->label('Open')->url(self::getUrl('view', ['record' => $new]))])),
@@ -277,6 +282,8 @@ class LetterResource extends Resource
                 TextColumn::make('type')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.letters.types.{$state}", $state)),
                 TextColumn::make('subject')->limit(50),
                 TextColumn::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => config("humiq.letters.statuses.{$state}", $state)),
+                TextColumn::make('signing')->label('Signature')->badge()->placeholder('—')->state(fn (Letter $record) => LetterSigningActions::statusText($record))
+                    ->color(fn (Letter $record) => LetterSigningActions::statusColor($record)),
                 TextColumn::make('created_at')->since()->sortable(),
                 TextColumn::make('issued_at')->dateTime()->placeholder('—'),
                 // HROne parity WO-13 (§23.7.1 #2–4): letter process, template, generated by and signatory, for the letters register only
@@ -305,6 +312,12 @@ class LetterResource extends Resource
     private static function registerFilters(): array
     {
         return [
+            SelectFilter::make('signing')->label('Signature')->visible(fn () => self::readsLetters())->options(LetterSigningRequest::STATUSES + ['none' => 'Not sent'])
+                ->query(fn (Builder $query, array $data) => match (true) {
+                    blank($data['value'] ?? null) => $query,
+                    $data['value'] === 'none' => $query->whereDoesntHave('signingRequests'),
+                    default => $query->whereHas('latestSigningRequest', fn (Builder $q) => $q->where('letter_signing_requests.status', $data['value'])),
+                }),
             SelectFilter::make('letter_template_id')->label('Letter template')->visible(fn () => self::readsLetters())
                 ->options(fn () => LetterTemplate::query()->orderBy('name')->pluck('name', 'id')->all()),
             SelectFilter::make('signatory')->label('Signatory')->visible(fn () => self::readsLetters())->options(fn () => LetterTemplateResource::signatories())

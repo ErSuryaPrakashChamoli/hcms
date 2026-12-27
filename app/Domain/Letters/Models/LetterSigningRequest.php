@@ -21,7 +21,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * letter's id while the request is open (unique: one open request per letter).
  */
 #[Fillable(['tenant_id', 'letter_id', 'employee_id', 'open_letter_id', 'driver', 'provider_reference', 'status', 'document_id', 'document_sha256', 'employee_signs', 'expires_at',
-    'started_by', 'completed_at', 'closed_at', 'closed_by', 'close_reason', 'signed_file_disk', 'signed_file_path', 'signed_sha256', 'signed_document_id', 'certificate', 'last_synced_at'])]
+    'started_by', 'completed_at', 'closed_at', 'closed_by', 'close_reason', 'signed_file_disk', 'signed_file_path', 'signed_sha256', 'signed_document_id', 'certificate', 'last_synced_at',
+    'acceptance_required', 'access_withdrawn_at', 'access_status_before', 'access_restored_at', 'access_restored_by',
+    'letter_signatory_id', 'signatory_name', 'signatory_designation', 'signatory_signature_disk', 'signatory_signature_path'])]
 class LetterSigningRequest extends Model
 {
     use Auditable, BelongsToTenant;
@@ -39,7 +41,7 @@ class LetterSigningRequest extends Model
 
     public const STATUSES = [self::PENDING => 'Waiting for signatures', self::COMPLETED => 'Signed', self::DECLINED => 'Declined', self::CANCELLED => 'Cancelled', self::EXPIRED => 'Expired'];
 
-    protected $attributes = ['status' => self::PENDING];
+    protected $attributes = ['status' => self::PENDING, 'acceptance_required' => false];
 
     protected function casts(): array
     {
@@ -50,6 +52,9 @@ class LetterSigningRequest extends Model
             'closed_at' => 'datetime',
             'last_synced_at' => 'datetime',
             'certificate' => 'array',
+            'acceptance_required' => 'boolean',
+            'access_withdrawn_at' => 'datetime',
+            'access_restored_at' => 'datetime',
         ];
     }
 
@@ -67,7 +72,7 @@ class LetterSigningRequest extends Model
 
     public function auditExcludedAttributes(): array
     {
-        return [...config('humiq.audit.ignored_attributes', []), 'signed_file_path', 'signed_file_disk', 'certificate', 'open_letter_id'];
+        return [...config('humiq.audit.ignored_attributes', []), 'signed_file_path', 'signed_file_disk', 'certificate', 'open_letter_id', 'signatory_signature_path', 'signatory_signature_disk'];
     }
 
     public function letter(): BelongsTo
@@ -95,6 +100,17 @@ class LetterSigningRequest extends Model
         return $this->belongsTo(User::class, 'closed_by');
     }
 
+    public function restorer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'access_restored_by');
+    }
+
+    /** The employee did not accept the letter, and nobody has given their access back yet. */
+    public function accessIsWithdrawn(): bool
+    {
+        return $this->access_withdrawn_at !== null && $this->access_restored_at === null;
+    }
+
     public function signedDocument(): BelongsTo
     {
         return $this->belongsTo(EmployeeDocument::class, 'signed_document_id');
@@ -103,6 +119,12 @@ class LetterSigningRequest extends Model
     public function isOpen(): bool
     {
         return $this->status === self::PENDING;
+    }
+
+    /** Finished with the employee's own signature: the letter is not sent to them again. */
+    public function employeeHasSigned(): bool
+    {
+        return $this->isCompleted() && $this->signers->contains(fn (LetterSigner $signer) => $signer->isEmployee());
     }
 
     public function isCompleted(): bool

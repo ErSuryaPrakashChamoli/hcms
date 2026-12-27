@@ -324,7 +324,9 @@ final class DataInventory
         'letter_signatories' => [['path' => 'signature_path', 'disk_column' => 'signature_disk']],
         'letter_downloads' => [['path' => 'file_path', 'disk_column' => 'file_disk']],
         // E-signature: the signed copy of a letter (documents disk, tenants/{id}/letters/signed); the employee's copy is an employee document.
-        'letter_signing_requests' => [['path' => 'signed_file_path', 'disk_column' => 'signed_file_disk']],
+        'letter_signing_requests' => [['path' => 'signed_file_path', 'disk_column' => 'signed_file_disk'], ['path' => 'signatory_signature_path', 'disk_column' => 'signatory_signature_disk']],
+        // The signature an employee drew (documents disk, tenants/{id}/letters/signatures-drawn).
+        'letter_signers' => [['path' => 'signature_path', 'disk_column' => 'signature_disk']],
         // HROne parity WO-4: an employee's documents zip (documents disk, tenants/{id}/employees/downloads).
         'employee_document_downloads' => [['path' => 'file_path', 'disk_column' => 'file_disk']],
         // HROne parity WO-14: a document share's uploaded zip (or common file) and sheet, kept until the share has run

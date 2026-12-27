@@ -33,6 +33,13 @@ class DocumentDownloadController extends Controller
 
         $documents->recordAccess($document, $purpose);
 
+        // The employee's own signed letter opens with their password (LetterAcceptance).
+        if ($documents->opensWithPassword($document, $request->user())) {
+            $content = $documents->withPassword($document);
+
+            return response()->streamDownload(fn () => print ($content), $document->original_name, ['Content-Type' => 'application/pdf']);
+        }
+
         return Storage::disk($document->disk)->download($document->path, $document->original_name);
     }
 }

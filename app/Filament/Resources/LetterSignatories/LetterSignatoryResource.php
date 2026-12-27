@@ -6,9 +6,11 @@ use App\Domain\Letters\Models\LetterSignatory;
 use App\Domain\Letters\Services\Letters;
 use App\Domain\Organisation\Enums\ActiveStatus;
 use App\Filament\Resources\LetterSignatories\Pages\ManageLetterSignatories;
+use App\Filament\Resources\LetterTemplates\LetterTemplateResource;
 use App\Filament\Support\AuditReasonField;
 use BackedEnum;
 use Closure;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
@@ -22,6 +24,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use UnitEnum;
@@ -60,19 +63,42 @@ class LetterSignatoryResource extends Resource
                 View::make('filament.letters.signature-current')->columnSpanFull()
                     ->visible(fn (?LetterSignatory $record) => filled($record?->signature_path))
                     ->viewData(fn (?LetterSignatory $record) => ['image' => $record?->signatureImage()]),
-                FileUpload::make('signature_upload')->label(fn (?LetterSignatory $record) => filled($record?->signature_path) ? 'Replace the signature' : 'Signature')
-                    ->image()->acceptedFileTypes(['image/png', 'image/jpeg'])->maxSize(1024)
-                    ->disk(fn () => config('humiq.documents.disk'))->directory(fn () => Letters::directory('signatures'))->visibility('private')
-                    ->rule(fn () => function (string $attribute, mixed $value, Closure $fail): void {
-                        $size = $value instanceof TemporaryUploadedFile ? @getimagesize((string) $value->getRealPath()) : false;
-                        if ($value instanceof TemporaryUploadedFile && ($size === false || ! in_array($size['mime'], ['image/png', 'image/jpeg'], true))) {
-                            $fail('The signature must be a PNG or JPEG image.');
-                        }
-                    })
-                    ->columnSpanFull(),
+                self::signatureUpload()->label(fn (?LetterSignatory $record) => filled($record?->signature_path) ? 'Replace the signature' : 'Signature'),
             ]),
             AuditReasonField::make()->visibleOn('edit'),
         ]);
+    }
+
+    private static function signatureUpload(): FileUpload
+    {
+        return FileUpload::make('signature_upload')->label('Signature')
+            ->image()->acceptedFileTypes(['image/png', 'image/jpeg'])->maxSize(1024)
+            ->disk(fn () => config('humiq.documents.disk'))->directory(fn () => Letters::directory('signatures'))->visibility('private')
+            ->rule(fn () => function (string $attribute, mixed $value, Closure $fail): void {
+                $size = $value instanceof TemporaryUploadedFile ? @getimagesize((string) $value->getRealPath()) : false;
+                if ($value instanceof TemporaryUploadedFile && ($size === false || ! in_array($size['mime'], ['image/png', 'image/jpeg'], true))) {
+                    $fail('The signature must be a PNG or JPEG image.');
+                }
+            })
+            ->columnSpanFull();
+    }
+
+    /** Pick a signing authority; whoever manages them adds a new one here too (name, designation, signature if there is one). */
+    public static function picker(string $name = 'letter_signatory_id'): Select
+    {
+        return Select::make($name)->label('Signing authority')->options(fn () => LetterTemplateResource::signatories())
+            ->createOptionForm([
+                TextInput::make('name')->required()->maxLength(255),
+                TextInput::make('designation')->required()->maxLength(255)->placeholder('Head of HR'),
+                self::signatureUpload(),
+            ])
+            ->createOptionAction(fn (Action $action) => $action->visible(fn () => auth()->user()?->can('create', LetterSignatory::class) === true))
+            ->createOptionModalHeading('New signing authority')
+            ->createOptionUsing(function (array $data): int {
+                Gate::authorize('create', LetterSignatory::class);
+
+                return (int) self::save(new LetterSignatory, $data + ['is_default' => ! LetterSignatory::query()->where('is_default', true)->exists()])->getKey();
+            });
     }
 
     public static function table(Table $table): Table

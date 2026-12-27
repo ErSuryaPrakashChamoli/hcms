@@ -9,6 +9,7 @@ use App\Domain\Letters\Models\Letter;
 use App\Domain\Letters\Models\LetterSigner;
 use App\Domain\Letters\Models\LetterSigningRequest;
 use App\Domain\Letters\Models\LetterTemplate;
+use App\Domain\Letters\Services\LetterAcceptance;
 use App\Domain\Letters\Services\Letters;
 use App\Domain\Letters\Services\LetterSigning;
 use App\Domain\Letters\Support\ESign\HumiqSignatureDriver;
@@ -104,7 +105,9 @@ it('signs in order, company first and then the employee, and keeps the signed PD
         ->and($tasks->tasksFor($this->employeeUser, $this->employee))->toHaveCount(1)
         ->and(fn () => $this->signing->sign($director, $this->director, 'Dana Director', true))->toThrow(RuntimeException::class, 'already signed');
 
-    $this->signing->sign($employee, $this->employeeUser, $employee->name, true, '198.51.100.7', 'EmployeePhone/2.0');
+    // The employee's signature comes with the one-time code from their e-mail (LetterAcceptanceTest covers the page).
+    $employee->forceFill(['otp_verified_at' => now()])->saveQuietly();
+    $this->signing->sign($employee, $this->employeeUser, $employee->name, true, '198.51.100.7', 'EmployeePhone/2.0', ['kind' => 'typed', 'disk' => null, 'path' => null]);
     $request->refresh();
 
     $signedBytes = Storage::disk('local')->get($request->signed_file_path);
@@ -124,13 +127,14 @@ it('signs in order, company first and then the employee, and keeps the signed PD
         ->and($request->certificate['document_sha256'])->toBe($request->document_sha256)
         ->and(collect($request->certificate['signers'])->map(fn (array $s) => [$s['name'], $s['role'], $s['ip'], $s['user_agent'], $s['consent_version']])->all())->toBe([
             ['Dana Director', 'For the company', '203.0.113.9', 'PestBrowser/1.0', config('humiq.letters.esign.consent_version')],
-            [$employee->name, 'Employee', '198.51.100.7', 'EmployeePhone/2.0', config('humiq.letters.esign.consent_version')],
+            [$employee->name, 'Employee', '198.51.100.7', 'EmployeePhone/2.0', config('humiq.letters.acceptance.consent_version')],
         ])
         ->and(esignAudited($this->letter))->toBe(['completed', 'signed', 'signed', 'started']);
 
     // The signed copy downloads for the employee and HR, checked against its hash and audited.
     $file = $this->signing->downloadSigned($request, $this->employeeUser);
-    expect($file['mime'])->toBe('application/pdf')->and($file['content'])->toBe($signedBytes)
+    expect($file['mime'])->toBe('application/pdf')->and($file['content'])->toContain('/Encrypt')
+        ->and($this->signing->downloadSigned($request, $this->hr)['content'])->toBe($signedBytes)
         ->and(fn () => $this->signing->downloadSigned($request, tenantUser($this->tenant, ['task.view'])))->toThrow(RuntimeException::class, 'cannot download');
     Storage::disk('local')->put($request->signed_file_path, $signedBytes.'tampered');
     expect(fn () => $this->signing->downloadSigned($request, $this->hr))->toThrow(RuntimeException::class, 'no longer matches');
@@ -258,7 +262,7 @@ it('sends for e-signature from the letter page as a wizard, and signs from the s
     Livewire::test(ViewLetter::class, ['record' => $this->letter->id])
         ->assertActionVisible('esign')->assertActionHidden('esignCancel')->assertActionHidden('esignDownload')
         ->callAction('esign', data: ['signer_ids' => [$this->director->id], 'employee_signs' => true, 'expires_in_days' => 5])
-        ->assertNotified('Sent for e-signature');
+        ->assertNotified('Letter sent');
     $request = LetterSigningRequest::query()->sole();
     expect($request->signers()->count())->toBe(2)->and($request->expires_at->toDateString())->toBe('2026-09-26');
 
@@ -277,14 +281,13 @@ it('sends for e-signature from the letter page as a wizard, and signs from the s
     $employee = esignSigner($request, 2);
     $this->actingAs($this->employeeUser);
     $this->get(MyHr::getUrl(['tab' => 'documents']))->assertOk()->assertSee('Waiting for your signature');
-    Livewire::withQueryParams(['signer' => $employee->id])->test(SignLetter::class)
-        ->callAction('sign', data: ['typed_name' => 'Wrong Name', 'consent' => true])->assertNotified('Not signed')
-        ->callAction('sign', data: ['typed_name' => $employee->name, 'consent' => true])->assertNotified('Signed. The signed copy is ready.')
-        ->assertActionVisible('downloadSigned');
+    Livewire::withQueryParams(['signer' => $employee->id])->test(SignLetter::class)->assertRedirect(LetterAcceptance::link($employee));
+    $employee->forceFill(['otp_verified_at' => now()])->saveQuietly();
+    $this->signing->sign($employee, $this->employeeUser, $employee->name, true, signature: ['kind' => 'typed', 'disk' => null, 'path' => null]);
     expect($request->refresh()->status)->toBe('completed');
 
     $this->actingAs($this->hr);
-    Livewire::test(ViewLetter::class, ['record' => $this->letter->id])->assertActionVisible('esignDownload')->assertActionVisible('esign')
+    Livewire::test(ViewLetter::class, ['record' => $this->letter->id])->assertActionVisible('esignDownload')->assertActionHidden('esign')
         ->callAction('esignDownload')->assertFileDownloaded(Str::slug($this->letter->number).'-signed.pdf');
 });
 

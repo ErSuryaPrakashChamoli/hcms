@@ -32,9 +32,15 @@ final class PayslipPdf
      */
     public static function password(Payslip $payslip): string
     {
-        $letters = mb_strtoupper(mb_substr((string) preg_replace('/[^A-Za-z]/', '', Str::ascii((string) $payslip->get('employee.name'))), 0, 4));
-        $pan = (string) preg_replace('/[^A-Za-z0-9]/', '', (string) $payslip->get('employee.pan'));
-        $tail = $pan !== '' ? $pan : (string) preg_replace('/[^A-Za-z0-9]/', '', (string) $payslip->get('employee.code'));
+        return self::passwordFrom((string) $payslip->get('employee.name'), (string) $payslip->get('employee.pan'), (string) $payslip->get('employee.code'));
+    }
+
+    /** The one password rule for the files HumIQ gives an employee (payslips, signed letters). */
+    public static function passwordFrom(string $name, string $pan, string $code): string
+    {
+        $letters = mb_strtoupper(mb_substr((string) preg_replace('/[^A-Za-z]/', '', Str::ascii($name)), 0, 4));
+        $pan = (string) preg_replace('/[^A-Za-z0-9]/', '', $pan);
+        $tail = $pan !== '' ? $pan : (string) preg_replace('/[^A-Za-z0-9]/', '', $code);
 
         return $letters.mb_strtoupper(mb_substr($tail, -4));
     }

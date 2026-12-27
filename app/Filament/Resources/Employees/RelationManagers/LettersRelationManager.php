@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Employees\RelationManagers;
 
+use App\Domain\Letters\Models\Letter;
+use App\Filament\Support\LetterSigningActions;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -27,13 +29,16 @@ class LettersRelationManager extends RelationManager
         $staff = auth()->user()?->hasPermission('letter.view') || auth()->user()?->hasPermission('letter.issue') || auth()->user()?->hasPermission('letter.manage');
 
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $staff ? $query : $query->where('status', 'issued'))
+            ->modifyQueryUsing(fn (Builder $query) => ($staff ? $query : $query->where('status', 'issued'))->with('latestSigningRequest.signers'))
             ->columns([
                 TextColumn::make('number'),
                 TextColumn::make('type')->formatStateUsing(fn (string $state) => config("humiq.letters.types.{$state}", $state)),
                 TextColumn::make('status')->badge(),
+                TextColumn::make('signing')->label('Signature')->badge()->placeholder('—')->state(fn (Letter $record) => LetterSigningActions::statusText($record))
+                    ->color(fn (Letter $record) => LetterSigningActions::statusColor($record)),
                 TextColumn::make('issued_at')->dateTime()->placeholder('—'),
             ])
+            ->recordActions([LetterSigningActions::restoreAccess(), LetterSigningActions::start(), LetterSigningActions::downloadSigned()])
             ->defaultSort('id', 'desc');
     }
 }

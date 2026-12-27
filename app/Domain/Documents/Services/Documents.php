@@ -10,6 +10,8 @@ use App\Domain\Documents\Models\EmployeeDocument;
 use App\Domain\Documents\Scopes\RestrictedDocumentScope;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Letters\Services\SignedLetterPdf;
 use App\Domain\Lifecycle\Services\Timeline;
 use App\Domain\Notifications\Services\NotificationContext;
 use App\Domain\Notifications\Services\NotificationEngine;
@@ -172,6 +174,18 @@ final class Documents
         return URL::temporarySignedRoute('documents.download', now()->addMinutes($minutes), ['document' => $document->id]);
     }
 
+    /** A letter signed in HumIQ (source esign) reaches the employee it is about as a PDF that opens with their password. */
+    public function opensWithPassword(EmployeeDocument $document, ?User $viewer): bool
+    {
+        return $document->source === 'esign' && $viewer !== null
+            && Employee::query()->withoutGlobalScope(AccessScope::class)->whereKey($document->employee_id)->where('user_id', $viewer->getKey())->exists();
+    }
+
+    public function withPassword(EmployeeDocument $document): string
+    {
+        return app(SignedLetterPdf::class)->protect((string) Storage::disk($document->disk)->get($document->path), SignedLetterPdf::passwordFor((int) $document->employee_id));
+    }
+
     public function recordAccess(EmployeeDocument $document, string $purpose = 'download'): void
     {
         // Phase 14: every download is audited; previews only for sensitive documents.
@@ -237,8 +251,12 @@ final class Documents
             }
             $names[strtolower($name)] = true;
             // A file on a local disk is read by ZipArchive when the archive is written (not held in memory).
-            $local = rescue(fn () => $disk->path($document->path), null, false);
-            is_string($local) && is_file($local) ? $zip->addFile($local, $name) : $zip->addFromString($name, (string) $disk->get($document->path));
+            if ($this->opensWithPassword($document, $viewer)) {
+                $zip->addFromString($name, $this->withPassword($document));
+            } else {
+                $local = rescue(fn () => $disk->path($document->path), null, false);
+                is_string($local) && is_file($local) ? $zip->addFile($local, $name) : $zip->addFromString($name, (string) $disk->get($document->path));
+            }
             $this->audit->record(AuditAction::Download, 'documents', $document, reason: $purpose,
                 metadata: ['purpose' => $purpose, 'employee_id' => $document->employee_id, 'sensitive' => $document->isSensitive()] + $metadata, actor: $viewer);
             $count++;

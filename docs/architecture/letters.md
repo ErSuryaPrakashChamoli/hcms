@@ -44,7 +44,7 @@ For: engineers changing how HumIQ builds letters. Extends the letter factory of 
 
 ## E-signature (built 2026-12-15)
 
-An issued letter can be sent for e-signature from its page (**Send for e-signature**: signers in order, the employee too or not, expiry, Review).
+An issued letter can be sent for e-signature from its page (**Send to employee**: signers in order, the employee too or not, expiry, Review).
 
 | Piece | Purpose |
 |---|---|
@@ -61,7 +61,7 @@ Schema (`2027_03_10_100001_create_letter_signing_tables`): `letter_signing_reque
 
 Rules:
 
-- **Who.** Sending, cancelling and checking need `letter.issue` (no new key). Signers are active users of the tenant, then the employee's own sign-in. Only the signer whose turn it is signs or declines, on their own step; anyone else, in this tenant or another, gets "not found". Signers outside the employee's access scope still reach the letter through their step (the scope is set aside after the identity check; tenancy always applies).
+- **Who.** Sending, cancelling and checking need `letter.issue` (no new key). Signers are active users of the tenant, then the employee through their own link (see "Sent to the employee"). Only the signer whose turn it is signs or declines, on their own step; anyone else, in this tenant or another, gets "not found". Signers outside the employee's access scope still reach the letter through their step (the scope is set aside after the identity check; tenancy always applies).
 - **What is signed.** `document_sha256` is the SHA-256 of `Letters::file` (the bytes the employee's document was stored from); start refuses if the stored document's hash differs. Every signature recomputes it and a changed letter is refused (audited `signature_refused`).
 - **A signature.** The signer's full name typed as recorded (case and spaces ignored) and the consent statement (`humiq.letters.esign.consent`, `consent_version`); the time, IP address and browser are kept.
 - **The signed copy.** After the last signature: a new PDF (HumIQ e-sign) or the provider's PDF (external), stored under `letters/signed` and as a new employee document of the letter's type (`source` = `esign`, never superseding the issued document). Its SHA-256 is kept and checked on every download. The issued letter, its file and its document are never changed.
@@ -69,6 +69,32 @@ Rules:
 - **Audit.** On the letter, with `metadata.esign`: started (`SUBMITTED`), signed (`APPROVED`), declined (`REJECTED`), cancelled (`CANCELLED`), expired and completed (`STATUS_CHANGE`), signature_refused (`REJECTED`), viewed, signer_download, signed_copy (`DOWNLOAD`); the request and signer rows record their own field changes. No new `AuditAction` cases.
 - **HumIQ e-sign** is a simple electronic signature with consent and an evidence trail, not a certificate-based digital signature (no Aadhaar eSign or DSC).
 - **The `rest` driver** is a generic REST adapter speaking HumIQ's own contract (see its docblock), inactive until `HUMIQ_ESIGN_REST_BASE_URL` (https), `HUMIQ_ESIGN_REST_API_TOKEN` and `HUMIQ_ESIGN_REST_WEBHOOK_SECRET` are set; calls go through `SafeHttp`; callbacks need `X-ESign-Timestamp` and `X-ESign-Signature: sha256=HMAC(timestamp.body)` within 300 s. It is tested only with `Http::fake` and is not verified against any live provider: a vendor (Leegality, Digio, …) needs a gateway that speaks this contract or its own adapter, tested in the vendor's sandbox.
+
+## Sent to the employee (built 2026-12-27)
+
+**Send to employee** on an approved or issued letter (its page, Employee 360 → Letters, or **Send to employees** on chosen letters) issues it when needed and e-mails the employee a link. It works for every letter type and for people without a sign-in.
+
+| Piece | Purpose |
+|---|---|
+| `Letters\Services\LetterAcceptance` | The employee's side: the signed link, the consent text, code, accept, decline, the signature picture (decoded and drawn again, blank refused), the signed copy. |
+| `Letters\Services\LetterCodes` | The one-time code: 6 digits, 10 minutes, 5 tries, 30 s between sends, 8 an hour. Only a keyed hash is stored; the code is mailed directly and never reaches the delivery log. |
+| `Letters\Services\AppointmentAcceptance` | Appointment letters: `holding`, `refused`, `restore`, `unresolved`. |
+| `Letters\Services\LetterAuthority` | The signing authority a letter is sent under: who is suggested, whether it can change, its copy on the request, what prints under the letter. |
+| `EmployeeLetterController` | `/letters/for/{tenant}/{signer}/{part?}`: signed link, no session. Reads the letter, takes the answer, serves the password-protected copy. |
+| `HoldForAppointmentLetter`, `HeldController` | Nothing else opens until the appointment letter is accepted (`/letters/accept-first`). |
+| `LetterRefusalTaskSource`, `filament/letters/refusal-alert` | The red alert in the Task inbox and at the top of every page. |
+
+Schema (`2027_03_26_100001_add_letter_acceptance`): `letter_signers` gets the address kind, the signature and the code's hash and times; `letter_signing_requests` gets `acceptance_required` and when access was withdrawn and given back, and by whom. Settings: `humiq.letters.acceptance`.
+
+Rules:
+
+- **Signing authority.** Whoever sends a letter chooses it (suggested: the last one used for this letter, the letter's own, then the default) or, with `letter.manage`, adds one there with name, designation and a signature if there is one. The request keeps its own copy (`2027_03_29_100001`), so later changes never reach a letter already sent. What the letter's text does not print is shown under it, on the employee's page and the signed copy, above the employee's signature. An authority named in the letter's text cannot be changed on sending: **Generate again** takes another.
+- **Signing** needs the consent, the recorded full name, a drawn or typed signature and the code. There is no other way for an employee to sign, signed in or not. A letter the employee has signed is not sent to them again.
+- **Declining** is offered only for `decline_types` (appointment). Every other type refuses it on the server.
+- **The signed copy** is kept unprotected for HR. The employee's (e-mail, link, My HR, documents) is encrypted as it is served; the password is the payslip rule: the first four letters of the name, then the last four of the PAN, or of the employee code without a PAN. The e-mail explains the rule, never the password.
+- **An appointment letter holds the workspace** from the moment it is the employee's turn until it is accepted. Expiry keeps the hold; cancelling the request or revoking the letter lifts it.
+- **Not accepted:** the sign-in is suspended, every session ends, and everyone with `letter.issue` (and the sender) gets a RED ALERT in HumIQ and by e-mail.
+- **Give access back** (`letter.issue`, with a reason) restores the earlier status and sends the letter again. When the letter was replaced, the new one is sent first. Turning the sign-in on any other way leaves the hold in place.
 
 ## Not built
 
