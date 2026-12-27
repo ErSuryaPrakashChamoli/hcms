@@ -84,3 +84,22 @@ it('keeps an organisation its own brand; a workspace showing the HumIQ name with
     $this->get('/admin')->assertOk()->assertSee($url, false);
     app(TenantContext::class)->clear();
 });
+
+it('wears the website\'s published tab icon on the sign-in page, the workspace and the studio, and the HumIQ mark until then', function () {
+    $builtIn = '<link rel="icon" href="'.asset('favicon.svg').'"';
+    $icon = humiqLogoPicture('icon.png');
+    app(Website::class)->saveArea('site', ['enabled' => true, 'favicon' => $icon], $this->operator);
+    // A draft is not enough: the icon shows once published.
+    $this->get('/admin/login')->assertOk()->assertSee($builtIn, false);
+
+    publishHumiqLogo(['favicon' => $icon]);
+    $published = '<link rel="icon" href="'.route('website.media', ['key' => $icon]).'"';
+    $this->get('/admin/login')->assertOk()->assertSee($published, false)->assertDontSee($builtIn, false);
+    $this->get('/studio/login')->assertOk()->assertSee($published, false);
+    $this->actingAs($this->operator)->get('/admin')->assertOk()->assertSee($published, false);
+
+    $tenant = provisionTenant();
+    actAsTenant($tenant);
+    $this->actingAs(tenantUser($tenant, ['*']))->get('/admin')->assertOk()->assertSee($published, false);
+    app(TenantContext::class)->clear();
+});

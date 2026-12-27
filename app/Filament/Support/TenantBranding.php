@@ -71,6 +71,30 @@ final class TenantBranding
     }
 
     /**
+     * The browser tab icon of the sign-in page, the workspace and the Website studio: the public website's, as published
+     * from Platform → Public website → Site and brand → Logo and icon, so every HumIQ page wears the same one (owner,
+     * 2026-12-27). The built-in HumIQ mark until one is published, or when the website's tables cannot be read.
+     */
+    public static function favicon(): string
+    {
+        $request = app()->bound('request') ? request() : null;
+        if ($request !== null && $request->attributes->has(self::FAVICON)) {
+            return $request->attributes->get(self::FAVICON);
+        }
+
+        try {
+            $key = (string) (app(Website::class)->published()->section('site')['favicon'] ?? '');
+            $icon = $key === '' ? null : WebsiteMedia::query()->where('key', $key)->first()?->url();
+        } catch (Throwable) {
+            $icon = null;
+        }
+        $icon ??= asset('favicon.svg');
+        $request?->attributes->set(self::FAVICON, $icon);
+
+        return $icon;
+    }
+
+    /**
      * The organisation's workspace colour (#rrggbb), or null for the HumIQ colour. Signed out, the colour of the
      * organisation the browser remembers (branded sign-in), if any.
      */
@@ -202,6 +226,8 @@ final class TenantBranding
     }
 
     private const HUMIQ_LOGO = 'humiq.branding.humiq_logo';
+
+    private const FAVICON = 'humiq.branding.favicon';
 
     /** The browser storage key of a person's own theme (the user menu's palette switcher, filament-panels theme-switcher). */
     public const OWN_THEME = 'humiq:theme';

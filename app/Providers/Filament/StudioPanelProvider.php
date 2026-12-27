@@ -55,7 +55,7 @@ class StudioPanelProvider extends PanelProvider
             ->brandName('HumIQ Website studio')
             ->brandLogo(fn () => view('filament.studio.brand'))
             ->brandLogoHeight('1.75rem')
-            ->favicon(asset('favicon.svg'))
+            ->favicon(fn (): string => TenantBranding::favicon())
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->font('Instrument Sans')
             ->serifFont('Instrument Serif')

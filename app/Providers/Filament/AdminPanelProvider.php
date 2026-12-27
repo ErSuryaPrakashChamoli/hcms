@@ -111,8 +111,8 @@ class AdminPanelProvider extends PanelProvider
             ->brandName('HumIQ')
             ->brandLogo(fn () => view('filament.shell.brand'))
             ->brandLogoHeight('1.75rem')
-            // The brand monogram (filament.shell.brand); public/favicon.ico is the same mark for pages outside the panel.
-            ->favicon(asset('favicon.svg'))
+            // The public website's published icon; until there is one, the brand monogram (public/favicon.svg).
+            ->favicon(fn (): string => TenantBranding::favicon())
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->font('Instrument Sans')
             ->serifFont('Instrument Serif')
