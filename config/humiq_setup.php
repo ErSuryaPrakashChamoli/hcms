@@ -342,6 +342,7 @@ return [
                 ['key' => 'payroll.payslips.release', 'group' => 'Payslips', 'label' => 'When employees see their payslips', 'type' => 'select', 'options' => ['manual' => 'When payroll publishes them, after closing the month', 'at_close' => 'As soon as the month closes'], 'help' => ''],
                 ['key' => 'payroll.run.attendance_first', 'group' => 'Payroll run', 'label' => 'Run payroll only after the month\'s attendance is processed', 'type' => 'boolean', 'help' => 'With month close on, the month must also be closed.'],
                 ['key' => 'payroll.run.checklist_required', 'group' => 'Payroll run', 'label' => 'Tick every pre-payroll check before running payroll', 'type' => 'boolean', 'help' => 'A tick lapses when what it counted changes.'],
+                ['key' => 'payroll.run.allow_skip', 'group' => 'Payroll run', 'label' => 'Let the person running payroll skip checks', 'type' => 'boolean', 'help' => 'Each skip keeps who and why, and the approver sees it.'],
                 ['key' => 'payroll.auto_calculate_day', 'group' => 'Payroll run', 'label' => 'Day of the month open payroll runs are recalculated automatically', 'type' => 'number', 'min' => 0, 'max' => 31, 'help' => '0: never, and approved runs are not touched.'],
                 ['key' => 'compensation.self_service.show_variable_plan', 'group' => 'Employees\' view of pay', 'label' => 'My compensation: show the variable pay schedule', 'type' => 'boolean'],
                 // HROne setup parity BP-13: salary bank and pay modes.

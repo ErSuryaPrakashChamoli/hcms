@@ -30,7 +30,11 @@ use App\Domain\Payroll\Models\VariablePayRequest;
 use App\Domain\Platform\Services\SettingsRepository;
 use App\Support\Tenancy\ViewerClock;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -40,6 +44,11 @@ use RuntimeException;
  * comes from, a count and the people concerned. BLOCKED stops the run until cleared; WARNING and PENDING_APPROVAL are
  * acknowledged by ticking (when the organisation requires it), and the tick lapses as soon as what it counted changes;
  * PASS and NOT_APPLICABLE need nothing. Read-only apart from the ticks (payroll_prerun_checks), which are audited.
+ *
+ * Owner, 2026-12-27: whoever runs payroll either fixes a check or skips it, attendance and BLOCKED ones included (unless
+ * the organisation switched skipping off, payroll.run.allow_skip). A skip keeps who, when and why, holds for the people
+ * it covered, and lapses when somebody else appears; people skipped without a salary structure are left out of the run
+ * (PayrollRuns::calculate). The approver sees every skip.
  */
 final class PayrollRunChecklist
 {
@@ -84,6 +93,23 @@ final class PayrollRunChecklist
     /** Readiness checks behind an item: when none of them could run (no verified rule, nothing to compare with), it does not apply. */
     private const READINESS_KEYS = ['pay_checks' => ['unbalanced_ctc', 'minimum_wage', 'wage_share', 'esi_ceiling'], 'last_month' => ['salary_unprocessed'], 'no_shift' => ['no_shift']];
 
+    /** Attendance is a step of its own, not an item; its skip is kept beside the items' under this key. */
+    public const ATTENDANCE = 'attendance';
+
+    /** What going ahead without clearing a check does (said when it is skipped); the rest are paid on what is on record. */
+    public const SKIP_EFFECTS = [
+        self::ATTENDANCE => 'Days without processed attendance are paid as worked.',
+        'structure_missing' => 'They are left out of this run and not paid this month.',
+        'no_shift' => 'Loss of pay is taken for these days.',
+        'one_time_inputs' => 'What is not approved is not paid this month.',
+        'uploads' => 'What is not imported is not paid this month.',
+        'salary_revisions' => 'They are paid on the salary in force.',
+        'claims' => 'Claims not approved are not paid this month.',
+        'bank' => 'They are calculated, but the bank file cannot pay them.',
+        'tax_regime' => 'TDS uses the default regime.',
+        'holds' => 'Held salaries stay out of the bank file.',
+    ];
+
     /** Rows shown per item (the full list is in the register the item links to). */
     public const ROWS = 50;
 
@@ -104,10 +130,15 @@ final class PayrollRunChecklist
         return (bool) $this->settings->get('payroll.run.checklist_required', true);
     }
 
+    public function skippingAllowed(): bool
+    {
+        return (bool) $this->settings->get('payroll.run.allow_skip', true);
+    }
+
     /**
      * Where the month's attendance stands, and whether payroll may start on it.
      *
-     * @return array{label: string, ended: bool, employees: int, incomplete: int, missing_days: int, pending: int, pending_by_kind: array<string, int>, close_enabled: bool, closed: bool, running: bool, done: bool, reasons: list<string>}
+     * @return array{label: string, skipped: bool, skipped_by: ?string, skipped_at: ?string, skip_note: ?string, ended: bool, employees: int, incomplete: int, missing_days: int, pending: int, pending_by_kind: array<string, int>, close_enabled: bool, closed: bool, running: bool, done: bool, reasons: list<string>}
      */
     public function attendance(int $companyId, int $year, int $month): array
     {
@@ -133,15 +164,36 @@ final class PayrollRunChecklist
             'missing_days' => (int) $o['processing']['missing_days'], 'pending' => (int) $pending, 'pending_by_kind' => array_map('intval', $o['pending']),
             'close_enabled' => (bool) $o['close']['enabled'], 'closed' => $o['close']['status'] === 'closed' || (bool) $o['close']['final'], 'running' => $running,
             'done' => $reasons === [], 'reasons' => $reasons,
+        ] + $this->attendanceSkip($companyId, $year, $month, (int) $o['processing']['incomplete'], $reasons === [] || $running) + [
             'status' => $reasons === [] ? self::PASS : ($this->attendanceFirst() ? self::BLOCKED : self::WARNING),
             'as_of' => now()->format('j M Y, H:i'),
         ];
     }
 
     /**
-     * Every checklist item for the company's pay month, with its tick.
+     * The skip of the month's attendance: it holds until more people have unprocessed days than when it was skipped, and
+     * never while days are being written (`$no`).
      *
-     * @return list<array{key: string, label: string, description: string, kind: string, count: int, rows: list<array{code: string, name: string, detail: string}>, signature: string, ticked: bool, lapsed: bool, checked_by: ?string, checked_at: ?string}>
+     * @return array{skipped: bool, skipped_by: ?string, skipped_at: ?string, skip_note: ?string}
+     */
+    private function attendanceSkip(int $companyId, int $year, int $month, int $incomplete, bool $no): array
+    {
+        $skip = $no ? null : $this->marks($companyId, $year, $month)->where('check_key', self::ATTENDANCE)->where('resolution', PayrollPrerunCheck::SKIPPED)->with('checker:id,name')->first();
+        $holds = $skip !== null && $incomplete <= (int) $skip->seen_count;
+
+        return ['skipped' => $holds, 'skipped_by' => $holds ? $skip->checker?->name : null, 'skipped_at' => $holds ? ViewerClock::at($skip->checked_at)?->format('j M Y, H:i') : null, 'skip_note' => $holds ? $skip->note : null];
+    }
+
+    private function marks(int $companyId, int $year, int $month): Builder
+    {
+        return PayrollPrerunCheck::query()->where('company_id', $companyId)->where('year', $year)->where('month', $month);
+    }
+
+    /**
+     * Every checklist item for the company's pay month, with its tick or skip. Each row names its employee and record
+     * (employee_id, type, id) so a screen can open what fixes it.
+     *
+     * @return list<array{key: string, skipped: bool, note: ?string, label: string, description: string, kind: string, count: int, rows: list<array{code: string, name: string, detail: string}>, signature: string, ticked: bool, lapsed: bool, checked_by: ?string, checked_at: ?string}>
      */
     public function items(int $companyId, int $year, int $month): array
     {
@@ -151,11 +203,12 @@ final class PayrollRunChecklist
         $ids = $population->pluck('id')->map(fn ($id) => (int) $id)->all();
         $byId = $population->keyBy('id');
         $readiness = $this->readiness->evaluate($companyId, activeOnly: false, payMonth: [$year, $month])['checks'];
-        $person = fn (Employee $e, string $detail, bool $pending = false) => ['code' => (string) $e->employee_code, 'name' => (string) ($e->person?->full_name ?? $e->employee_code), 'detail' => $detail, 'pending' => $pending];
+        $person = fn (Employee $e, string $detail, bool $pending = false) => ['code' => (string) $e->employee_code, 'name' => (string) ($e->person?->full_name ?? $e->employee_code), 'detail' => $detail, 'pending' => $pending, 'employee_id' => (int) $e->id];
         $fromReadiness = fn (array $keys) => collect($keys)->flatMap(fn (string $k) => collect($readiness[$k]['rows'] ?? [])->map(fn (array $r) => [
             'code' => (string) ($r['employee_code'] ?? $r['rule'] ?? ''), 'name' => (string) ($r['name'] ?? $r['state'] ?? ''), 'detail' => (string) ($r['detail'] ?? $r['status'] ?? $readiness[$k]['label']),
+            'employee_id' => isset($r['employee_id']) ? (int) $r['employee_id'] : null, 'check' => $k,
         ]))->values();
-        $ofRecords = fn (Collection $records, callable $detail, ?callable $pending = null) => $records->map(fn ($r) => isset($byId[$r->employee_id]) ? $person($byId[$r->employee_id], $detail($r), $pending !== null && (bool) $pending($r)) : null)->filter()->values();
+        $ofRecords = fn (Collection $records, callable $detail, ?callable $pending = null) => $records->map(fn ($r) => isset($byId[$r->employee_id]) ? $person($byId[$r->employee_id], $detail($r), $pending !== null && (bool) $pending($r)) + self::source($r) : null)->filter()->values();
 
         $rows = [];
         $rows['new_joiners'] = $population->filter(fn (Employee $e) => $e->joining_date !== null && $e->joining_date->betweenIncluded($start, $end))
@@ -173,7 +226,7 @@ final class PayrollRunChecklist
         })->filter()->values();
         $payrollTypes = array_keys(array_filter(RowImportTypes::TYPES, fn (array $t) => ($t[3] ?? null) === 'payroll'));
         $rows['uploads'] = EmployeeImport::query()->whereIn('type', $payrollTypes)->whereNotIn('status', ['imported', 'failed', 'discarded'])->orderBy('id')->get(['id', 'type', 'original_name', 'status'])
-            ->map(fn (EmployeeImport $i) => ['code' => '#'.$i->id, 'name' => (string) (RowImportTypes::TYPES[$i->type][1] ?? $i->type), 'detail' => ($i->original_name ? $i->original_name.' · ' : '').ucfirst((string) $i->status).', not imported'])->values();
+            ->map(fn (EmployeeImport $i) => ['code' => '#'.$i->id, 'name' => (string) (RowImportTypes::TYPES[$i->type][1] ?? $i->type), 'detail' => ($i->original_name ? $i->original_name.' · ' : '').ucfirst((string) $i->status).', not imported'] + self::source($i))->values();
         $period = PayrollPeriod::query()->where('company_id', $companyId)->where('year', $year)->where('month', $month)->first();
         $payMonth = sprintf('%04d-%02d', $year, $month);
         $rows['one_time_inputs'] = $ofRecords(PayrollAdjustment::query()->whereIn('employee_id', $ids)->when($period, fn ($q) => $q->where('payroll_period_id', $period->id), fn ($q) => $q->whereRaw('1 = 0'))->where('status', '!=', 'approved')->get(), fn ($a) => ($a->name ?: 'Adjustment').' waiting for approval', fn () => true)
@@ -181,7 +234,10 @@ final class PayrollRunChecklist
         $rows['salary_revisions'] = collect(app(CompensationOutput::class)->pendingChanges($ids, $end))
             ->map(fn (array $c) => isset($byId[$c['employee_id']]) ? $person($byId[$c['employee_id']], 'Revision from '.($c['effective_from'] ? CarbonImmutable::parse($c['effective_from'])->format('j M Y') : '—').' is '.str_replace('_', ' ', $c['status']), in_array($c['status'], ['submitted', 'under_review'], true)) : null)
             ->filter()->values();
-        $rows['structure_missing'] = $fromReadiness(['structure_missing']);
+        // A salary already proposed waits for other people: the row says so, and is not proposed twice.
+        $proposed = array_column(app(CompensationOutput::class)->pendingChanges($ids, $end), null, 'employee_id');
+        $rows['structure_missing'] = $fromReadiness(['structure_missing'])
+            ->map(fn (array $r) => isset($proposed[$r['employee_id']]) ? ['detail' => 'Salary proposed: '.str_replace('_', ' ', $proposed[$r['employee_id']]['status']).', not in force yet', 'proposed' => true] + $r : $r);
         // Master-relationships R1: absences recorded only because no shift applies would dock pay: blocks until cleared.
         $rows['no_shift'] = $fromReadiness(['no_shift']);
         $rows['employment_data'] = $fromReadiness(['employment_data']);
@@ -218,7 +274,7 @@ final class PayrollRunChecklist
         $rows['tax_regime'] = $population->reject(fn (Employee $e) => in_array((int) $e->id, $declared, true))
             ->map(fn (Employee $e) => $person($e, 'No tax declaration for '.$taxYear.': the default regime applies'))->values();
 
-        $ticks = PayrollPrerunCheck::query()->where('company_id', $companyId)->where('year', $year)->where('month', $month)->with('checker:id,name')->get()->keyBy('check_key');
+        $ticks = $this->marks($companyId, $year, $month)->with('checker:id,name')->get()->keyBy('check_key');
         $asOf = now();
         $out = [];
         foreach (self::ITEMS as $key => [$label, $description, $kind, $module]) {
@@ -229,7 +285,10 @@ final class PayrollRunChecklist
             $list = collect($rows[$key] ?? [])->values();
             $signature = sha1($list->map(fn (array $r) => $r['code'].'|'.$r['detail'])->sort()->implode("\n"));
             $tick = $ticks[$key] ?? null;
-            $current = $tick !== null && $tick->seen_signature === $signature;
+            // It holds while everything on the list was on it then: fixing one of ten people does not undo the look at the rest.
+            $seen = $tick?->seen_rows;
+            $skip = $tick?->resolution === PayrollPrerunCheck::SKIPPED;
+            $current = $tick !== null && ($tick->seen_signature === $signature || ($seen !== null && array_diff(self::identities($list, $skip), $seen) === []));
             $notApplicable = isset(self::READINESS_KEYS[$key]) && collect(self::READINESS_KEYS[$key])->every(fn (string $k) => in_array($readiness[$k]['state'] ?? null, ['no_rule', 'not_run'], true));
             $status = match (true) {
                 $list->isEmpty() => $notApplicable ? self::NOT_APPLICABLE : self::PASS,
@@ -240,15 +299,65 @@ final class PayrollRunChecklist
             $out[] = [
                 'key' => $key, 'label' => $label, 'description' => $description, 'kind' => $kind, 'module' => $module, 'status' => $status, 'count' => $list->count(),
                 'pending' => $list->filter(fn (array $r) => $r['pending'] ?? false)->count(),
-                'rows' => $list->take(self::ROWS)->all(), 'signature' => $signature,
+                'rows' => $list->take(self::ROWS)->all(), 'employee_ids' => $list->reject(fn (array $r) => $r['proposed'] ?? false)->pluck('employee_id')->filter()->unique()->values()->all(), 'signature' => $signature,
                 // Only an item that has something to look at needs a tick.
                 'needs_tick' => in_array($status, [self::WARNING, self::PENDING_APPROVAL], true),
-                'ticked' => $current, 'lapsed' => $tick !== null && ! $current,
+                'identities' => ['ticked' => self::identities($list, false), 'skipped' => self::identities($list, true)],
+                'skipped' => $current && $skip && ! $list->isEmpty(), 'note' => $current ? $tick->note : null,
+                'ticked' => $current && ! $skip, 'lapsed' => $tick !== null && ! $current,
                 'checked_by' => $tick?->checker?->name, 'checked_at' => ViewerClock::at($tick?->checked_at)?->format('j M Y, H:i'), 'as_of' => $asOf->format('j M Y, H:i'),
             ];
         }
 
         return $out;
+    }
+
+    /** @return array{type: string, id: int} the record a row is about */
+    private static function source(Model $record): array
+    {
+        return ['type' => Str::snake(class_basename($record)), 'id' => (int) $record->getKey()];
+    }
+
+    /**
+     * What a tick or a skip covers, row by row: a tick what was read (the person and the detail), a skip the person and
+     * the record whatever its detail becomes.
+     *
+     * @param  Collection<int, array<string, mixed>>  $rows
+     * @return list<string>
+     */
+    private static function identities(Collection $rows, bool $skip): array
+    {
+        $keys = $rows->map(fn (array $r) => substr(sha1($r['code'].'|'.($skip ? ($r['check'] ?? '').($r['type'] ?? '').($r['id'] ?? '') : $r['detail'])), 0, 12));
+        if ($skip) {
+            return $keys->unique()->values()->all();
+        }
+        // Two rows that read the same are two things to look at: the second is numbered, so one more of them lapses a tick.
+        $times = [];
+
+        return $keys->map(function (string $key) use (&$times): string {
+            $times[$key] = ($times[$key] ?? 0) + 1;
+
+            return $times[$key] === 1 ? $key : $key.'#'.$times[$key];
+        })->values()->all();
+    }
+
+    /**
+     * The employees the month goes ahead without: skipped while they have no salary structure.
+     *
+     * @return \Closure(Employee): bool
+     */
+    public static function leavesOut(int $companyId, int $year, int $month): \Closure
+    {
+        $seen = PayrollPrerunCheck::query()->where('company_id', $companyId)->where('year', $year)->where('month', $month)
+            ->where('check_key', 'structure_missing')->where('resolution', PayrollPrerunCheck::SKIPPED)->first()?->seen_rows ?? [];
+
+        return fn (Employee $e) => $seen !== [] && array_diff(self::identities(collect([['code' => (string) $e->employee_code, 'check' => 'structure_missing']]), true), $seen) === [];
+    }
+
+    /** Whether the item still stops (or should be looked at before) the run. */
+    public static function isOpen(array $item): bool
+    {
+        return ! $item['skipped'] && ($item['status'] === self::BLOCKED || ($item['needs_tick'] && ! $item['ticked']));
     }
 
     /** Whether the run may start, with the reasons it may not. @return list<string> */
@@ -257,12 +366,15 @@ final class PayrollRunChecklist
         $reasons = [];
         if ($this->attendanceFirst()) {
             $attendance = $this->attendance($companyId, $year, $month);
-            if (! $attendance['done']) {
+            if (! $attendance['done'] && ! $attendance['skipped']) {
                 $reasons[] = 'Attendance first: '.implode(' ', $attendance['reasons']);
             }
         }
         $items ??= $this->items($companyId, $year, $month);
         foreach ($items as $item) {
+            if ($item['skipped']) {
+                continue;
+            }
             if ($item['status'] === self::BLOCKED) {
                 $reasons[] = "{$item['label']}: {$item['count']} to clear.";
             } elseif ($this->checklistRequired() && $item['needs_tick'] && ! $item['ticked']) {
@@ -283,10 +395,12 @@ final class PayrollRunChecklist
     {
         $out = array_fill_keys([self::BLOCKED, self::WARNING, self::PENDING_APPROVAL, self::PASS, self::NOT_APPLICABLE], 0);
         foreach ($items as $item) {
-            $out[$item['status']]++;
+            if (! $item['skipped']) {
+                $out[$item['status']]++;
+            }
         }
 
-        return $out + ['to_tick' => count(array_filter($items, fn (array $i) => $i['needs_tick'] && ! $i['ticked']))];
+        return $out + ['to_tick' => count(array_filter($items, fn (array $i) => $i['needs_tick'] && self::isOpen($i))), 'skipped' => count(array_filter($items, fn (array $i) => $i['skipped']))];
     }
 
     /** Tick an item as checked, as it stands now (its count and signature are what the tick vouches for). */
@@ -304,13 +418,89 @@ final class PayrollRunChecklist
         }
         $check = PayrollPrerunCheck::query()->updateOrCreate(
             ['company_id' => $companyId, 'year' => $year, 'month' => $month, 'check_key' => $key],
-            ['seen_count' => $item['count'], 'seen_signature' => $item['signature'], 'checked_by' => $actor->id, 'checked_at' => now(), 'note' => $note !== null ? mb_substr($note, 0, 255) : null],
+            ['resolution' => PayrollPrerunCheck::CHECKED, 'seen_count' => $item['count'], 'seen_signature' => $item['signature'], 'seen_rows' => $item['identities']['ticked'], 'checked_by' => $actor->id, 'checked_at' => now(), 'note' => $note !== null ? mb_substr($note, 0, 255) : null],
         );
         $this->audit->record(AuditAction::Update, 'payroll', $check, [], $note, actor: $actor, entityLabel: 'Pre-payroll check: '.$item['label'], metadata: [
             'check' => $key, 'pay_month' => sprintf('%04d-%02d', $year, $month), 'company_id' => $companyId, 'count' => $item['count'],
         ]);
 
         return $check;
+    }
+
+    /**
+     * Go ahead without clearing: the checks named (or, with null, attendance and everything still open). A reason is
+     * required for attendance and for blocked checks, because pay changes with them.
+     *
+     * @param  list<string>|null  $keys
+     * @return list<string> the labels skipped
+     */
+    public function skip(int $companyId, int $year, int $month, ?array $keys, User $actor, ?string $reason = null): array
+    {
+        if (! $actor->hasPermission('payroll.calculate')) {
+            throw new RuntimeException('Only people who run payroll can skip a check.');
+        }
+        if (! $this->skippingAllowed()) {
+            throw new RuntimeException('Your organisation does not allow pre-payroll checks to be skipped.');
+        }
+        if ($keys !== null && array_diff($keys, [self::ATTENDANCE, ...array_keys(self::ITEMS)]) !== []) {
+            throw new RuntimeException('Unknown pre-payroll check.');
+        }
+        $reason = filled($reason) ? mb_substr(trim((string) $reason), 0, 255) : null;
+        $targets = [];
+        if ($keys === null ? $this->attendanceFirst() : in_array(self::ATTENDANCE, $keys, true)) {
+            $attendance = $this->attendance($companyId, $year, $month);
+            if ($attendance['running']) {
+                throw new RuntimeException('Attendance is being processed. Wait until it is done.');
+            }
+            if (! $attendance['done'] && ! $attendance['skipped']) {
+                $targets[] = ['key' => self::ATTENDANCE, 'label' => 'Attendance', 'count' => $attendance['incomplete'], 'signature' => null, 'identities' => ['skipped' => null], 'status' => self::BLOCKED];
+            }
+        }
+        if ($keys === null || $keys !== [self::ATTENDANCE]) {
+            foreach ($this->items($companyId, $year, $month) as $item) {
+                if (($keys === null || in_array($item['key'], $keys, true)) && self::isOpen($item)) {
+                    $targets[] = $item;
+                }
+            }
+        }
+        if ($reason === null && in_array(self::BLOCKED, array_column($targets, 'status'), true)) {
+            throw new RuntimeException('Say why it is skipped: pay changes with it.');
+        }
+        DB::transaction(function () use ($targets, $companyId, $year, $month, $actor, $reason) {
+            foreach ($targets as $item) {
+                $check = PayrollPrerunCheck::query()->updateOrCreate(
+                    ['company_id' => $companyId, 'year' => $year, 'month' => $month, 'check_key' => $item['key']],
+                    ['resolution' => PayrollPrerunCheck::SKIPPED, 'seen_count' => $item['count'], 'seen_signature' => $item['signature'], 'seen_rows' => $item['identities']['skipped'],
+                        'checked_by' => $actor->id, 'checked_at' => now(), 'note' => $reason],
+                );
+                $this->audit->record(AuditAction::Update, 'payroll', $check, [], $reason, actor: $actor, entityLabel: 'Pre-payroll check skipped: '.$item['label'], metadata: [
+                    'check' => $item['key'], 'skipped' => true, 'pay_month' => sprintf('%04d-%02d', $year, $month), 'company_id' => $companyId, 'count' => $item['count'],
+                ]);
+            }
+        });
+
+        return array_column($targets, 'label');
+    }
+
+    /** Take a tick or a skip back: the check is open again. */
+    public function undo(int $companyId, int $year, int $month, string $key, User $actor): void
+    {
+        if (! $actor->hasPermission('payroll.calculate')) {
+            throw new RuntimeException('Only people who run payroll can change a check.');
+        }
+        $this->marks($companyId, $year, $month)->where('check_key', $key)->first()?->delete();
+    }
+
+    /**
+     * What the month went ahead without, for the person who approves it.
+     *
+     * @return list<array{label: string, count: int, note: ?string, by: ?string, at: ?string}>
+     */
+    public function skips(int $companyId, int $year, int $month): array
+    {
+        return $this->marks($companyId, $year, $month)->where('resolution', PayrollPrerunCheck::SKIPPED)->with('checker:id,name')->orderBy('id')->get()
+            ->map(fn (PayrollPrerunCheck $c) => ['label' => $c->check_key === self::ATTENDANCE ? 'Attendance' : (self::ITEMS[$c->check_key][0] ?? $c->check_key), 'count' => (int) $c->seen_count,
+                'note' => $c->note, 'by' => $c->checker?->name, 'at' => ViewerClock::at($c->checked_at)?->format('j M Y, H:i')])->all();
     }
 
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable} the pay month's dates (its fixed period's when one exists, else the pay cycle's) */

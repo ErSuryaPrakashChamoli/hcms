@@ -13,7 +13,11 @@ use App\Domain\Payroll\Services\PayrollRunChecklist;
 use App\Domain\Payroll\Services\PayrollRunReview;
 use App\Domain\Payroll\Services\PayrollRuns;
 use App\Filament\Resources\PayrollRuns\PayrollRunResource;
+use App\Filament\Support\Pages\Concerns\FixesPayrollChecks;
+use App\Filament\Support\Pages\Concerns\RunsSeveralCompanies;
 use App\Filament\Support\PayrollActions;
+use App\Filament\Support\PayrollCheckFixes;
+use App\Support\Tenancy\TenantContext;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
@@ -21,6 +25,8 @@ use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Url;
 use RuntimeException;
 use UnitEnum;
@@ -32,9 +38,14 @@ use UnitEnum;
  * Calculate action wherever it is pressed); the month closes, then payslips are published (ST-2); the latest closed
  * month can be reopened (ST-1). Every action on the run is the run page's own (PayrollActions::forRun), bound to this
  * month's run, so the rules and messages are the same on both screens.
+ *
+ * Owner, 2026-12-27: every check is fixed from the check itself (FixesPayrollChecks, PayrollCheckFixes) or skipped with a
+ * reason, and several companies run at one go (RunsSeveralCompanies).
  */
 class RunPayroll extends Page
 {
+    use FixesPayrollChecks, RunsSeveralCompanies;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPlayCircle;
 
     protected static string|UnitEnum|null $navigationGroup = 'Payroll';
@@ -83,6 +94,8 @@ class RunPayroll extends Page
 
     private ?array $reviewMemo = null;
 
+    private ?PayrollCheckFixes $fixesMemo = null;
+
     public static function canAccess(): bool
     {
         $user = auth()->user();
@@ -106,6 +119,11 @@ class RunPayroll extends Page
     public function load(): void
     {
         $this->ready = true;
+        if ($this->isMany()) {
+            $this->loadBoard();
+
+            return;
+        }
         if (! array_key_exists((string) $this->step, self::STEPS)) {
             $this->step = $this->firstOpenStep();
         }
@@ -120,7 +138,10 @@ class RunPayroll extends Page
     /** @return array<string, string> Y-m => "Oct 2026 · 1 Oct – 31 Oct" */
     public function monthOptions(): array
     {
-        return $this->companyId() === null ? [] : app(AttendanceMonthDesk::class)->months($this->companyId(), 12, 1);
+        $months = $this->companyId() === null ? [] : app(AttendanceMonthDesk::class)->months($this->companyId(), 12, 1);
+
+        // Each company has its own dates for a month: with several, the month alone names it.
+        return $this->isMany() ? array_combine(array_keys($months), array_map(fn (string $label) => Str::before($label, ' · '), $months)) : $months;
     }
 
     public function companyId(): ?int
@@ -155,7 +176,7 @@ class RunPayroll extends Page
         if (! array_key_exists((string) $this->month, $this->monthOptions())) {
             $this->month = $this->defaultMonth();
         }
-        $this->afterChange();
+        $this->isMany() ? $this->loadBoard() : $this->afterChange();
     }
 
     public function goTo(string $step): void
@@ -190,7 +211,28 @@ class RunPayroll extends Page
         } catch (RuntimeException $e) {
             Notification::make()->danger()->title('Cannot tick this check')->body($e->getMessage())->persistent()->send();
         }
-        $this->itemsMemo = null;
+        $this->recount();
+    }
+
+    /** Count again: attendance and the checks, and this month's run. The open step stays. */
+    public function recount(): void
+    {
+        Cache::forget($this->snapshotKey('attendance'));
+        Cache::forget($this->snapshotKey('items'));
+        [$this->attendanceMemo, $this->itemsMemo, $this->people, $this->runRead, $this->runMemo, $this->fixesMemo] = [null, null, [], false, null, null];
+    }
+
+    public function fixes(): PayrollCheckFixes
+    {
+        return $this->fixesMemo ??= new PayrollCheckFixes($this->items() ?? []);
+    }
+
+    /** @return list<array{label: string, count: int, note: ?string, by: ?string, at: ?string}> what the month went ahead without */
+    public function skips(): array
+    {
+        [$year, $month] = $this->period();
+
+        return $this->companyId() === null ? [] : app(PayrollRunChecklist::class)->skips($this->companyId(), $year, $month);
     }
 
     // --- What the steps show ------------------------------------------------------------------------------------------
@@ -215,7 +257,7 @@ class RunPayroll extends Page
         }
         [$year, $month] = $this->period();
         try {
-            return $this->attendanceMemo ??= app(PayrollRunChecklist::class)->attendance($this->companyId(), $year, $month);
+            return $this->attendanceMemo ??= $this->snapshot('attendance', fn () => app(PayrollRunChecklist::class)->attendance($this->companyId(), $year, $month));
         } catch (RuntimeException $e) {
             return $this->attendanceMemo = ['error' => $e->getMessage()];
         }
@@ -229,7 +271,26 @@ class RunPayroll extends Page
         }
         [$year, $month] = $this->period();
 
-        return $this->itemsMemo ??= app(PayrollRunChecklist::class)->items($this->companyId(), $year, $month);
+        return $this->itemsMemo ??= $this->snapshot('items', fn () => app(PayrollRunChecklist::class)->items($this->companyId(), $year, $month));
+    }
+
+    /**
+     * The checks behind an open drawer are the ones it was opened on: a keystroke in the drawer does not count the whole
+     * month again. Anything that decides (a tick, a skip, the run) counts for itself.
+     */
+    private function snapshot(string $what, \Closure $read): array
+    {
+        $key = $this->snapshotKey($what);
+        if ($this->mountedActions !== [] && is_array($kept = Cache::get($key))) {
+            return $kept;
+        }
+
+        return tap($read(), fn (array $fresh) => Cache::put($key, $fresh, now()->addMinutes(15)));
+    }
+
+    private function snapshotKey(string $what): string
+    {
+        return "run-payroll:{$what}:".app(TenantContext::class)->id().':'.auth()->id().":{$this->company}:{$this->month}";
     }
 
     /** @return list<string> why the run cannot start yet (none once attendance is done and every check is ticked) */
@@ -394,6 +455,11 @@ class RunPayroll extends Page
         return $this->runAction('validate');
     }
 
+    public function leaveOutAction(): Action
+    {
+        return $this->runAction('leaveOut');
+    }
+
     public function approveAction(): Action
     {
         return $this->runAction('approve');
@@ -460,7 +526,7 @@ class RunPayroll extends Page
         $checksDone = $items !== null && collect($this->blockers())->reject(fn (string $r) => str_starts_with($r, 'Attendance first'))->isEmpty();
         $states = [
             'month' => $this->companyId() !== null ? 'done' : 'current',
-            'attendance' => $attendance === null ? 'waiting' : (($attendance['done'] ?? false) || ! $this->attendanceRequired() ? 'done' : 'attention'),
+            'attendance' => $attendance === null ? 'waiting' : (($attendance['done'] ?? false) || ($attendance['skipped'] ?? false) || ! $this->attendanceRequired() ? 'done' : 'attention'),
             'checks' => $items === null ? 'waiting' : ($checksDone ? 'done' : 'attention'),
             'calculate' => $reached(['calculated', 'validated', 'approved', 'finalized', 'paid']) ? 'done' : 'waiting',
             'approve' => $reached(['approved', 'finalized', 'paid']) ? 'done' : 'waiting',
@@ -513,10 +579,7 @@ class RunPayroll extends Page
 
     private function afterChange(): void
     {
-        $this->runRead = false;
-        $this->runMemo = null;
-        $this->attendanceMemo = null;
-        $this->itemsMemo = null;
+        $this->recount();
         $this->reviewMemo = null;
         if ($this->ready) {
             $this->step = $this->firstOpenStep();

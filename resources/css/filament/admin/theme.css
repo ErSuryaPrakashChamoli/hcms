@@ -4381,6 +4381,39 @@ a.pos-home-tile:focus-visible { outline: 2px solid var(--pos-focus); outline-off
 .pos-step-ledger dd.is-warning { color: var(--pos-warning); }
 .pos-step-check { display: inline-flex; align-items: center; gap: var(--pos-space-2); align-self: end; padding-bottom: 10px; font-size: var(--pos-fs-meta); color: var(--pos-text); cursor: pointer; }
 .pos-prc-sub { margin: 0; font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-secondary); }
+/* Run payroll · fix or skip a check, and several companies at one go (.pos-prm), 2026-12-27. */
+.pos-prc-group-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pos-space-2); }
+.pos-prc-fixbar, .pos-prc-fixes { display: flex; flex-wrap: wrap; gap: 6px; }
+.pos-prc-fixes { justify-content: flex-end; }
+.pos-prc-fixes:empty { display: none; }
+.pos-prc-person:has(> .pos-prc-fixes) { grid-template-columns: 6rem minmax(0, 1fr) minmax(0, 1.4fr) auto; align-items: center; }
+.pos-prc-fix { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border: 0; border-radius: var(--pos-radius-md); background: var(--pos-surface); color: var(--pos-text-secondary); box-shadow: inset 0 0 0 1px var(--pos-border-strong);
+    font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); font-weight: var(--pos-fw-medium); white-space: nowrap; cursor: pointer; }
+.pos-prc-fix:hover { color: var(--pos-text); background: var(--pos-surface-muted); }
+.pos-prc-fix.is-primary { background: var(--pos-primary-soft); color: var(--pos-primary-strong); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pos-primary) 35%, transparent); }
+.pos-prc-fix:focus-visible { outline: 2px solid var(--pos-focus); outline-offset: 2px; }
+button.pos-prc-link { border: 0; background: transparent; cursor: pointer; }
+.pos-prc :is(.pos-prc-bar > [data-tone='skipped'], [data-tone='skipped'] > .pos-prc-dot) { background: var(--pos-text-muted); }
+@container (max-width: 700px) { .pos-prc-person:has(> .pos-prc-fixes) { grid-template-columns: auto minmax(0, 1fr); } .pos-prc-person > :is(.pos-prc-why, .pos-prc-fixes) { grid-column: 1 / -1; } .pos-prc-fixes { justify-content: flex-start; } }
+.pos-prm-scope { display: inline-flex; justify-self: start; inline-size: fit-content; padding: 3px; border-radius: var(--pos-radius-md); background: var(--pos-surface-muted); }
+.pos-prm-scope button { padding: 6px 14px; border: 0; border-radius: var(--pos-radius-md); background: transparent; color: var(--pos-text-secondary); font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); font-weight: var(--pos-fw-medium); cursor: pointer; }
+.pos-prm-scope button[aria-pressed='true'] { background: var(--pos-surface); color: var(--pos-text); box-shadow: var(--pos-shadow-1); }
+.pos-prm-scope button:focus-visible { outline: 2px solid var(--pos-focus); outline-offset: 2px; }
+.pos-prm { display: grid; gap: var(--pos-space-4); }
+.pos-prm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pos-space-2) var(--pos-space-4); min-height: 40px; }
+.pos-prm-all { display: inline-flex; align-items: center; gap: var(--pos-space-2); padding-inline-start: var(--pos-space-4); font-size: var(--pos-fs-body); font-weight: var(--pos-fw-medium); color: var(--pos-text); }
+.pos-prm-count { font-size: var(--pos-fs-meta); color: var(--pos-text-muted); }
+.pos-prm-actions { display: flex; flex-wrap: wrap; gap: var(--pos-space-2); margin-inline-start: auto; }
+.pos-prm-progress { display: inline-flex; align-items: center; gap: var(--pos-space-2); font-size: var(--pos-fs-meta); color: var(--pos-text-secondary); }
+.pos-prm-list { display: grid; gap: var(--pos-space-2); margin: 0; padding: 0; list-style: none; }
+.pos-prm-item { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--pos-space-2) var(--pos-space-3); padding: var(--pos-space-3) var(--pos-space-4); overflow: hidden; border-radius: var(--pos-radius-lg); background: var(--pos-surface); box-shadow: inset 0 0 0 1px var(--pos-border); }
+.pos-prm-item::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: 0; width: 3px; background: var(--tone); }
+.pos-prm-main { display: grid; flex: 1 1 16rem; gap: 2px; min-width: 0; color: var(--pos-text); font-size: var(--pos-fs-body); line-height: var(--pos-lh-body); }
+.pos-prm-main strong { font-weight: var(--pos-fw-semibold); }
+.pos-prm-meta, .pos-prm-open, .pos-prm-result { font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-muted); }
+.pos-prm-open { color: var(--pos-text-secondary); }
+.pos-prm-result[data-ok='yes'] { color: var(--pos-success); }
+.pos-prm-result[data-ok='no'] { color: var(--pos-danger); }
 .pos-prc-meta.is-clamped { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pos-prc-item.is-open .pos-prc-meta.is-clamped { white-space: normal; }
 /* Step kit: a list of rules, each with its status (the compliance control room) */

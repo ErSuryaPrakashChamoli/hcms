@@ -12,16 +12,21 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Streamline S2 (decision ST-3): one pre-payroll check ticked for a company's pay month — who checked it, when, and what
- * it counted then (seen_signature). PayrollRunChecklist treats a tick as lapsed once the item no longer counts the same.
+ * it counted then (seen_signature, seen_rows). Owner, 2026-12-27: a check can also be skipped (resolution), with why.
+ * PayrollRunChecklist treats either as lapsed once something it did not cover appears.
  */
-#[Fillable(['tenant_id', 'company_id', 'year', 'month', 'check_key', 'seen_count', 'seen_signature', 'checked_by', 'checked_at', 'note'])]
+#[Fillable(['tenant_id', 'company_id', 'year', 'month', 'check_key', 'resolution', 'seen_count', 'seen_signature', 'seen_rows', 'checked_by', 'checked_at', 'note'])]
 class PayrollPrerunCheck extends Model
 {
     use Auditable, BelongsToTenant;
 
+    public const CHECKED = 'checked';
+
+    public const SKIPPED = 'skipped';
+
     protected function casts(): array
     {
-        return ['year' => 'integer', 'month' => 'integer', 'seen_count' => 'integer', 'checked_at' => 'datetime'];
+        return ['year' => 'integer', 'month' => 'integer', 'seen_count' => 'integer', 'seen_rows' => 'array', 'checked_at' => 'datetime'];
     }
 
     public function auditModule(): string

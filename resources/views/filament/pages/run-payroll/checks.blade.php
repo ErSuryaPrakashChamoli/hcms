@@ -9,29 +9,34 @@
     $canTick = (bool) auth()->user()?->can('payroll.calculate');
     $summary = \App\Domain\Payroll\Services\PayrollRunChecklist::summary($items->all());
     $total = $items->count();
+    $canSkip = $canTick && app(\App\Domain\Payroll\Services\PayrollRunChecklist::class)->skippingAllowed();
+    $isOpen = \App\Domain\Payroll\Services\PayrollRunChecklist::isOpen(...);
+    $fixer = $this->fixes();
     $needsLook = fn (array $i) => $i['status'] === 'blocked' || $i['needs_tick'];
-    $attention = $items->filter($needsLook)->sortBy(fn (array $i) => match (true) { $i['status'] === 'blocked' => 0, ! $i['ticked'] => 1, default => 2 })->values();
+    $attention = $items->filter($needsLook)->sortBy(fn (array $i) => match (true) { ! $isOpen($i) => 2, $i['status'] === 'blocked' => 0, default => 1 })->values();
     $clear = $items->reject($needsLook)->values();
     $checked = $items->filter(fn (array $i) => $i['needs_tick'] && $i['ticked'])->count();
     $done = $total - $summary['blocked'] - $summary['to_tick'];
     $pct = $total > 0 ? (int) round($done * 100 / $total) : 100;
     $tone = $summary['blocked'] > 0 ? 'blocked' : ($summary['to_tick'] > 0 ? 'warning' : 'clear');
     $headline = match ($tone) {
-        'blocked' => $summary['blocked'].' '.\Illuminate\Support\Str::plural('check', $summary['blocked']).' blocked: clear '.($summary['blocked'] === 1 ? 'it' : 'them').' before the run',
+        'blocked' => $summary['blocked'].' '.\Illuminate\Support\Str::plural('check', $summary['blocked']).' blocked: fix or skip '.($summary['blocked'] === 1 ? 'it' : 'them').' before the run',
         'warning' => $summary['to_tick'].' '.\Illuminate\Support\Str::plural('check', $summary['to_tick']).' to tick'.($required ? ' before the run' : ' (optional here)'),
-        default => 'All clear. Ready to run payroll.',
+        default => $summary['skipped'] > 0 ? 'Ready to run payroll, '.$summary['skipped'].' skipped.' : 'All clear. Ready to run payroll.',
     };
     $asOf = $items->first()['as_of'] ?? null;
     $segments = array_filter([
         'blocked' => [$summary['blocked'], 'Blocked'],
         'warning' => [$summary['to_tick'], 'To tick'],
         'checked' => [$checked, 'Checked'],
+        'skipped' => [$summary['skipped'], 'Skipped'],
         'clear' => [$summary['pass'], 'Clear'],
         'na' => [$summary['not_applicable'], 'Not applicable'],
     ], fn (array $s) => $s[0] > 0);
 @endphp
 
-<div class="pos-prc" data-summary data-tone="{{ $tone }}">
+<div class="pos-prc" data-summary data-tone="{{ $tone }}" x-data="{ away: false }" x-on:fix-elsewhere="away = true"
+    x-on:visibilitychange.document="if (away && document.visibilityState === 'visible') { away = false; $wire.recount() }">
     <div class="pos-prc-head">
         <div class="pos-prc-ring" style="--pct: {{ $pct }}" role="img" aria-label="{{ $done }} of {{ $total }} checks done">
             <span><strong>{{ $done }}</strong>/{{ $total }}</span>
@@ -40,8 +45,8 @@
             <div class="pos-prc-head-top">
                 <p class="pos-prc-headline">{{ $headline }}</p>
                 @if ($asOf)
-                    <button type="button" class="pos-prc-asof" wire:click="$refresh" title="Count again">
-                        <x-filament::icon icon="heroicon-m-arrow-path" class="pos-prc-asof-icon" wire:loading.class="animate-spin" wire:target="$refresh" />
+                    <button type="button" class="pos-prc-asof" wire:click="recount" title="Count again">
+                        <x-filament::icon icon="heroicon-m-arrow-path" class="pos-prc-asof-icon" wire:loading.class="animate-spin" wire:target="recount" />
                         As of {{ \Illuminate\Support\Str::after($asOf, ', ') }}
                     </button>
                 @endif
@@ -60,12 +65,19 @@
     </div>
 
     @if ($attention->isNotEmpty())
-        <section class="pos-prc-group" aria-label="Needs a look" x-data="{ open: null }">
-            <h3 class="pos-prc-group-title">Needs a look <span>{{ $attention->count() }}</span></h3>
+        <section class="pos-prc-group" aria-label="{{ $tone === 'clear' ? 'Looked at' : 'Needs a look' }}" x-data="{ open: null }">
+            <div class="pos-prc-group-top">
+                <h3 class="pos-prc-group-title">{{ $tone === 'clear' ? 'Looked at' : 'Needs a look' }} <span>{{ $attention->count() }}</span></h3>
+                @if ($canSkip && $attention->filter($isOpen)->count() > 1)
+                    <button type="button" class="pos-prc-fix" data-skip-all wire:click="mountAction('skipCheck')">Skip all still open</button>
+                @endif
+            </div>
             <ul class="pos-prc-list">
                 @foreach ($attention as $item)
                     @php
+                        $itemOpen = $isOpen($item);
                         $itemTone = match (true) {
+                            $item['skipped'] => 'na',
                             $item['status'] === 'blocked' => 'blocked',
                             $item['ticked'] => 'checked',
                             $item['lapsed'] => 'warning',
@@ -73,7 +85,8 @@
                             default => 'warning',
                         };
                         $meta = match (true) {
-                            $item['status'] === 'blocked' => $item['module'].' · payroll cannot pay them, clear first',
+                            $item['skipped'] => 'Skipped by '.($item['checked_by'] ?? 'someone').' · '.$item['checked_at'].($item['note'] ? ' · '.$item['note'] : ''),
+                            $item['status'] === 'blocked' => $item['module'].' · fix or skip before the run',
                             $item['ticked'] => 'Checked by '.($item['checked_by'] ?? 'someone').' · '.$item['checked_at'],
                             $item['lapsed'] => $item['module'].' · changed since it was checked',
                             $item['status'] === 'pending_approval' => $item['module'].' · waiting for approval',
@@ -90,6 +103,8 @@
                                 <span class="pos-prc-tile" aria-hidden="true">
                                     @if ($item['ticked'])
                                         <x-filament::icon icon="heroicon-m-check" class="pos-prc-tile-icon" />
+                                    @elseif ($item['skipped'])
+                                        <x-filament::icon icon="heroicon-m-forward" class="pos-prc-tile-icon" />
                                     @else
                                         {{ $item['count'] }}
                                     @endif
@@ -101,16 +116,32 @@
                                 <x-filament::icon icon="heroicon-m-chevron-down" class="pos-prc-chevron" />
                             </button>
                             <div class="pos-prc-actions">
-                                @if ($link)
-                                    <a href="{{ $link['url'] }}" wire:navigate class="pos-prc-link">{{ $link['label'] }}<x-filament::icon icon="heroicon-m-arrow-up-right" class="pos-prc-link-icon" /></a>
+                                @if ($itemOpen)
+                                    <button type="button" class="pos-prc-link" data-fix-open x-show="open !== '{{ $item['key'] }}'" x-on:click="open = '{{ $item['key'] }}'">Fix<x-filament::icon icon="heroicon-m-wrench-screwdriver" class="pos-prc-link-icon" /></button>
+                                    @if ($canSkip)
+                                        <button type="button" class="pos-prc-link" data-skip wire:click="mountAction('skipCheck', @js(['check' => $item['key']]))">Skip</button>
+                                    @endif
+                                @elseif ($canTick)
+                                    <button type="button" class="pos-prc-link" data-undo wire:click="undoCheck('{{ $item['key'] }}')">Undo</button>
                                 @endif
-                                @if ($item['needs_tick'] && ! $item['ticked'] && $canTick)
+                                @if ($itemOpen && $item['needs_tick'] && $canTick)
                                     <x-filament::button size="sm" icon="heroicon-m-check" wire:click="tick('{{ $item['key'] }}')">{{ $item['lapsed'] ? 'Check again' : 'Mark as checked' }}</x-filament::button>
                                 @endif
                             </div>
                         </div>
                         <div class="pos-prc-detail" id="prc-{{ $item['key'] }}" x-show="open === '{{ $item['key'] }}'" x-collapse x-cloak>
                             <div class="pos-prc-detail-inner">
+                                @php($all = $fixer->forAll($item))
+                                @if ($all || $link)
+                                    <div class="pos-prc-fixbar">
+                                        @if ($all)
+                                            <button type="button" class="pos-prc-fix is-primary" data-fix="{{ $all['action'] }}" wire:click="mountAction('{{ $all['action'] }}')">{{ $all['label'] }}</button>
+                                        @endif
+                                        @if ($link)
+                                            <a href="{{ $link['url'] }}" target="_blank" rel="noopener" class="pos-prc-fix" x-on:click="$dispatch('fix-elsewhere')">{{ $link['label'] }}<x-filament::icon icon="heroicon-m-arrow-top-right-on-square" class="pos-prc-link-icon" /></a>
+                                        @endif
+                                    </div>
+                                @endif
                                 <p class="pos-prc-desc">
                                     {{ $item['description'] }}
                                     @if ($item['pending'] > 0) Requests not approved before the run are not paid this month. @endif
@@ -121,6 +152,7 @@
                                             <span class="pos-prc-code">{{ $row['code'] }}</span>
                                             <span class="pos-prc-name">{{ $row['name'] }}</span>
                                             <span class="pos-prc-why">{{ $row['detail'] }}</span>
+                                            <span class="pos-prc-fixes">@include('filament.pages.run-payroll.fix-buttons', ['fixes' => $fixer->for($item['key'], $row)])</span>
                                         </div>
                                     @endforeach
                                 </div>

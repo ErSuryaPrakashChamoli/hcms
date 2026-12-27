@@ -17,6 +17,41 @@
         <x-pos.step-banner :tone="$tone" :icon="$icon" :title="$title" :sub="$sub" />
     @endif
 
+    @php($skips = $this->skips())
+    @if ($skips !== [])
+        <x-pos.step-banner tone="warning" icon="heroicon-o-forward" :title="count($skips).' '.\Illuminate\Support\Str::plural('check', count($skips)).' skipped'">
+            <ul class="pos-step-reasons" data-skips>
+                @foreach ($skips as $skip)
+                    <li><strong>{{ $skip['label'] }}</strong> {{ collect([$skip['note'], $skip['by'], $skip['at']])->filter()->implode(' · ') }}</li>
+                @endforeach
+            </ul>
+        </x-pos.step-banner>
+    @endif
+    @if ($run->left_out)
+        <x-pos.step-banner tone="warning" icon="heroicon-o-user-minus" :title="count($run->left_out).' left out, not paid this month'">
+            <ul class="pos-step-reasons" data-left-out>
+                @foreach (array_slice($run->left_out, 0, 20) as $person)
+                    <li><strong>{{ $person['code'] ?? '' }} {{ $person['name'] ?? '' }}</strong> {{ $person['why'] ?? '' }}</li>
+                @endforeach
+                @if (count($run->left_out) > 20)<li>and {{ count($run->left_out) - 20 }} more</li>@endif
+            </ul>
+        </x-pos.step-banner>
+    @endif
+    @php($stuck = $run->status === 'calculated' ? $run->entries()->where('status', 'exception')->with('employee.person')->limit(20)->get() : collect())
+    @if ($stuck->isNotEmpty())
+        <x-pos.step-banner tone="blocked" title="Payroll cannot pay these people">
+            <ul class="pos-step-reasons" data-stuck>
+                @foreach ($stuck as $entry)
+                    <li><strong>{{ $entry->employee?->auditLabel() }}</strong> {{ collect($entry->exceptions)->first(fn ($e) => ($e['blocking'] ?? false) || in_array($e['type'] ?? null, \App\Domain\Payroll\Services\PayrollCalculator::BLOCKING, true))['message'] ?? '' }}</li>
+                @endforeach
+            </ul>
+            <x-slot:aside>
+                <x-filament::button size="sm" color="gray" icon="heroicon-m-arrow-left" wire:click="goTo('checks')">Fix</x-filament::button>
+                @if ($this->leaveOutAction->isVisible()) {{ $this->leaveOutAction }} @endif
+            </x-slot:aside>
+        </x-pos.step-banner>
+    @endif
+
     @if ($r = $this->review())
         @include('filament.pages.run-payroll.review', ['r' => $r, 'runUrl' => $this->runUrl()])
     @endif

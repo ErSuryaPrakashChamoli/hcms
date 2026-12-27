@@ -136,9 +136,20 @@ final class PayrollRuns
             $ruleVersions = [];
             $totals = ['employees' => 0, 'gross' => 0.0, 'earnings' => 0.0, 'deductions' => 0.0, 'net' => 0.0, 'employer_cost' => 0.0, 'pf_employee' => 0.0, 'pf_employer' => 0.0, 'esi' => 0.0, 'pt' => 0.0, 'tds' => 0.0, 'lop_days' => 0.0];
             $exceptions = 0;
+            // Owner, 2026-12-27: people payroll cannot pay are left out when their missing salary was skipped in the
+            // pre-payroll checks, or when whoever runs payroll chose to (leaveOut); anyone fixed since is paid again.
+            $leftOut = [];
+            $skipped = PayrollRunChecklist::leavesOut((int) $run->company_id, (int) $run->period->year, (int) $run->period->month);
+            $chosen = collect($run->left_out ?? [])->where('chosen', true)->keyBy('employee_id');
 
             foreach ($this->populationQuery($run)->orderBy('id')->lazyById(200) as $employee) {
                 $c = $this->calculator->calculate($employee, $run->period);
+                if ($c->blocking() && ($chosen->has($employee->id) || ($skipped($employee) && array_intersect(array_column($c->exceptions, 'type'), ['no_salary', 'no_structure']) !== []))) {
+                    $leftOut[] = ['employee_id' => (int) $employee->id, 'code' => (string) $employee->employee_code, 'name' => (string) ($employee->person?->full_name ?? $employee->employee_code),
+                        'why' => $c->blockingMessages()[0] ?? '', 'chosen' => $chosen->has($employee->id), 'reason' => $chosen[$employee->id]['reason'] ?? null];
+
+                    continue;
+                }
                 foreach ([...array_column($c->lines, 'basis'), ...array_values($c->inputs['rules_consulted'] ?? [])] as $basis) {
                     if (isset($basis['rule_id'])) {
                         $ruleVersions[$basis['rule_id']] = collect($basis)->only(['rule_code', 'rule_version', 'jurisdiction', 'state', 'effective_from', 'verification_status', 'rule_checksum'])->all();
@@ -186,13 +197,70 @@ final class PayrollRuns
                 }
             }
 
-            $run->update(['status' => 'calculated', 'calculation_version' => PayrollCalculator::VERSION, 'rule_versions' => $ruleVersions, 'totals' => array_map(fn ($v) => is_float($v) ? round($v, 2) : $v, $totals), 'exception_count' => $exceptions, 'calculated_at' => now(), 'operation_id' => Context::get('audit.operation_id')]);
+            $run->update(['status' => 'calculated', 'calculation_version' => PayrollCalculator::VERSION, 'rule_versions' => $ruleVersions, 'totals' => array_map(fn ($v) => is_float($v) ? round($v, 2) : $v, $totals), 'exception_count' => $exceptions, 'left_out' => $leftOut === [] ? null : $leftOut, 'calculated_at' => now(), 'operation_id' => Context::get('audit.operation_id')]);
             $run->update(['reconciliation' => $this->reconciliation->reconcile($run)]);
-            $this->audit->record(AuditAction::PayrollCalculated, 'payroll', $run, [], null, metadata: ['employees' => $totals['employees'], 'net' => round($totals['net'], 2), 'exceptions' => $exceptions] + ($replaced['entries'] > 0 ? ['replaced' => $replaced] : []), actor: $actor);
+            $this->audit->record(AuditAction::PayrollCalculated, 'payroll', $run, [], null, metadata: ['employees' => $totals['employees'], 'net' => round($totals['net'], 2), 'exceptions' => $exceptions] + ($leftOut !== [] ? ['left_out' => array_column($leftOut, 'code')] : []) + ($replaced['entries'] > 0 ? ['replaced' => $replaced] : []), actor: $actor);
             PayrollEvent::dispatch('payroll.calculated', $run, ['period' => $run->period->label(), 'employees' => $totals['employees'], 'exceptions' => $exceptions]);
 
             return $run->refresh();
         });
+    }
+
+    /**
+     * Go ahead without the people payroll cannot pay (blocking exceptions): the month is calculated again and leaves out
+     * those of them it still cannot pay. They get no payslip for the month; pay it later as an arrear.
+     */
+    public function leaveOut(PayrollRun $run, string $reason, User $actor): PayrollRun
+    {
+        if (! $actor->hasPermission('payroll.calculate')) {
+            throw new RuntimeException('You cannot calculate payroll.');
+        }
+        if (trim($reason) === '') {
+            throw new RuntimeException('Say why they are left out.');
+        }
+
+        return DB::transaction(function () use ($run, $reason, $actor) {
+            $run = PayrollRun::query()->whereKey($run->getKey())->lockForUpdate()->firstOrFail();
+            $this->assertEditable($run);
+            if (! $run->entries()->where('status', 'exception')->exists()) {
+                throw new RuntimeException('Nobody in this run is blocked.');
+            }
+            $blocked = self::canBeLeftOut($run);
+            if ($blocked->isEmpty()) {
+                throw new RuntimeException('Leaving people out does not help: '.self::whyBlocked($run));
+            }
+            if ($blocked->count() === $run->entries()->count()) {
+                throw new RuntimeException('Nobody would be left to pay: '.self::whyBlocked($run));
+            }
+            $kept = collect($run->left_out ?? [])->reject(fn (array $r) => $blocked->contains($r['employee_id']));
+            $run->update(['left_out' => $kept->concat($blocked->map(fn (int $id) => ['employee_id' => $id, 'chosen' => true, 'reason' => mb_substr(trim($reason), 0, 255)]))->values()->all()]);
+            $this->audit->record(AuditAction::Update, 'payroll', $run, [], $reason, actor: $actor, metadata: ['left_out' => $blocked->all()]);
+
+            return $this->calculate($run, $actor);
+        });
+    }
+
+    /**
+     * The blocked people of a calculated run who may be left out: those with a problem of their own. A statutory rule
+     * that is not verified stops everybody it applies to, and leaving them out would empty the month instead of fixing it.
+     *
+     * @return Collection<int, int> employee ids
+     */
+    public static function canBeLeftOut(PayrollRun $run): Collection
+    {
+        return $run->entries()->where('status', 'exception')->get(['id', 'employee_id', 'exceptions'])
+            ->reject(fn (PayrollEntry $e) => collect($e->exceptions)->contains(fn (array $x) => $x['type'] === 'unverified_statutory_rule' && ($x['blocking'] ?? false)))
+            ->pluck('employee_id')->map(fn ($id) => (int) $id)->values()->toBase();
+    }
+
+    /** What stops the most people in the run, in one line. */
+    private static function whyBlocked(PayrollRun $run): string
+    {
+        $reasons = $run->entries()->where('status', 'exception')->get(['id', 'exceptions'])
+            ->flatMap(fn (PayrollEntry $e) => collect($e->exceptions)->filter(fn (array $x) => ($x['blocking'] ?? false) || in_array($x['type'], PayrollCalculator::BLOCKING, true))->pluck('message')->unique())
+            ->countBy()->sortDesc();
+
+        return $reasons->keys()->first().($reasons->count() > 1 ? ' And '.($reasons->count() - 1).' more.' : '');
     }
 
     /** Validation gate: no blocking exceptions. */
@@ -205,7 +273,7 @@ final class PayrollRuns
 
         $blocking = $run->entries()->where('status', 'exception')->count();
         if ($blocking > 0) {
-            throw new RuntimeException("{$blocking} employee(s) have blocking exceptions. Fix the inputs and recalculate.");
+            throw new RuntimeException("{$blocking} employee(s) have blocking exceptions. ".self::whyBlocked($run));
         }
 
         if ($run->entries()->count() === 0) {

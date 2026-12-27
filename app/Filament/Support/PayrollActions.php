@@ -94,8 +94,16 @@ final class PayrollActions
             Action::make('validate')->label('Validate')->icon(Heroicon::OutlinedShieldCheck)->color('info')
                 ->visible(fn (PayrollRun $record) => $record->status === 'calculated' && auth()->user()->can('payroll.calculate'))
                 ->action(fn (PayrollRun $record) => self::run(fn () => app(PayrollRuns::class)->validate($record), 'Run validated; ready for approval')),
+            // Owner, 2026-12-27: go ahead without the people payroll cannot pay (PayrollRuns::leaveOut).
+            Action::make('leaveOut')->label('Leave them out and go on')->icon(Heroicon::OutlinedUserMinus)->color('gray')
+                ->visible(fn (PayrollRun $record) => $record->status === 'calculated' && auth()->user()->can('payroll.calculate') && PayrollRuns::canBeLeftOut($record)->isNotEmpty())
+                ->modalHeading(fn (PayrollRun $record) => 'Leave out '.PayrollRuns::canBeLeftOut($record)->count().' people payroll cannot pay')
+                ->modalDescription('They get no payslip this month. Pay it later as an arrear.')
+                ->schema([Textarea::make('reason')->label('Why')->required()->maxLength(255)])
+                ->action(fn (PayrollRun $record, array $data) => self::run(fn () => app(PayrollRuns::class)->leaveOut($record, $data['reason'], auth()->user()), fn (PayrollRun $r) => count($r->left_out ?? []).' left out; calculated for '.$r->total('employees').' employee(s)')),
             Action::make('approve')->label('Approve')->icon(Heroicon::OutlinedCheckBadge)->color('success')
                 ->visible(fn (PayrollRun $record) => $record->status === 'validated' && auth()->user()->can('approve', $record))
+                ->modalDescription(fn (PayrollRun $record) => self::wentAheadWithout($record))
                 ->schema([Textarea::make('note')->maxLength(255)])
                 ->action(fn (PayrollRun $record, array $data) => self::run(fn () => app(PayrollRuns::class)->approve($record, auth()->user(), $data['note'] ?? null), 'Run approved')),
             Action::make('finalize')->label('Close payroll')->icon(Heroicon::OutlinedLockClosed)->color('success')
@@ -178,6 +186,20 @@ final class PayrollActions
         }
 
         return $run;
+    }
+
+    /** What the approver should know was skipped or left out of the run, or null. */
+    private static function wentAheadWithout(PayrollRun $run): ?string
+    {
+        $run->loadMissing('period');
+        $skips = app(PayrollRunChecklist::class)->skips((int) $run->company_id, (int) $run->period->year, (int) $run->period->month);
+        $left = count($run->left_out ?? []);
+        $lines = array_filter([
+            $skips === [] ? null : 'Skipped checks: '.implode(', ', array_column($skips, 'label')).'.',
+            $left === 0 ? null : $left.' left out of the run, not paid this month.',
+        ]);
+
+        return $lines === [] ? null : implode(' ', $lines);
     }
 
     private static function reopenText(PayrollRun $run): string

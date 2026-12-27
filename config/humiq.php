@@ -1422,6 +1422,7 @@ return [
         'payroll.arrears.back_dated' => true,
         'payroll.run.attendance_first' => true,
         'payroll.run.checklist_required' => true,
+        'payroll.run.allow_skip' => true,
         // HROne parity PO-22 (matrix 25 §25.9.3 #5): the employer's statutory bonus percentage, within the BONUS rule
         // version's minimum and maximum rate (checked when a bonus run is prepared). No default: blank = the rule's minimum.
         'payroll.bonus.percent' => null,

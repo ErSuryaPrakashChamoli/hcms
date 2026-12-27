@@ -13579,6 +13579,10 @@
    "max": 255,
    "type": "string"
   },
+  "resolution": {
+   "max": 16,
+   "type": "string"
+  },
   "seen_count": {
    "size": "int",
    "type": "integer",

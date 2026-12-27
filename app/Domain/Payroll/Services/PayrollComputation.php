@@ -202,8 +202,14 @@ final class PayrollComputation
 
     public function blocking(): bool
     {
+        return $this->blockingMessages() !== [];
+    }
+
+    /** @return list<string> why the employee cannot be paid */
+    public function blockingMessages(): array
+    {
         // Phase 5: one source of truth (PayrollCalculator::BLOCKING, which also lists
         // invalid_component) plus exceptions raised as blocking by the statutory engine.
-        return collect($this->exceptions)->contains(fn ($e) => ($e['blocking'] ?? false) || in_array($e['type'], PayrollCalculator::BLOCKING, true));
+        return collect($this->exceptions)->filter(fn ($e) => ($e['blocking'] ?? false) || in_array($e['type'], PayrollCalculator::BLOCKING, true))->pluck('message')->values()->all();
     }
 }

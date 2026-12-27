@@ -95,7 +95,7 @@ final class SalaryChangeWizard
     }
 
     /** @return list<Step> */
-    public static function steps(Employee $record, string $purpose): array
+    public static function steps(Employee $record, string $purpose, ?string $from = null): array
     {
         $current = $purpose === 'assign' ? null : self::base($record);
         $label = fn (string $purpose) => match ($purpose) {
@@ -104,7 +104,7 @@ final class SalaryChangeWizard
 
         return [
             Step::make('Employee statutory')->schema(self::statutorySchema($record)),
-            Step::make('Salary details')->description($label($purpose))->schema(self::fields($record, $current, $purpose)),
+            Step::make('Salary details')->description($label($purpose))->schema(self::fields($record, $current, $purpose, $from)),
             Step::make($purpose === 'assign' ? 'Breakup' : 'Compare')->schema([
                 View::make('filament.compensation.salary-change-preview')->columnSpanFull()
                     ->viewData(fn (Get $get) => self::previewData($record, self::formState($get), $purpose)),
@@ -121,11 +121,12 @@ final class SalaryChangeWizard
 
     /**
      * Step 2. "Revise on" CTC (a year), gross pay or net pay (a month); "How" a hike %, a new amount or (a structure change
-     * only) the salary in force kept. An edit keeps the date of the salary in force and is a correction.
+     * only) the salary in force kept. An edit keeps the date of the salary in force and is a correction. `$from`: the first
+     * day of the pay month the salary is wanted for.
      *
      * @return list<mixed>
      */
-    public static function fields(Employee $record, ?CompensationSnapshot $current, string $purpose): array
+    public static function fields(Employee $record, ?CompensationSnapshot $current, string $purpose, ?string $from = null): array
     {
         $correct = $purpose === 'correct';
         $currencies = (array) config('humiq.compensation.currencies', []);
@@ -146,12 +147,12 @@ final class SalaryChangeWizard
                     })
                     ->disabled($correct)->dehydrated(),
                 DatePicker::make('effective_from')->label($correct ? 'Salary in force since' : 'Salary effective from')->native(false)->required()
-                    ->default(self::defaultDate($record, $current, $purpose))
+                    ->default(self::defaultDate($record, $current, $purpose, $from))
                     ->disabled($correct)->dehydrated()->live()
                     ->helperText($correct ? 'Replaces the salary in force from its own date.' : null),
                 Select::make('salary_structure_id')->label('Salary structure (pay group)')->required()->live()
-                    ->options(fn (Get $get) => self::structureOptions($record, $current, $get('effective_from') ?? self::defaultDate($record, $current, $purpose)))
-                    ->default($current !== null ? 'keep' : app(StructureMatches::class)->best($record, self::defaultDate($record, $current, $purpose))?->structure->id),
+                    ->options(fn (Get $get) => self::structureOptions($record, $current, $get('effective_from') ?? self::defaultDate($record, $current, $purpose, $from)))
+                    ->default($current !== null ? 'keep' : app(StructureMatches::class)->best($record, self::defaultDate($record, $current, $purpose, $from))?->structure->id),
                 Radio::make('basis')->label($purpose === 'revise' ? 'Revise on' : 'Give the salary as')->options(SalaryRevisions::BASES)->default('ctc')->required()->inline()->live()
                     ->helperText('CTC is for a year, gross and take-home for a month before income tax.'),
                 Radio::make('ctc_mode')->label('How')->options($modes)->required()->live()->inline()
@@ -209,8 +210,13 @@ final class SalaryChangeWizard
             + SalaryStructure::query()->where('status', 'active')->whereKeyNot(array_keys($applies))->orderBy('name')->pluck('name', 'id')->all();
     }
 
-    private static function defaultDate(Employee $record, ?CompensationSnapshot $current, string $purpose): string
+    private static function defaultDate(Employee $record, ?CompensationSnapshot $current, string $purpose, ?string $from = null): string
     {
+        // Opened from a pay month (Run payroll): the salary starts with that month, or on joining inside it.
+        if ($from !== null && $purpose !== 'correct') {
+            return $record->joining_date !== null ? $record->joining_date->copy()->max(Carbon::parse($from))->toDateString() : $from;
+        }
+
         return match ($purpose) {
             'correct' => ($current?->effectiveFrom ?? today())->toDateString(),
             'assign' => $record->joining_date !== null ? $record->joining_date->copy()->max(today()->startOfMonth())->toDateString() : today()->toDateString(),

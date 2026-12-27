@@ -16,6 +16,7 @@
             $a['done'] && $a['employees'] === 0 => ['idle', 'No one to process in '.$this->monthLabel()],
             $a['done'] => ['clear', 'Attendance is ready for payroll'],
             $a['running'] => ['pending', 'Attendance is being processed'],
+            $a['skipped'] => ['na', 'Attendance skipped by '.($a['skipped_by'] ?? 'someone').' · '.$a['skipped_at']],
             default => [$required ? 'warning' : 'pending', 'Attendance needs a look'],
         };
     @endphp
@@ -25,6 +26,9 @@
             <ul class="pos-step-reasons">
                 @foreach ($a['reasons'] as $reason)<li>{{ $reason }}</li>@endforeach
             </ul>
+            @if ($a['skipped'] && $a['skip_note'])
+                <p class="pos-step-note">{{ $a['skip_note'] }}</p>
+            @endif
             @unless ($required)
                 <p class="pos-step-note">Payroll reads the attendance processed so far.</p>
             @endunless
@@ -51,6 +55,13 @@
         @if ($this->processAttendanceAction->isVisible()) {{ $this->processAttendanceAction }} @endif
         @if ($a['close_enabled'] && ! $a['closed'])
             @if ($this->closeAttendanceAction->isVisible()) {{ $this->closeAttendanceAction }} @endif
+        @endif
+        @if ($a['skipped'])
+            @if (auth()->user()?->hasPermission('payroll.calculate'))
+                <button type="button" class="pos-prc-link" data-undo wire:click="undoCheck('attendance')">Undo skip</button>
+            @endif
+        @elseif ($required && ! $a['done'] && ! $a['running'] && auth()->user()?->hasPermission('payroll.calculate') && app(\App\Domain\Payroll\Services\PayrollRunChecklist::class)->skippingAllowed())
+            <x-filament::button color="gray" icon="heroicon-o-forward" data-skip wire:click="mountAction('skipCheck', {{ \Illuminate\Support\Js::from(['check' => 'attendance']) }})">Skip attendance</x-filament::button>
         @endif
         @if ($url = $this->attendanceUrl())
             <a href="{{ $url }}" wire:navigate class="pos-step-link">Open Run attendance<x-filament::icon icon="heroicon-m-arrow-up-right" class="pos-step-link-icon" /></a>
