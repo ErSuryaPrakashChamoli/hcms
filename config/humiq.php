@@ -83,6 +83,7 @@ use App\Domain\Employment\Models\EmployeeBankAccount;
 use App\Domain\Employment\Models\EmployeeStatutoryDetail;
 use App\Domain\Employment\Models\WorkforceReason;
 use App\Domain\Employment\Support\JoiningDayTaskSource;
+use App\Domain\Employment\Support\RecruitmentReviewTaskSource;
 use App\Domain\Engagement\Models\Audience;
 use App\Domain\Engagement\Models\MoodReason;
 use App\Domain\Engagement\Support\EventInvitationTaskSource;
@@ -4614,6 +4615,8 @@ return [
             ClearanceTaskSource::class,
             // HROne parity WO-4: upcoming joiners on their joining day, for HR (only with employee.joining.day_task on).
             JoiningDayTaskSource::class,
+            // RMS integration: what a recruitment system sent that waits for an answer, for people who manage integrations.
+            RecruitmentReviewTaskSource::class,
             // HROne parity GO-15: event invitations to answer (accept / acknowledge, decline) before the event starts.
             EventInvitationTaskSource::class,
         ],

@@ -160,7 +160,7 @@ final class InboundEvents
         return ['duplicate' => false, 'event' => $event];
     }
 
-    /** @return 'succeeded'|'failed'|'retrying'|'dead_letter'|'skipped' */
+    /** @return 'succeeded'|'failed'|'retrying'|'needs_review'|'dead_letter'|'skipped' */
     public function process(InboundEvent $event): string
     {
         if (! $this->claim($event)) {
@@ -366,7 +366,7 @@ final class InboundEvents
     public function processDue(int $limit = 100): array
     {
         $this->releaseStaleWaiting();
-        $out = ['succeeded' => 0, 'failed' => 0, 'retrying' => 0, 'dead_letter' => 0, 'skipped' => 0];
+        $out = ['succeeded' => 0, 'failed' => 0, 'retrying' => 0, 'needs_review' => 0, 'dead_letter' => 0, 'skipped' => 0];
         InboundEvent::query()->whereIn('status', ['received', 'retrying', 'processing'])->where('next_attempt_at', '<=', now())->orderBy('id')->limit($limit)->get()
             ->each(function (InboundEvent $event) use (&$out) {
                 $out[$this->process($event)]++;

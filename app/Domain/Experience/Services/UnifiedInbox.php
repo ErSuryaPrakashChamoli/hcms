@@ -87,6 +87,8 @@ final class UnifiedInbox
         'engagement' => 'Survey', 'surveys' => 'Survey',
         // HROne parity GO-15: an event invitation to answer (HROne's inbox "Engage: Events").
         'engagement.event_invitation' => 'Event invitation',
+        // RMS integration: what a recruitment system sent that waits for an answer.
+        'employment.recruitment_review' => 'Recruitment hand-over',
     ];
 
     private const UNIT_LABELS = ['company' => 'Company', 'business_unit' => 'Business unit', 'division' => 'Division', 'department' => 'Department', 'location' => 'Location', 'team' => 'Team'];

@@ -19,7 +19,8 @@ use App\Domain\Integration\Models\IntegrationSystem;
  * - document.correction_requested — HR rejected a document the recruitment system sent: collect a corrected one and send it
  *   with the next event (a different file is a new document; the same file again is ignored).
  * Only the recruitment system's own endpoint hears these, and never personal data beyond the references it gave HumIQ.
- * A formal hand-over on hold is also told to the people here who answer it (RecruitmentHandOverNotices).
+ * Any event on hold is also told to the people here who answer it, and so is a formal hand-over that waits behind one
+ * (RecruitmentHandOverNotices); the sender hears nothing of the latter.
  */
 final class RecruitmentAcknowledgements
 {
@@ -32,7 +33,7 @@ final class RecruitmentAcknowledgements
         'returning_employee' => ['humiq', 'The candidate may be a former employee: HR is checking.'],
     ];
 
-    public function __construct(private readonly Webhooks $webhooks, private readonly RecruitmentHandOverNotices $notices) {}
+    public function __construct(private readonly Webhooks $webhooks, private readonly RecruitmentHandOverNotices $notices, private readonly RecruitmentReviews $reviews) {}
 
     /**
      * @param  'needs_review'|'failed'|'dead_letter'  $status
@@ -49,14 +50,16 @@ final class RecruitmentAcknowledgements
             $kinds = array_values(array_unique(array_filter(array_map(fn ($q) => is_array($q) ? (string) ($q['kind'] ?? '') : '', (array) ($detail['questions'] ?? [])),
                 fn (string $kind) => $kind !== '' && $kind !== 'waiting')));
             if ($kinds === []) {
+                $blocking = $event->event_type === 'candidate.handed_over' ? $this->reviews->toAnswer($event) : null;
+                if ($blocking !== null && ! $this->reviews->handOverAlreadyWaiting($event)) {
+                    $this->notices->parked($event, $system, RecruitmentReviews::reasons($blocking));
+                }
+
                 return;
             }
             $reasons = array_map(fn (string $kind) => ['code' => $kind, 'action_by' => self::REASONS[$kind][0] ?? 'humiq', 'message' => self::REASONS[$kind][1] ?? 'HR is looking at it.'], $kinds);
             $this->webhooks->publish('handover.on_hold', $this->base($event, $handOver) + ['status' => 'on_hold', 'reasons' => $reasons], $handOver, (int) $system->id);
-            if ($event->event_type === 'candidate.handed_over') {
-                $questions = array_filter((array) ($detail['questions'] ?? []), fn ($q) => is_array($q) && ($q['kind'] ?? '') !== 'waiting' && filled($q['message'] ?? null));
-                $this->notices->parked($event, $system, array_values(array_unique(array_map(fn (array $q) => (string) $q['message'], $questions))));
-            }
+            $this->notices->parked($event, $system, RecruitmentReviews::reasons($event));
 
             return;
         }

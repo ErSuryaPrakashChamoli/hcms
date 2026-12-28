@@ -21,7 +21,8 @@ use Throwable;
  * the onboarding can start without asking recruitment again.
  *
  * - received(): everyone who moves employees through the lifecycle (employee.lifecycle) and may see this employee.
- * - parked(): a formal hand-over HumIQ cannot apply until a question is answered, to those who answer it (integration.manage).
+ * - parked(): an event HumIQ cannot apply until a question is answered (its own, or that of an earlier event of the same
+ *   application), to those who answer it (integration.manage).
  *
  * A message names sections and organisation values only: never a statutory number, the offered pay or another personal value.
  * One that cannot be stored never holds up the hand-over.
@@ -56,9 +57,12 @@ final class RecruitmentHandOverNotices
         $candidate = is_array($event->payload) ? (array) ($event->payload['candidate'] ?? []) : [];
         $name = trim(collect(['first_name', 'last_name'])->map(fn (string $f) => is_string($candidate[$f] ?? null) ? mb_substr($candidate[$f], 0, 100) : '')->implode(' '));
         $who = $name !== '' ? $name : 'application '.$event->subject_reference;
-        $this->send(fn (User $u) => $u->hasPermission('integration.manage'), "Hand-over waiting for an answer: {$who}",
-            fn () => implode("\n", ["{$system->name} handed over {$who} (application {$event->subject_reference}), but the joiner is not created yet:", ...array_map(fn (string $r) => "- {$r}", $reasons),
-                "Answer it under Integrations → {$system->name}."]), 'employee.recruitment_hand_over_waiting', $event);
+        $formal = $event->event_type === 'candidate.handed_over';
+        $what = str_replace(['.', '_'], ' ', $event->event_type);
+        $this->send(fn (User $u) => $u->hasPermission('integration.manage'), ($formal ? 'Hand-over' : 'Recruitment update').' waiting for an answer: '.$who,
+            fn () => implode("\n", [$formal ? "{$system->name} handed over {$who} (application {$event->subject_reference}), but it is not applied yet:"
+                : "{$system->name} sent \"{$what}\" for {$who} (application {$event->subject_reference}), but it is not applied yet:", ...array_map(fn (string $r) => "- {$r}", $reasons),
+                'Answer it in your Task inbox.']), 'employee.recruitment_hand_over_waiting', $event);
     }
 
     /**

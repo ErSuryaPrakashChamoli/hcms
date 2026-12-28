@@ -9,6 +9,7 @@ use App\Domain\Compensation\Support\StructureMatch;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\RecruitmentHandOver;
 use App\Domain\Employment\Services\RecruitmentDocuments;
+use App\Domain\Employment\Services\RecruitmentReviews;
 use App\Domain\Enterprise\Models\WebhookDelivery;
 use App\Domain\Enterprise\Services\Webhooks;
 use App\Domain\Integration\Models\InboundEvent;
@@ -91,6 +92,9 @@ class RecruitmentConnection extends Page implements HasTable
     /** @var array<int, string> */
     private array $employeeCodes = [];
 
+    /** @var array<int, ?InboundEvent> */
+    private array $toAnswer = [];
+
     public static function canAccess(): bool
     {
         $user = auth()->user();
@@ -103,6 +107,29 @@ class RecruitmentConnection extends Page implements HasTable
         abort_unless(static::canAccess(), 403);
         $this->system ??= (int) request()->integer('system');
         abort_if($this->connection() === null, 404);
+    }
+
+    /** Opens the connection with the question to answer: the event's own, or that of the earlier event it waits for. */
+    public static function reviewUrl(InboundEvent $event): string
+    {
+        $ask = app(RecruitmentReviews::class)->toAnswer($event);
+
+        return static::getUrl(['system' => $event->integration_system_id]
+            + ($ask !== null && RecruitmentReviews::answerable($ask) ? ['tableAction' => 'answer', 'tableActionRecord' => $ask->id] : []));
+    }
+
+    /** The parked event this row's answer goes to (null when there is nothing to answer in the form). Memoised per request. */
+    private function toAnswer(InboundEvent $event): ?InboundEvent
+    {
+        if (! $event->needsReview()) {
+            return null;
+        }
+        if (! array_key_exists($event->id, $this->toAnswer)) {
+            $ask = app(RecruitmentReviews::class)->toAnswer($event);
+            $this->toAnswer[$event->id] = $ask !== null && RecruitmentReviews::answerable($ask) ? $ask : null;
+        }
+
+        return $this->toAnswer[$event->id];
     }
 
     public function getTitle(): string
@@ -150,7 +177,7 @@ class RecruitmentConnection extends Page implements HasTable
     {
         $url = app(RecruitmentConnections::class)->endpoint($this->connection())?->url;
 
-        return $url !== null ? SafeHttp::redact($url) : null;
+        return filled($url) ? SafeHttp::redact($url) : null;
     }
 
     /** The joiner's code, read in the reader's own access scope (null outside it). Memoised per request. */
@@ -411,15 +438,17 @@ class RecruitmentConnection extends Page implements HasTable
     private function answerAction(): Action
     {
         return Action::make('answer')->label('Answer')->icon('heroicon-m-chat-bubble-left-right')->color('primary')
-            ->visible(fn (InboundEvent $record) => $record->status === 'needs_review' && $this->canManage()
-                && collect((array) $record->review)->contains(fn ($q) => is_array($q) && ! in_array($q['kind'] ?? null, ['waiting', 'requirements'], true)))
-            ->modalHeading('Needs review')
-            ->schema(fn (InboundEvent $record) => $this->answerFields($record))
+            ->visible(fn (InboundEvent $record) => $this->canManage() && $this->toAnswer($record) !== null)
+            ->modalHeading(fn (InboundEvent $record) => 'Needs review: '.$record->subject_reference)
+            ->schema(fn (InboundEvent $record) => ($ask = $this->toAnswer($record)) !== null ? $this->answerFields($ask) : [])
             ->action(function (InboundEvent $record, array $data) {
                 try {
+                    // A waiting event is applied by itself once the earlier one is answered.
+                    $record = $this->toAnswer($record) ?? throw new RuntimeException('This was already answered.');
                     $answers = $this->applyAnswers($record, $data);
                     app(InboundEvents::class)->answer($record, $answers, auth()->user());
                     app(InboundEvents::class)->reprocess($record->refresh(), auth()->user(), 'Answered on the connection page');
+                    $this->toAnswer = [];
                     Notification::make()->success()->title('Answered')->send();
                 } catch (Throwable $e) {
                     ServiceDeskActions::refuse($e->getMessage());

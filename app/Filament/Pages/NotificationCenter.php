@@ -251,9 +251,9 @@ class NotificationCenter extends Page
                 $record instanceof DocumentUploadBatch => EmployeeDocumentUpload::canAccess() && DocumentBulkUploads::canSee($user, $record) ? EmployeeDocumentUpload::getUrl(['batch' => $record->id]) : null,
                 // HROne parity AC-3: Markedge's answer to a product idea opens the idea.
                 $record instanceof ProductIdea => $user->can('view', $record) ? ProductIdeaResource::getUrl('view', ['record' => $record]) : null,
-                // RMS integration: a hand-over waiting for an answer opens its connection.
+                // RMS integration: a hand-over waiting for an answer opens its question.
                 $record instanceof InboundEvent => RecruitmentConnection::canAccess() && in_array($record->event_type, RecruitmentHandOvers::EVENT_TYPES, true)
-                    ? RecruitmentConnection::getUrl(['system' => $record->integration_system_id]) : null,
+                    ? RecruitmentConnection::reviewUrl($record) : null,
                 default => null,
             };
         } catch (Throwable) {

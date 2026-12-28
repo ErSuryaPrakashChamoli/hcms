@@ -36,7 +36,7 @@
         <p class="mt-3 text-sm text-gray-600 dark:text-gray-300">
             Hires into {{ \App\Domain\Organisation\Models\Company::query()->whereKey($connection->permittedCompanyIds())->orderBy('name')->pluck('name')->implode(', ') ?: 'no company' }}
             · {{ \App\Domain\Integration\Services\RecruitmentConnections::CREATE_ON[$connection->setting('create_on', 'offer_released')] ?? '' }}
-            · Webhooks to {{ $this->receiver() ?? 'nowhere' }}
+            · {{ $this->receiver() !== null ? 'Webhooks to '.$this->receiver() : 'No receiver URL yet' }}
         </p>
     </x-filament::section>
 
