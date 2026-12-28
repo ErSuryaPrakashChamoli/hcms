@@ -174,7 +174,7 @@ then a dead letter HR can replay; deliveries about one joiner arrive in order).
 | `handover.rejected` | Refused (`status: rejected`, `reason` = the error code, `message`) or given up after retries (`status: given_up`, `reason: processing_failed`, no internals) | Fix and send a **new** event; for `given_up`, HumIQ's team has been told |
 | `document.correction_requested` | HR rejected a document RMS sent: `document` {`id`, `type`, `file_name`, `sha256`}, `correction` (HR's note) | Collect a corrected file and send it with the next event (new SHA-256 = new document) |
 | `employee.joining_date_changed` | HR moved the expected date in HumIQ | Record it on RMS's joining record |
-| `employee.joined` | HR marked them joined (or re-employed them) | Close the hand-over in RMS |
+| `employee.joined` | HR marked them joined (or re-employed them). `employee_code` is their employee code, made at this moment; `employee.created` carried only a temporary ID, from the series the organisation set for the company | Take the employee code; close the hand-over in RMS |
 | `employee.not_joined` | They will not join (`not_joined_reason`) | Close the hand-over in RMS |
 
 Every acknowledgement carries RMS's own references (`event_id`, `event_type`, `application_id`, `candidate_id`,

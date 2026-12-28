@@ -16,7 +16,7 @@ class ManageEmployeeCodeSeries extends PeopleManageRecords
     public function getSubheading(): ?string
     {
         // The next code belongs to an organisation: a platform operator who has not entered one sees the (empty) list only.
-        if (app(TenantContext::class)->id() !== null && ! EmployeeCodeSeries::query()->exists()) {
+        if (app(TenantContext::class)->id() !== null && ! EmployeeCodeSeries::query()->where('purpose', EmployeeCodeSeries::EMPLOYEE)->exists()) {
             return 'No series is set up yet, so codes continue as '.app(EmployeeCodeGenerator::class)->preview().'.';
         }
 

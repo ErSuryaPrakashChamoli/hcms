@@ -4,6 +4,7 @@ namespace App\Domain\Lifecycle\Services;
 
 use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Employment\Models\Employee;
+use App\Domain\Employment\Services\JoinerCodes;
 use App\Domain\Employment\Services\JoiningReadiness;
 use App\Domain\Entitlements\Enums\Capability;
 use App\Domain\Entitlements\Services\BillableUnits;
@@ -84,6 +85,11 @@ final class LifecycleEngine
                 LifecycleState::Exited => ['exit_date' => $date],
                 default => [],
             };
+            // A joiner from a recruitment system gets their employee code now (JoinerCodes), before the move is announced.
+            if (JoiningReadiness::guards($from, $to) && ($code = app(JoinerCodes::class)->take($employee)) !== null) {
+                $temporary = $employee->employee_code;
+                $attributes += ['employee_code' => $code, 'code_is_temporary' => false];
+            }
 
             self::unguarded(fn () => $employee->withAuditReason($reason)->update($attributes));
 
@@ -116,6 +122,11 @@ final class LifecycleEngine
                 $transition,
                 ['from' => $from->value, 'to' => $to->value],
             );
+
+            if (isset($temporary)) {
+                $this->timeline->record($employee, 'employee_code', 'Employee code given', $date, "{$temporary} → {$employee->employee_code}", $employee,
+                    ['operation' => 'updated', 'before' => $temporary, 'after' => $employee->employee_code]);
+            }
 
             EmployeeLifecycleChanged::dispatch($employee, $from, $to, $date, $reason);
 

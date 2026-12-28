@@ -36,13 +36,19 @@ final class EmployeeCodeGenerator
     {
         $series = $this->seriesFor($companyId, $employmentTypeId);
         if ($series !== null) {
-            return $series->format($this->firstFree($series->format(...), max(1, $series->next_number)));
+            return $this->previewOf($series);
         }
 
         [$prefix, $format] = $this->settingsPattern();
         $last = DB::table('employee_code_sequences')->where('tenant_id', $this->tenantId())->where('prefix', $prefix)->value('last_number');
 
         return $format($this->firstFree($format, ($last === null ? $this->highestInPattern($prefix, '') : (int) $last) + 1));
+    }
+
+    /** What this series would issue now, without taking it. */
+    public function previewOf(EmployeeCodeSeries $series): string
+    {
+        return $series->format($this->firstFree($series->format(...), max(1, $series->next_number)));
     }
 
     /** The first code a series being set up would issue: as saving it would, it starts past the highest code already in its pattern. */
@@ -55,9 +61,9 @@ final class EmployeeCodeGenerator
      * The series a hire into this company (and employment type) uses: company + type, the company's own, the type's for all
      * companies, else the tenant default; null when the tenant has none of them.
      */
-    public function seriesFor(?int $companyId, ?int $employmentTypeId = null): ?EmployeeCodeSeries
+    public function seriesFor(?int $companyId, ?int $employmentTypeId = null, string $purpose = EmployeeCodeSeries::EMPLOYEE): ?EmployeeCodeSeries
     {
-        $candidates = EmployeeCodeSeries::query()
+        $candidates = EmployeeCodeSeries::query()->where('purpose', $purpose)
             ->where(fn ($q) => $q->whereNull('company_id')->when($companyId !== null, fn ($q) => $q->orWhere('company_id', $companyId)))
             ->where(fn ($q) => $q->whereNull('employment_type_id')->when($employmentTypeId !== null, fn ($q) => $q->orWhere('employment_type_id', $employmentTypeId)))
             ->orderBy('id')->get();
@@ -104,7 +110,8 @@ final class EmployeeCodeGenerator
             ->max() ?? 0);
     }
 
-    private function nextFromSeries(EmployeeCodeSeries $series): string
+    /** Takes the next code of this series. */
+    public function nextFromSeries(EmployeeCodeSeries $series): string
     {
         return DB::transaction(function () use ($series) {
             $locked = EmployeeCodeSeries::query()->whereKey($series->getKey())->lockForUpdate()->firstOrFail();

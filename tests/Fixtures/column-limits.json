@@ -5959,6 +5959,10 @@
    "max": 16,
    "type": "string"
   },
+  "purpose": {
+   "max": 16,
+   "type": "string"
+  },
   "suffix": {
    "max": 16,
    "type": "string"
@@ -6674,6 +6678,11 @@
   }
  },
  "employees": {
+  "code_is_temporary": {
+   "size": "tinyint",
+   "type": "integer",
+   "unsigned": false
+  },
   "created_at": {
    "type": "timestamp"
   },

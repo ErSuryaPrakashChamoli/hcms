@@ -66,7 +66,8 @@ final class ChangeEmployeeCodeAction
             // the old code becomes it (unless another employee already uses that id). Punches match the device user id first.
             $attributes = ['employee_code' => $code];
             $device = $locked->getAttributes()['device_user_id'] ?? null;
-            $keepsDevice = ($device === null || $device === '')
+            // A joiner's temporary ID was never on a device.
+            $keepsDevice = ($device === null || $device === '') && ! $locked->code_is_temporary
                 && ! Employee::query()->withoutGlobalScope(AccessScope::class)->where('device_user_id', $old)->whereKeyNot($locked->getKey())->exists();
             if ($keepsDevice) {
                 $attributes['device_user_id'] = $old;

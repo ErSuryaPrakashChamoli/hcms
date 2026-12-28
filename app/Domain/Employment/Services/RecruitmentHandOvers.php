@@ -400,6 +400,10 @@ final class RecruitmentHandOvers
         try {
             $employee = $this->create->handle([
                 'person' => $person,
+                // The employee code itself is taken when HR marks them as joined (JoinerCodes).
+                'employee_code' => app(JoinerCodes::class)->temporary($handOver, isset($resolved['position']['company_id']) ? (int) $resolved['position']['company_id'] : null,
+                    isset($resolved['position']['employment_type_id']) ? (int) $resolved['position']['employment_type_id'] : null),
+                'code_is_temporary' => true,
                 'offer' => ['external_reference' => mb_substr((string) ($handOver->offer_reference ?? $handOver->application_reference), 0, 128),
                     'expected_joining_date' => $date->toDateString(), 'accepted_at' => $handOver->offer_accepted_at?->toIso8601String()],
                 'position_ids' => $resolved['position'],
