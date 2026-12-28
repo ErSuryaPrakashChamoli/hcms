@@ -6393,7 +6393,7 @@ a.pos-folder-file-name:hover { text-decoration: underline; }
 /* Celebrations: a card per occasion with the emojis colleagues send (x-pos.celebration), and the wish templates page */
 .pos-celebration { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--pos-space-3); padding: var(--pos-space-3) var(--pos-space-4); }
 .pos-celebration + .pos-celebration { box-shadow: inset 0 1px 0 var(--pos-border); }
-.pos-celebration-emoji { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--pos-radius-pill); font-size: 20px; line-height: 1; background: var(--pos-accent-soft); }
+.pos-celebration-emoji { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--pos-radius-pill); font-size: var(--pos-fs-glance); line-height: 1; background: var(--pos-accent-soft); }
 .pos-celebration-body { display: grid; justify-items: start; gap: var(--pos-space-1); min-width: 0; }
 .pos-celebration-end { align-self: center; }
 .pos-cheers { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--pos-space-1); }
@@ -6402,7 +6402,7 @@ button.pos-cheer:hover { background: var(--pos-state-hover); }
 button.pos-cheer:focus-visible { outline: 2px solid var(--pos-focus); outline-offset: 2px; }
 .pos-cheer[aria-pressed='true'] { background: var(--pos-state-selected); box-shadow: inset 0 0 0 1px var(--pos-primary); }
 .pos-cheer-count { font-size: var(--pos-fs-caption); font-weight: var(--pos-fw-semibold); font-variant-numeric: tabular-nums; color: var(--pos-text-secondary); }
-.pos-received-more > summary { padding: .75rem 1rem; cursor: pointer; font-size: .8125rem; font-weight: 600; color: var(--pos-primary, inherit); }
+.pos-received-more > summary { padding: .75rem 1rem; cursor: pointer; font-size: var(--pos-fs-meta); font-weight: 600; color: var(--pos-primary, inherit); }
 .pos-received-cheers { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pos-space-2); padding: var(--pos-space-3) var(--pos-space-4); }
 .pos-wish-templates { display: grid; gap: var(--pos-space-4); align-items: start; }
 .pos-wish-kinds { display: grid; padding: var(--pos-space-2); }
@@ -6413,7 +6413,7 @@ button.pos-cheer:focus-visible { outline: 2px solid var(--pos-focus); outline-of
 .pos-wish-kind:focus-visible { outline: 2px solid var(--pos-focus); outline-offset: -2px; }
 .pos-wish-form { display: grid; gap: var(--pos-space-4); min-width: 0; }
 .pos-wish-preview { display: grid; justify-items: center; gap: var(--pos-space-3); padding: var(--pos-space-5) var(--pos-space-4); text-align: center; overflow-wrap: anywhere; }
-.pos-wish-preview-emoji { font-size: 44px; line-height: 1.2; }
+.pos-wish-preview-emoji { font-size: var(--pos-fs-display); line-height: 1.2; }
 .pos-wish-preview-title { font-size: var(--pos-fs-lead); line-height: var(--pos-lh-lead); font-weight: var(--pos-fw-semibold); color: var(--pos-text); }
 @media (min-width: 900px) { .pos-wish-templates { grid-template-columns: 220px minmax(0, 1fr); } .pos-wish-preview { grid-column: 2; } }
 @media (min-width: 1280px) { .pos-wish-templates { grid-template-columns: 220px minmax(0, 1fr) minmax(260px, 360px); } .pos-wish-preview { grid-column: 3; } }
