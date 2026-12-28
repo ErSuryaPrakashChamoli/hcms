@@ -6390,6 +6390,77 @@ a.pos-folder-file-name:hover { text-decoration: underline; }
 .pos-obg-table tbody tr:last-child > * { border-bottom: 0; }
 @media (max-width: 640px) { .pos-obg-table tr > :first-child { min-width: 128px; } }
 
+/* ------------------------------------------------------------------ AD. Home: Attendance (2026-12-27)
+ * Who is in today, the last seven days and the month to date (TeamAvailability). The chart uses the attendance
+ * calendar's tones (K); a missed punch is striped, since the person was there.
+ */
+.pos-avail { transition: opacity var(--pos-dur-1) var(--pos-ease); }
+.pos-avail.is-loading { opacity: 0.6; }
+.pos-avail-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pos-space-2) var(--pos-space-3); }
+.pos-avail-dates { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pos-space-1); }
+.pos-avail-date { height: 34px; padding: 0 10px; border: 0; border-radius: var(--pos-radius-md); font-size: var(--pos-fs-meta); color: var(--pos-text); background: var(--pos-surface); box-shadow: inset 0 0 0 1px var(--pos-border-strong); }
+.pos-avail-date:focus { outline: none; box-shadow: var(--pos-focus-ring); }
+.pos-avail-block { display: grid; gap: var(--pos-space-3); align-content: start; min-width: 0; }
+.pos-avail-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pos-space-2); }
+.pos-avail-pair { display: grid; gap: var(--pos-space-5) var(--pos-space-6); }
+@container pos-home-card (min-width: 700px) { .pos-avail-pair:not(.is-solo) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
+.pos-avail-now { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pos-space-4) var(--pos-space-6); }
+.pos-avail-now > .pos-avail-figures { flex: 1 1 320px; }
+.pos-avail-hero { display: flex; align-items: baseline; gap: var(--pos-space-2); margin: 0; }
+.pos-avail-hero-value { font-size: var(--pos-fs-display); line-height: var(--pos-lh-display); font-weight: var(--pos-fw-semibold); color: var(--pos-text); }
+.pos-avail-hero-of { font-size: var(--pos-fs-body); color: var(--pos-text-secondary); }
+.pos-avail-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: var(--pos-space-3); margin: 0; }
+.pos-avail-figures > div { display: grid; gap: 2px; align-content: start; }
+.pos-avail-figures dt { font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-secondary); }
+.pos-avail-figures dd { margin: 0; font-size: var(--pos-fs-glance); line-height: var(--pos-lh-glance); font-weight: var(--pos-fw-semibold); color: var(--pos-text); }
+.pos-avail-figures dd .pos-status { font-size: var(--pos-fs-body); }
+
+.pos-avail-chart { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; }
+.pos-avail-col { position: relative; display: grid; justify-items: center; gap: 4px; min-width: 0; border-radius: var(--pos-radius-sm); outline: none; }
+.pos-avail-col:hover { background: var(--pos-state-hover); }
+.pos-avail-col:focus-visible { box-shadow: var(--pos-focus-ring); }
+.pos-avail-cap { height: var(--pos-lh-caption); font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); color: var(--pos-text-secondary); }
+.pos-avail-plot { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 140px; border-bottom: 1px solid var(--pos-chart-grid); }
+.pos-avail-stack { display: flex; flex-direction: column; gap: 2px; width: min(24px, 80%); border-radius: var(--pos-radius-sm) var(--pos-radius-sm) 0 0; overflow: hidden; }
+.pos-avail-stack > span { flex: 1 1 0; min-height: 2px; }
+.pos-avail-tick { font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); text-align: center; color: var(--pos-text-muted); }
+.pos-avail-chart[data-many='true'] .pos-avail-cap { visibility: hidden; }
+.pos-avail [data-seg='present'] { background: var(--pos-cal-present); }
+.pos-avail [data-seg='missed'] { background: repeating-linear-gradient(45deg, var(--pos-cal-present) 0 3px, var(--pos-cal-present-soft) 3px 6px); }
+.pos-avail [data-seg='half_day'] { background: var(--pos-cal-half); }
+.pos-avail [data-seg='leave'] { background: var(--pos-cal-leave); }
+.pos-avail [data-seg='absent'] { background: var(--pos-cal-absent); }
+.pos-avail [data-seg='rest'] { background: var(--pos-border-strong); }
+.pos-avail-tip { position: absolute; bottom: calc(100% - 20px); inset-inline-start: 50%; z-index: 3; display: none; gap: 2px; width: max-content; padding: var(--pos-space-2) var(--pos-space-3); transform: translateX(-50%);
+    border-radius: var(--pos-radius-md); font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); color: var(--pos-text); background: var(--pos-surface-elevated); box-shadow: var(--pos-shadow-2), inset 0 0 0 1px var(--pos-border); pointer-events: none; }
+.pos-avail-col:is(:hover, :focus-visible) .pos-avail-tip { display: grid; }
+.pos-avail-col:first-child .pos-avail-tip { inset-inline-start: 0; transform: none; }
+.pos-avail-col:last-child .pos-avail-tip { inset-inline: auto 0; transform: none; }
+.pos-avail-legend { display: flex; flex-wrap: wrap; gap: var(--pos-space-1) var(--pos-space-4); margin: var(--pos-space-3) 0 0; padding: 0; list-style: none; font-size: var(--pos-fs-meta); color: var(--pos-text-secondary); }
+.pos-avail-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.pos-avail-key { width: 10px; height: 10px; border-radius: var(--pos-radius-sm); }
+
+/* One person: a tile a day, its state in words */
+.pos-avail-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pos-avail-strip > li { --pos-avail-tone: var(--pos-cal-off); --pos-avail-soft: var(--pos-cal-off-soft); display: grid; justify-items: start; padding: var(--pos-space-2); border-radius: var(--pos-radius-md); background: var(--pos-avail-soft); box-shadow: inset 0 2px 0 var(--pos-avail-tone); }
+.pos-avail-strip > li:is([data-state='present'], [data-state='duty'], [data-state='missed']) { --pos-avail-tone: var(--pos-cal-present); --pos-avail-soft: var(--pos-cal-present-soft); }
+.pos-avail-strip > li[data-state='half_day'] { --pos-avail-tone: var(--pos-cal-half); --pos-avail-soft: var(--pos-cal-half-soft); }
+.pos-avail-strip > li[data-state='leave'] { --pos-avail-tone: var(--pos-cal-leave); --pos-avail-soft: var(--pos-cal-leave-soft); }
+.pos-avail-strip > li[data-state='absent'] { --pos-avail-tone: var(--pos-cal-absent); --pos-avail-soft: var(--pos-cal-absent-soft); }
+.pos-avail-strip-day, .pos-avail-strip-state { font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); color: var(--pos-text-secondary); }
+.pos-avail-strip-date { font-size: var(--pos-fs-lead); line-height: var(--pos-lh-lead); font-weight: var(--pos-fw-semibold); color: var(--pos-text); }
+
+.pos-avail-scroll { max-height: 420px; overflow: auto; border-radius: var(--pos-radius-md); box-shadow: inset 0 0 0 1px var(--pos-border); }
+.pos-avail-scroll:focus-visible { outline: 2px solid var(--pos-focus); outline-offset: 2px; }
+.pos-avail-table { width: 100%; border-collapse: collapse; font-size: var(--pos-fs-meta); color: var(--pos-text); }
+.pos-avail-table :is(th, td) { padding: 8px 12px; text-align: start; white-space: nowrap; font-weight: var(--pos-fw-regular); }
+.pos-avail-table thead th { position: sticky; top: 0; z-index: 1; font-size: var(--pos-fs-caption); font-weight: var(--pos-fw-semibold); color: var(--pos-text-muted); background: var(--pos-surface-muted); }
+.pos-avail-table tbody th { font-weight: var(--pos-fw-medium); }
+.pos-avail-table tbody tr + tr > * { border-top: 1px solid var(--pos-border); }
+.pos-avail-table .is-num { text-align: end; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .pos-avail { transition: none; } }
+@media (forced-colors: active) { .pos-avail [data-seg] { forced-color-adjust: none; } }
+
 /* Celebrations: a card per occasion with the emojis colleagues send (x-pos.celebration), and the wish templates page */
 .pos-celebration { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--pos-space-3); padding: var(--pos-space-3) var(--pos-space-4); }
 .pos-celebration + .pos-celebration { box-shadow: inset 0 1px 0 var(--pos-border); }
@@ -6514,74 +6585,3 @@ button.pos-cheer:focus-visible { outline: 2px solid var(--pos-focus); outline-of
     .pos-chat-back { display: inline-grid; }
 }
 @media (prefers-reduced-motion: reduce) { .pos-call-pulse { animation: none; } }
-
-/* ------------------------------------------------------------------ AD. Home: Attendance (2026-12-27)
- * Who is in today, the last seven days and the month to date (TeamAvailability). The chart uses the attendance
- * calendar's tones (K); a missed punch is striped, since the person was there.
- */
-.pos-avail { transition: opacity var(--pos-dur-1) var(--pos-ease); }
-.pos-avail.is-loading { opacity: 0.6; }
-.pos-avail-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pos-space-2) var(--pos-space-3); }
-.pos-avail-dates { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pos-space-1); }
-.pos-avail-date { height: 34px; padding: 0 10px; border: 0; border-radius: var(--pos-radius-md); font-size: var(--pos-fs-meta); color: var(--pos-text); background: var(--pos-surface); box-shadow: inset 0 0 0 1px var(--pos-border-strong); }
-.pos-avail-date:focus { outline: none; box-shadow: var(--pos-focus-ring); }
-.pos-avail-block { display: grid; gap: var(--pos-space-3); align-content: start; min-width: 0; }
-.pos-avail-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pos-space-2); }
-.pos-avail-pair { display: grid; gap: var(--pos-space-5) var(--pos-space-6); }
-@container pos-home-card (min-width: 700px) { .pos-avail-pair:not(.is-solo) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
-.pos-avail-now { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pos-space-4) var(--pos-space-6); }
-.pos-avail-now > .pos-avail-figures { flex: 1 1 320px; }
-.pos-avail-hero { display: flex; align-items: baseline; gap: var(--pos-space-2); margin: 0; }
-.pos-avail-hero-value { font-size: var(--pos-fs-display); line-height: var(--pos-lh-display); font-weight: var(--pos-fw-semibold); color: var(--pos-text); }
-.pos-avail-hero-of { font-size: var(--pos-fs-body); color: var(--pos-text-secondary); }
-.pos-avail-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: var(--pos-space-3); margin: 0; }
-.pos-avail-figures > div { display: grid; gap: 2px; align-content: start; }
-.pos-avail-figures dt { font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-secondary); }
-.pos-avail-figures dd { margin: 0; font-size: var(--pos-fs-glance); line-height: var(--pos-lh-glance); font-weight: var(--pos-fw-semibold); color: var(--pos-text); }
-.pos-avail-figures dd .pos-status { font-size: var(--pos-fs-body); }
-
-.pos-avail-chart { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; }
-.pos-avail-col { position: relative; display: grid; justify-items: center; gap: 4px; min-width: 0; border-radius: var(--pos-radius-sm); outline: none; }
-.pos-avail-col:hover { background: var(--pos-state-hover); }
-.pos-avail-col:focus-visible { box-shadow: var(--pos-focus-ring); }
-.pos-avail-cap { height: var(--pos-lh-caption); font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); color: var(--pos-text-secondary); }
-.pos-avail-plot { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 140px; border-bottom: 1px solid var(--pos-chart-grid); }
-.pos-avail-stack { display: flex; flex-direction: column; gap: 2px; width: min(24px, 80%); border-radius: var(--pos-radius-sm) var(--pos-radius-sm) 0 0; overflow: hidden; }
-.pos-avail-stack > span { flex: 1 1 0; min-height: 2px; }
-.pos-avail-tick { font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); text-align: center; color: var(--pos-text-muted); }
-.pos-avail-chart[data-many='true'] .pos-avail-cap { visibility: hidden; }
-.pos-avail [data-seg='present'] { background: var(--pos-cal-present); }
-.pos-avail [data-seg='missed'] { background: repeating-linear-gradient(45deg, var(--pos-cal-present) 0 3px, var(--pos-cal-present-soft) 3px 6px); }
-.pos-avail [data-seg='half_day'] { background: var(--pos-cal-half); }
-.pos-avail [data-seg='leave'] { background: var(--pos-cal-leave); }
-.pos-avail [data-seg='absent'] { background: var(--pos-cal-absent); }
-.pos-avail [data-seg='rest'] { background: var(--pos-border-strong); }
-.pos-avail-tip { position: absolute; bottom: calc(100% - 20px); inset-inline-start: 50%; z-index: 3; display: none; gap: 2px; width: max-content; padding: var(--pos-space-2) var(--pos-space-3); transform: translateX(-50%);
-    border-radius: var(--pos-radius-md); font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); color: var(--pos-text); background: var(--pos-surface-elevated); box-shadow: var(--pos-shadow-2), inset 0 0 0 1px var(--pos-border); pointer-events: none; }
-.pos-avail-col:is(:hover, :focus-visible) .pos-avail-tip { display: grid; }
-.pos-avail-col:first-child .pos-avail-tip { inset-inline-start: 0; transform: none; }
-.pos-avail-col:last-child .pos-avail-tip { inset-inline: auto 0; transform: none; }
-.pos-avail-legend { display: flex; flex-wrap: wrap; gap: var(--pos-space-1) var(--pos-space-4); margin: var(--pos-space-3) 0 0; padding: 0; list-style: none; font-size: var(--pos-fs-meta); color: var(--pos-text-secondary); }
-.pos-avail-legend li { display: inline-flex; align-items: center; gap: 6px; }
-.pos-avail-key { width: 10px; height: 10px; border-radius: var(--pos-radius-sm); }
-
-/* One person: a tile a day, its state in words */
-.pos-avail-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
-.pos-avail-strip > li { --pos-avail-tone: var(--pos-cal-off); --pos-avail-soft: var(--pos-cal-off-soft); display: grid; justify-items: start; padding: var(--pos-space-2); border-radius: var(--pos-radius-md); background: var(--pos-avail-soft); box-shadow: inset 0 2px 0 var(--pos-avail-tone); }
-.pos-avail-strip > li:is([data-state='present'], [data-state='duty'], [data-state='missed']) { --pos-avail-tone: var(--pos-cal-present); --pos-avail-soft: var(--pos-cal-present-soft); }
-.pos-avail-strip > li[data-state='half_day'] { --pos-avail-tone: var(--pos-cal-half); --pos-avail-soft: var(--pos-cal-half-soft); }
-.pos-avail-strip > li[data-state='leave'] { --pos-avail-tone: var(--pos-cal-leave); --pos-avail-soft: var(--pos-cal-leave-soft); }
-.pos-avail-strip > li[data-state='absent'] { --pos-avail-tone: var(--pos-cal-absent); --pos-avail-soft: var(--pos-cal-absent-soft); }
-.pos-avail-strip-day, .pos-avail-strip-state { font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); color: var(--pos-text-secondary); }
-.pos-avail-strip-date { font-size: var(--pos-fs-lead); line-height: var(--pos-lh-lead); font-weight: var(--pos-fw-semibold); color: var(--pos-text); }
-
-.pos-avail-scroll { max-height: 420px; overflow: auto; border-radius: var(--pos-radius-md); box-shadow: inset 0 0 0 1px var(--pos-border); }
-.pos-avail-scroll:focus-visible { outline: 2px solid var(--pos-focus); outline-offset: 2px; }
-.pos-avail-table { width: 100%; border-collapse: collapse; font-size: var(--pos-fs-meta); color: var(--pos-text); }
-.pos-avail-table :is(th, td) { padding: 8px 12px; text-align: start; white-space: nowrap; font-weight: var(--pos-fw-regular); }
-.pos-avail-table thead th { position: sticky; top: 0; z-index: 1; font-size: var(--pos-fs-caption); font-weight: var(--pos-fw-semibold); color: var(--pos-text-muted); background: var(--pos-surface-muted); }
-.pos-avail-table tbody th { font-weight: var(--pos-fw-medium); }
-.pos-avail-table tbody tr + tr > * { border-top: 1px solid var(--pos-border); }
-.pos-avail-table .is-num { text-align: end; font-variant-numeric: tabular-nums; }
-@media (prefers-reduced-motion: reduce) { .pos-avail { transition: none; } }
-@media (forced-colors: active) { .pos-avail [data-seg] { forced-color-adjust: none; } }
