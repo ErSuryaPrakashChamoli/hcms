@@ -17,16 +17,23 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * employee type): a series may also name an employment type; a hire takes company + type, then company, then type
  * (all companies), then the default. `next_number` is the counter, moved by
  * EmployeeCodeGenerator under a row lock without an audit row per hire (the hire itself is audited); an admin's edit
- * is audited. A series never goes back: saving it moves next_number past the highest code already used in its pattern.
+ * is audited. `purpose`: employee codes, or the temporary IDs of joiners a recruitment system hands over (JoinerCodes);
+ * each has its own series per company. A series never goes back: saving it moves next_number past the highest code already used in its pattern.
  */
-#[Fillable(['tenant_id', 'company_id', 'employment_type_id', 'prefix', 'suffix', 'digits', 'next_number', 'allow_manual'])]
+#[Fillable(['tenant_id', 'company_id', 'employment_type_id', 'purpose', 'prefix', 'suffix', 'digits', 'next_number', 'allow_manual'])]
 class EmployeeCodeSeries extends Model
 {
     use Auditable, BelongsToTenant;
 
+    public const EMPLOYEE = 'employee';
+
+    public const TEMPORARY = 'temporary';
+
+    public const PURPOSES = [self::EMPLOYEE => 'Employee code', self::TEMPORARY => 'Temporary ID'];
+
     protected $table = 'employee_code_series';
 
-    protected $attributes = ['prefix' => '', 'suffix' => '', 'digits' => 5, 'next_number' => 1, 'allow_manual' => true];
+    protected $attributes = ['purpose' => self::EMPLOYEE, 'prefix' => '', 'suffix' => '', 'digits' => 5, 'next_number' => 1, 'allow_manual' => true];
 
     protected static function booted(): void
     {
@@ -49,7 +56,12 @@ class EmployeeCodeSeries extends Model
         $company = $this->company_id ? $this->loadMissing('company')->company : null;
         $type = $this->employment_type_id ? $this->loadMissing('employmentType')->employmentType : null;
 
-        return ($company?->name ?? 'All companies').($type ? ' · '.$type->name : '').' · '.$this->pattern();
+        return ($company?->name ?? 'All companies').($type ? ' · '.$type->name : '').($this->isTemporary() ? ' · Temporary ID' : '').' · '.$this->pattern();
+    }
+
+    public function isTemporary(): bool
+    {
+        return $this->purpose === self::TEMPORARY;
     }
 
     public function company(): BelongsTo

@@ -434,7 +434,7 @@ class CreateEmployee extends PeopleCreateRecord
         }
         $series = app(EmployeeCodeGenerator::class)->seriesFor($companyId, $employmentTypeId);
         $taken = '';
-        $byType = $employmentTypeId === null && EmployeeCodeSeries::query()->whereNotNull('employment_type_id')
+        $byType = $employmentTypeId === null && EmployeeCodeSeries::query()->where('purpose', EmployeeCodeSeries::EMPLOYEE)->whereNotNull('employment_type_id')
             ->where(fn ($q) => $q->whereNull('company_id')->orWhere('company_id', $companyId))->exists()
             ? ' It follows the employment type.' : '';
 

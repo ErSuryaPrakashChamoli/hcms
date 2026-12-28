@@ -66,7 +66,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  * effective-dated EmployeePosition history; reporting lines are ReportingRelationships.
  */
 #[UseFactory(EmployeeFactory::class)]
-#[Fillable(['tenant_id', 'person_id', 'user_id', 'employee_code', 'device_user_id', 'lifecycle_state', 'source', 'external_reference', 'joining_date', 'expected_joining_date', 'offer_accepted_at', 'probation_end_date', 'confirmation_date', 'exit_date', 'work_email', 'work_phone_country_code', 'work_phone', 'metadata'])]
+#[Fillable(['tenant_id', 'person_id', 'user_id', 'employee_code', 'code_is_temporary', 'device_user_id', 'lifecycle_state', 'source', 'external_reference', 'joining_date', 'expected_joining_date', 'offer_accepted_at', 'probation_end_date', 'confirmation_date', 'exit_date', 'work_email', 'work_phone_country_code', 'work_phone', 'metadata'])]
 class Employee extends Model
 {
     use Auditable, BelongsToTenant, HasCustomFields, HasFactory;
@@ -99,6 +99,10 @@ class Employee extends Model
             if ($employee->isDirty('lifecycle_state') && ! LifecycleEngine::isMutating()) {
                 throw InvalidLifecycleTransitionException::directMutation($employee);
             }
+            // A code given in place of a joiner's temporary ID (JoinerCodes) is their employee code.
+            if ($employee->isDirty('employee_code') && ! $employee->isDirty('code_is_temporary') && $employee->code_is_temporary) {
+                $employee->code_is_temporary = false;
+            }
         });
 
         // HROne parity MS-4: the work phone in E.164 when it has a country code (as typed without one, as before); a blank
@@ -122,6 +126,7 @@ class Employee extends Model
     {
         return [
             'lifecycle_state' => LifecycleState::class,
+            'code_is_temporary' => 'boolean',
             'joining_date' => 'date',
             'expected_joining_date' => 'date',
             'offer_accepted_at' => 'datetime',

@@ -298,7 +298,7 @@ MD;
 
     private const WEBHOOK_NOTES = [
         'employee.created' => 'The joiner exists (or HR linked an earlier employee: `returning: true`). Carries `employee_id`, `employee_code`, `source: rms`, `external_references`.',
-        'employee.joined' => 'HR marked them as joined (or re-employed them). Carries `effective_date` and `joining_date`.',
+        'employee.joined' => 'HR marked them as joined (or re-employed them). Carries `effective_date` and `joining_date`. `employee_code` is their employee code, made at this moment: until then it is a temporary ID, so match people by `employee_id`.',
         'employee.not_joined' => 'They will not join (HR, or your withdrawal / decline). Carries `not_joined_reason` (code) and its label.',
         'employee.joining_date_changed' => 'The expected joining date moved in HumIQ. Carries `expected_joining_date` and the previous one.',
         'handover.on_hold' => 'An event of yours is parked. Carries your references and `reasons` [{`code`, `action_by` (`sender`: send it again with the value fixed; `humiq`: HR settles it), `message`}].',

@@ -1,10 +1,13 @@
 <?php
 
 use App\Domain\Audit\Models\AuditEvent;
+use App\Domain\Employment\Actions\ChangeEmployeeCodeAction;
 use App\Domain\Employment\Actions\ConfirmJoiningAction;
 use App\Domain\Employment\Actions\RehireEmployeeAction;
 use App\Domain\Employment\Models\Employee;
+use App\Domain\Employment\Models\EmployeeCodeSeries;
 use App\Domain\Employment\Models\RecruitmentHandOver;
+use App\Domain\Employment\Services\JoinerCodes;
 use App\Domain\Employment\Services\UpcomingJoiners;
 use App\Domain\Enterprise\Models\WebhookDelivery;
 use App\Domain\Exit\Models\ExitCase;
@@ -281,6 +284,50 @@ it('applies the events of one application in order: a later event waits for a pa
 
     expect(($this->event)('evt-1')->status)->toBe('succeeded')->and(($this->event)('evt-2')->status)->toBe('succeeded')
         ->and(($this->joiner)()->expected_joining_date->toDateString())->toBe('2027-01-20');
+});
+
+it('makes the employee code when HR marks the joiner as joined, and tells RMS with employee.joined', function () {
+    $series = EmployeeCodeSeries::query()->create(['company_id' => $this->company->id, 'prefix' => 'FA', 'digits' => 4, 'next_number' => 635]);
+    EmployeeCodeSeries::query()->create(['company_id' => $this->company->id, 'purpose' => EmployeeCodeSeries::TEMPORARY, 'prefix' => 'TF', 'digits' => 4]);
+    ($this->send)('evt-1', 'offer.released', rmsPayload());
+    ($this->send)('evt-2', 'offer.released', rmsPayload(['candidate' => RAVI, 'application_id' => 'APP-0002', 'offer' => ['id' => 'OFF-0002']]));
+    [$first, $second] = Employee::query()->where('source', 'rms')->orderBy('id')->get()->all();
+
+    expect([$first->employee_code, $second->employee_code])->toBe(['TF0001', 'TF0002'])
+        ->and($second->code_is_temporary)->toBeTrue()
+        ->and($series->fresh()->next_number)->toBe(635);
+
+    // The first never comes: no number is used up.
+    app(UpcomingJoiners::class)->markNotJoining($first, 'compensation', null, $this->hr);
+    app(ConfirmJoiningAction::class)->handle(rmsDetailsChecked($second), today(), 'Joined');
+
+    expect($second->fresh())->employee_code->toBe('FA0635')->code_is_temporary->toBeFalse()->device_user_id->toBeNull()
+        ->and(WebhookDelivery::query()->where('event', 'employee.joined')->where('webhook_endpoint_id', $this->rms['endpoint']->id)->sole()->payload['data'])
+        ->toMatchArray(['employee_id' => $second->id, 'employee_code' => 'FA0635'])
+        ->and($series->fresh()->next_number)->toBe(636);
+});
+
+it('numbers temporary IDs by the series of the company handed over into, else the default one, else the hand-over', function () {
+    ($this->send)('evt-1', 'offer.released', rmsPayload());
+    expect(($this->joiner)())->employee_code->toMatch('/^TEMP-\d{5}$/')->code_is_temporary->toBeTrue();
+
+    $other = Company::factory()->create(['name' => 'Markedge']);
+    EmployeeCodeSeries::query()->create(['company_id' => $other->id, 'purpose' => EmployeeCodeSeries::TEMPORARY, 'prefix' => 'TM', 'digits' => 4]);
+    EmployeeCodeSeries::query()->create(['company_id' => null, 'purpose' => EmployeeCodeSeries::TEMPORARY, 'prefix' => 'T-', 'digits' => 3]);
+    ($this->send)('evt-2', 'offer.released', rmsPayload(['candidate' => RAVI, 'application_id' => 'APP-0002', 'offer' => ['id' => 'OFF-0002']]));
+
+    expect(($this->joiner)()->employee_code)->toBe('T-001')
+        ->and(app(JoinerCodes::class)->temporary(RecruitmentHandOver::query()->latest('id')->first(), $other->id, null))->toBe('TM0001');
+});
+
+it('keeps an employee code HR typed before the joiner joined', function () {
+    ($this->send)('evt-1', 'offer.released', rmsPayload());
+    $employee = ($this->joiner)();
+    app(ChangeEmployeeCodeAction::class)->handle($employee, 'FA0700', $this->hr, 'Chosen by HR');
+
+    app(ConfirmJoiningAction::class)->handle(rmsDetailsChecked($employee->refresh()), today(), 'Joined');
+
+    expect($employee->fresh())->employee_code->toBe('FA0700')->code_is_temporary->toBeFalse()->device_user_id->toBeNull();
 });
 
 it('follows HR: marked as joined or as not joining in HumIQ, RMS hears it', function () {

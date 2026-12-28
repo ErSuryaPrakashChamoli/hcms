@@ -609,7 +609,7 @@ class ViewEmployee extends PeopleViewRecord
             ->action(function (Employee $record, array $data) {
                 try {
                     app(ConfirmJoiningAction::class)->handle($record, $data['joining_date'], AuditReasonField::extract($data));
-                    Notification::make()->success()->title('Joined')->body('Now in probation.')->send();
+                    Notification::make()->success()->title('Joined')->body("Employee code {$record->refresh()->employee_code}. Now in probation.")->send();
                 } catch (InvalidLifecycleTransitionException $e) {
                     Notification::make()->danger()->title('Not yet')->body($e->getMessage())->persistent()->send();
                 }

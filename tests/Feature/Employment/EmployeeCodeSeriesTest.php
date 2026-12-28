@@ -152,6 +152,19 @@ it('lets people setup admins configure one series per company and one default, a
         ->and(AuditEvent::query()->where('entity_type', EmployeeCodeSeries::class)->where('entity_id', (string) $india->id)->where('action', 'UPDATE')->value('reason'))->toBe('Rebrand');
 });
 
+it('lets admins set a temporary ID series per company beside its employee codes, never in the same pattern', function () {
+    EmployeeCodeSeries::create(['company_id' => $this->india->id, 'prefix' => 'FA', 'digits' => 4, 'next_number' => 635]);
+    $create = fn (array $data) => Livewire::test(ManageEmployeeCodeSeries::class)->callAction('create', data: $data + ['purpose' => 'temporary', 'digits' => 4, 'next_number' => 1]);
+
+    $create(['company_id' => $this->india->id, 'prefix' => 'fa'])->assertHasActionErrors(['prefix']);
+    $create(['company_id' => $this->india->id, 'prefix' => 'TF'])->assertHasNoActionErrors()->assertSee('TF0001')->assertSee('Temporary ID');
+    $create(['company_id' => $this->india->id, 'prefix' => 'TX'])->assertHasActionErrors(['company_id']);
+    $create(['company_id' => $this->uk->id, 'prefix' => 'TM'])->assertHasNoActionErrors()->assertSee('TM0001');
+
+    // Employee codes never come from a temporary series.
+    expect(hireInto($this->india)->employee_code)->toBe('FA0635')->and(hireInto($this->uk)->employee_code)->toBe('EMP00001');
+});
+
 it('keeps the series screen to people setup permissions and each tenant to its own series', function () {
     EmployeeCodeSeries::create(['company_id' => $this->india->id, 'prefix' => 'MKT-', 'digits' => 4]);
 

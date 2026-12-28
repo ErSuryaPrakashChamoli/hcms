@@ -63,6 +63,7 @@ final class CreatePreEmployeeAction
             $employee = new Employee([
                 'person_id' => $person->id,
                 'employee_code' => $payload['employee_code'] ?? $this->codes->next($position['company_id'], isset($position['employment_type_id']) ? (int) $position['employment_type_id'] : null),
+                'code_is_temporary' => isset($payload['employee_code']) && ($payload['code_is_temporary'] ?? false),
                 'lifecycle_state' => LifecycleState::PreEmployee,
                 'source' => $payload['source'] ?? 'rms',
                 'external_reference' => $reference,
