@@ -81,7 +81,7 @@ class CompensationChangeResource extends Resource
                 TextColumn::make('previous_ctc_annual')->label('From CTC')->numeric(2)->placeholder('—'),
                 TextColumn::make('ctc_annual')->label('Proposed CTC')->numeric(2)->description(fn (CompensationChange $record) => $record->currency),
                 TextColumn::make('increase')->label('Annual increase')->state(fn (CompensationChange $record) => $record->previous_ctc_annual === null ? null : $record->annualIncrease())->numeric(2)->placeholder('—'),
-                TextColumn::make('proposer.name')->label('Proposed by')->wrap()->toggleable(),
+                TextColumn::make('proposer.name')->label('Proposed by')->placeholder(fn (CompensationChange $record): ?string => config("humiq.compensation.sources.{$record->source}"))->wrap()->toggleable(),
                 TextColumn::make('approver.name')->label('Approved by')->placeholder('—')->wrap()->toggleable(),
                 TextColumn::make('reference')->limit(10)->tooltip(fn (CompensationChange $record) => $record->reference)->toggleable(isToggledHiddenByDefault: true),
                 // HROne parity PO-2 (§25.2.3 #1): request date and the tax regime of the employee's declaration this financial year.

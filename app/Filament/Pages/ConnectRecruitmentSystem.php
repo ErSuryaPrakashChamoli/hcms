@@ -85,7 +85,7 @@ class ConnectRecruitmentSystem extends Page implements HasSchemas
         abort_unless(static::canAccess(), 403);
         $companies = Company::query()->orderBy('name')->pluck('id')->all();
         $this->form->fill(['name' => 'RecruitmentEdge', 'code' => IntegrationSystem::query()->where('code', 'rms')->exists() ? '' : 'rms',
-            'company_ids' => count($companies) === 1 ? $companies : [], 'create_on' => 'handed_over', 'invite_preboarding' => false]);
+            'company_ids' => count($companies) === 1 ? $companies : [], 'create_on' => 'handed_over', 'invite_preboarding' => false, 'assign_salary' => true]);
     }
 
     public function form(Schema $schema): Schema
@@ -105,6 +105,8 @@ class ConnectRecruitmentSystem extends Page implements HasSchemas
                 Step::make('Joiners')->icon(Heroicon::OutlinedUserPlus)->schema([
                     Radio::make('create_on')->label('Create the upcoming joiner')->options(RecruitmentConnections::CREATE_ON)->required(),
                     Toggle::make('invite_preboarding')->label('Offer the profile-completion mail for new joiners'),
+                    Toggle::make('assign_salary')->label('Assign the salary approved in recruitment by itself')->default(true)
+                        ->helperText('When the person is marked as joined, without another approval here. Off: HR assigns it.'),
                 ]),
                 Step::make('Receiver')->icon(Heroicon::OutlinedArrowUturnLeft)->schema([
                     TextInput::make('webhook_url')->label('Webhook receiver URL')->url()->maxLength(2048)
@@ -126,7 +128,7 @@ class ConnectRecruitmentSystem extends Page implements HasSchemas
         try {
             $made = app(RecruitmentConnections::class)->connect([
                 'code' => strtolower(trim((string) $data['code'])), 'name' => trim((string) $data['name']), 'company_ids' => (array) $data['company_ids'],
-                'create_on' => (string) $data['create_on'], 'invite_preboarding' => (bool) ($data['invite_preboarding'] ?? false), 'webhook_url' => (string) $data['webhook_url'],
+                'create_on' => (string) $data['create_on'], 'invite_preboarding' => (bool) ($data['invite_preboarding'] ?? false), 'assign_salary' => (bool) ($data['assign_salary'] ?? true), 'webhook_url' => (string) $data['webhook_url'],
             ], auth()->user());
         } catch (IntegrationRejected|RuntimeException $e) {
             Notification::make()->danger()->title('Not connected')->body($e->getMessage())->send();

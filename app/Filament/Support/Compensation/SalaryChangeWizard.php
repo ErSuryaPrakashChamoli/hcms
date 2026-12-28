@@ -14,6 +14,7 @@ use App\Domain\Compliance\Support\StateLevies;
 use App\Domain\Compliance\Support\StatutoryContext;
 use App\Domain\Employment\Actions\ChangeStatutoryApplicabilityAction;
 use App\Domain\Employment\Models\Employee;
+use App\Domain\Employment\Services\RecruitmentOfferedPay;
 use App\Domain\Employment\Services\SensitiveAccessAuditor;
 use App\Domain\Enterprise\Services\CurrencyRates;
 use App\Domain\Identity\Scopes\AccessScope;
@@ -122,7 +123,8 @@ final class SalaryChangeWizard
     /**
      * Step 2. "Revise on" CTC (a year), gross pay or net pay (a month); "How" a hike %, a new amount or (a structure change
      * only) the salary in force kept. An edit keeps the date of the salary in force and is a correction. `$from`: the first
-     * day of the pay month the salary is wanted for.
+     * day of the pay month the salary is wanted for. A first salary starts from the pay agreed in recruitment, when the
+     * employee came from there (owner, 2026-12-28).
      *
      * @return list<mixed>
      */
@@ -138,8 +140,11 @@ final class SalaryChangeWizard
         };
         $basis = fn (Get $get): string => array_key_exists((string) $get('basis'), SalaryRevisions::BASES) ? (string) $get('basis') : 'ctc';
         $word = fn (Get $get): string => $basis($get) === 'ctc' ? 'CTC' : mb_strtolower(SalaryRevisions::BASES[$basis($get)]);
+        $offers = app(RecruitmentOfferedPay::class);
+        $offered = $purpose === 'assign' ? $offers->handOver($record) : null;
 
         return [
+            ...($offered !== null ? [Text::make('Filled in from the pay agreed in '.($offered->system?->name ?? 'recruitment').'. '.$offers->note($offered))] : []),
             Grid::make(['default' => 1, 'md' => 2])->schema([
                 Select::make('change_type')->label('Change type')->options((array) config('humiq.compensation.change_types'))->required()
                     ->default(match ($purpose) {
@@ -152,7 +157,7 @@ final class SalaryChangeWizard
                     ->helperText($correct ? 'Replaces the salary in force from its own date.' : null),
                 Select::make('salary_structure_id')->label('Salary structure (pay group)')->required()->live()
                     ->options(fn (Get $get) => self::structureOptions($record, $current, $get('effective_from') ?? self::defaultDate($record, $current, $purpose, $from)))
-                    ->default($current !== null ? 'keep' : app(StructureMatches::class)->best($record, self::defaultDate($record, $current, $purpose, $from))?->structure->id),
+                    ->default($current !== null ? 'keep' : ($offered !== null ? $offers->structureId($offered) : null) ?? app(StructureMatches::class)->best($record, self::defaultDate($record, $current, $purpose, $from))?->structure->id),
                 Radio::make('basis')->label($purpose === 'revise' ? 'Revise on' : 'Give the salary as')->options(SalaryRevisions::BASES)->default('ctc')->required()->inline()->live()
                     ->helperText('CTC is for a year, gross and take-home for a month before income tax.'),
                 Radio::make('ctc_mode')->label('How')->options($modes)->required()->live()->inline()
@@ -165,23 +170,23 @@ final class SalaryChangeWizard
                 TextInput::make('ctc_annual')->label('Annual CTC')->numeric()->minValue(1)->maxValue(999999999999)->live(debounce: 600)
                     ->visible(fn (Get $get) => $get('ctc_mode') === 'amount' && $basis($get) === 'ctc')
                     ->helperText('Worked out for structures built from component amounts.')
-                    ->default($current?->ctcAnnual),
+                    ->default($current?->ctcAnnual ?? $offered?->offered_ctc),
                 TextInput::make('target_monthly')->label(fn (Get $get) => 'New '.$word($get).($basis($get) === 'net' ? '' : ' (a month)'))->numeric()->minValue(1)->maxValue(99999999999)->live(debounce: 600)
                     ->visible(fn (Get $get) => $get('ctc_mode') === 'amount' && $basis($get) !== 'ctc')
                     ->required(fn (Get $get) => $get('ctc_mode') === 'amount' && $basis($get) !== 'ctc'),
                 Select::make('currency')->options(array_combine($currencies, $currencies) ?: [])->required(fn (Get $get) => $get('ctc_mode') === 'amount')
-                    ->visible(fn (Get $get) => $get('ctc_mode') === 'amount')->default($current?->currency ?? $base)->live(),
+                    ->visible(fn (Get $get) => $get('ctc_mode') === 'amount')->default($current?->currency ?? (in_array($offered?->offer_currency, $currencies, true) ? $offered->offer_currency : $base))->live(),
                 View::make('filament.compensation.salary-change-impact')->columnSpanFull()
                     ->visible(fn (Get $get) => filled($get('ctc_mode')))
                     ->viewData(fn (Get $get) => self::impact($record, self::formState($get), $purpose)),
-                TextInput::make('variable_target_annual')->label('Variable pay target (a year)')->numeric()->minValue(0)->default($current?->variableTargetAnnual),
+                TextInput::make('variable_target_annual')->label('Variable pay target (a year)')->numeric()->minValue(0)->default($current?->variableTargetAnnual ?? ((float) $offered?->offered_variable_pay > 0 ? $offered->offered_variable_pay : null)),
             ]),
             Section::make('Fixed amounts and inputs')
                 ->collapsible()->collapsed()->schema([
                     KeyValue::make('component_values')->hiddenLabel()->keyLabel('Component code')->valueLabel('Amount (a month)')
                         ->default($current?->componentValues ?? []),
                 ]),
-            Textarea::make('reason')->label('Reason (shown with the change)')->required()->maxLength(2000),
+            Textarea::make('reason')->label('Reason (shown with the change)')->default($offered !== null ? $offers->reason($offered) : null)->required()->maxLength(2000),
             Textarea::make('internal_notes')->label('Internal notes (never shown to the employee)')->maxLength(2000),
             Toggle::make('submit')->label('Submit for review now')->default(true)
                 ->helperText('Other people review, approve and execute it.'),
@@ -219,7 +224,8 @@ final class SalaryChangeWizard
 
         return match ($purpose) {
             'correct' => ($current?->effectiveFrom ?? today())->toDateString(),
-            'assign' => $record->joining_date !== null ? $record->joining_date->copy()->max(today()->startOfMonth())->toDateString() : today()->toDateString(),
+            'assign' => ($joins = $record->joining_date ?? app(RecruitmentOfferedPay::class)->handOver($record)?->expected_joining_date) !== null
+                ? $joins->copy()->max(today()->startOfMonth())->toDateString() : today()->toDateString(),
             default => now()->startOfMonth()->addMonth()->toDateString(),
         };
     }

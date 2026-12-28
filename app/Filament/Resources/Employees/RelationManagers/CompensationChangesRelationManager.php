@@ -57,7 +57,7 @@ class CompensationChangesRelationManager extends RelationManager
                 TextColumn::make('ctc_annual')->label('Proposed CTC')->numeric(2)->description(fn (CompensationChange $record) => $record->currency),
                 TextColumn::make('structure.name')->label('Structure')->toggleable(),
                 TextColumn::make('reason')->wrap()->limit(80)->toggleable(),
-                TextColumn::make('proposer.name')->label('Proposed by'),
+                TextColumn::make('proposer.name')->label('Proposed by')->placeholder(fn (CompensationChange $record): ?string => config("humiq.compensation.sources.{$record->source}")),
                 TextColumn::make('reviewer.name')->label('Reviewed by')->placeholder('—')->toggleable(),
                 TextColumn::make('approver.name')->label('Approved by')->placeholder('—')->toggleable(),
                 TextColumn::make('executor.name')->label('Executed by')->placeholder('—')->toggleable(),

@@ -9,6 +9,7 @@ use App\Domain\Compensation\Services\CompensationAccess;
 use App\Domain\Compensation\Services\SalaryAssignments;
 use App\Domain\Compensation\Services\SalaryRevisions;
 use App\Domain\Employment\Models\Employee;
+use App\Domain\Employment\Services\RecruitmentOfferedPay;
 use App\Domain\Employment\Services\SensitiveAccessAuditor;
 use App\Domain\Identity\Services\AccessScopes;
 use App\Domain\Letters\Services\Letters;
@@ -45,6 +46,9 @@ use Throwable;
  * contributions, CTC and the variable target), the statutory details payroll applies, the salary checks, and the analysis
  * of every revision since joining (how many, by how much, how often). The rows of that story stay in the Salary history
  * list under it, each with its change and a line-by-line Compare.
+ *
+ * Before the first salary, a full reader sees the pay agreed in the recruitment system (owner, 2026-12-28: it was only on
+ * the connection's page), and Assign salary starts from it.
  *
  * From here, for someone who may propose compensation: Assign salary (none yet), Revise salary (a hike % or a new amount
  * on CTC, gross or net pay) and Edit salary in force (a correction on its own date) — the shared SalaryChangeWizard,
@@ -147,6 +151,7 @@ class CurrentSalary extends Component implements HasActions, HasSchemas
         }
         $open = $full ? SalaryChangeWizard::openRequest($employee) : null;
         $openPercent = $open !== null && $snapshot !== null && $open->currency === $snapshot->currency ? SalaryRevisions::percent($snapshot->ctcAnnual, (float) $open->ctc_annual) : null;
+        $offered = $full && $snapshot === null && $next === null && $open === null ? $this->offered() : null;
         $plans = VariablePayPlan::query()->with('component:id,name')->where('employee_id', $employee->id)->where('status', 'active')->orderBy('id')->get()
             ->map(fn (VariablePayPlan $plan) => ['name' => $plan->name ?: (string) $plan->component?->name, 'total' => array_sum($plan->targets()), 'months' => count($plan->targets())])->all();
 
@@ -160,7 +165,34 @@ class CurrentSalary extends Component implements HasActions, HasSchemas
             'requestsUrl' => CompensationChangesRelationManager::canViewForRecord($employee, $this->pageClass) ? '#list-CompensationChangesRelationManager' : null,
             'historyUrl' => CompensationRelationManager::canViewForRecord($employee, $this->pageClass) ? '#list-CompensationRelationManager' : null,
             'auditUrl' => $full && $user->hasPermission('audit.view') ? ChangeIntelligencePage::getUrl(['employee' => $employee->id]) : null,
-            'history' => $history, 'plans' => $plans,
+            'history' => $history, 'plans' => $plans, 'offered' => $offered,
+        ];
+    }
+
+    /**
+     * The pay agreed in the recruitment system, still to be assigned here.
+     *
+     * @return array{next: string, ctc: float, currency: ?string, structure: ?string, source: string, offer: string}|null
+     */
+    private function offered(): ?array
+    {
+        $offers = app(RecruitmentOfferedPay::class);
+        $handOver = $offers->handOver($this->employee());
+
+        if ($handOver === null || SalaryChangeWizard::purposeFor($this->employee()) !== 'assign') {
+            return null;
+        }
+        $problem = $offers->problem($handOver, $this->employee());
+
+        return [
+            'next' => match (true) {
+                $problem !== null => 'Not assigned by itself: '.$problem,
+                ! $offers->assignsItself($handOver) => 'Payroll pays it once it is assigned and approved here',
+                $handOver->status === 'joined' => 'Assigned by itself within a day',
+                default => 'Assigned by itself when they are marked as joined',
+            },
+            'ctc' => (float) $handOver->offered_ctc, 'currency' => $handOver->offer_currency, 'structure' => $offers->structureName($handOver),
+            'source' => $handOver->system?->name ?? 'recruitment', 'offer' => $handOver->offer_reference ?? $handOver->application_reference,
         ];
     }
 

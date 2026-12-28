@@ -4,11 +4,10 @@ namespace App\Filament\Pages;
 
 use App\Domain\Compensation\Models\SalaryStructure;
 use App\Domain\Compensation\Services\SalaryAssignments;
-use App\Domain\Compensation\Services\StructureMatches;
-use App\Domain\Compensation\Support\StructureMatch;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\RecruitmentHandOver;
 use App\Domain\Employment\Services\RecruitmentDocuments;
+use App\Domain\Employment\Services\RecruitmentOfferedPay;
 use App\Domain\Employment\Services\RecruitmentReviews;
 use App\Domain\Enterprise\Models\WebhookDelivery;
 use App\Domain\Enterprise\Services\Webhooks;
@@ -262,11 +261,13 @@ class RecruitmentConnection extends Page implements HasTable
         return [
             Action::make('settings')->label('Settings')->icon('heroicon-m-cog-6-tooth')->color('gray')->visible(fn () => $this->canManage())
                 ->fillForm(fn () => ['company_ids' => $this->connection()->permittedCompanyIds(), 'create_on' => $this->connection()->setting('create_on', 'offer_released'),
-                    'invite_preboarding' => (bool) $this->connection()->setting('invite_preboarding', false)])
+                    'invite_preboarding' => (bool) $this->connection()->setting('invite_preboarding', false), 'assign_salary' => (bool) $this->connection()->setting('assign_salary', true)])
                 ->schema([
                     CheckboxList::make('company_ids')->label('Companies it may hire into')->required()->columns(2)->options(fn () => Company::query()->orderBy('name')->pluck('name', 'id')->all()),
                     Radio::make('create_on')->label('Create the upcoming joiner')->options(RecruitmentConnections::CREATE_ON)->required(),
                     Toggle::make('invite_preboarding')->label('Offer the profile-completion mail for new joiners'),
+                    Toggle::make('assign_salary')->label('Assign the salary approved in recruitment by itself')->default(true)
+                        ->helperText('When the person is marked as joined, without another approval here. Off: HR assigns it.'),
                 ])
                 ->action(fn (array $data) => ServiceDeskActions::run(fn () => app(RecruitmentConnections::class)->updateSettings($this->connection(), $data, auth()->user()), 'Saved')),
             $this->receiverAction('addReceiver', 'Add receiver URL')->color('warning')->visible(fn () => $this->canManage() && $this->awaitingReceiver()),
@@ -335,11 +336,11 @@ class RecruitmentConnection extends Page implements HasTable
             ->fillForm(function (array $arguments) {
                 $handOver = $this->handOver($arguments);
 
-                return ['effective_from' => $handOver?->expected_joining_date?->toDateString(), 'salary_structure_id' => $this->draftStructure($handOver),
+                return ['effective_from' => $handOver?->expected_joining_date?->toDateString(), 'salary_structure_id' => $handOver === null ? null : app(RecruitmentOfferedPay::class)->structureId($handOver),
                     'ctc_annual' => $handOver?->offered_ctc, 'variable_target_annual' => $handOver?->offered_variable_pay, 'submit' => false];
             })
             ->schema(fn (array $arguments) => [
-                Text::make(fn () => $this->offeredPayNote($this->handOver($arguments))),
+                Text::make(fn () => ($handOver = $this->handOver($arguments)) === null ? '' : app(RecruitmentOfferedPay::class)->note($handOver)),
                 DatePicker::make('effective_from')->label('From')->required(),
                 Select::make('salary_structure_id')->label('Salary structure')->required()->searchable()
                     ->options(fn () => SalaryStructure::query()->orderBy('name')->limit(500)->get()->mapWithKeys(fn ($s) => [$s->id => $s->name.' ('.$s->code.')'])->all()),
@@ -355,37 +356,9 @@ class RecruitmentConnection extends Page implements HasTable
                 ServiceDeskActions::run(fn () => app(SalaryAssignments::class)->propose($employee, ['effective_from' => $data['effective_from'],
                     'salary_structure_id' => $data['salary_structure_id'], 'ctc_mode' => 'amount', 'ctc_annual' => $data['ctc_annual'],
                     'variable_target_annual' => filled($data['variable_target_annual'] ?? null) ? $data['variable_target_annual'] : null, 'currency' => $handOver->offer_currency,
-                    'reason' => 'Offered pay from '.$this->connection()->name.' (offer '.($handOver->offer_reference ?? $handOver->application_reference).')'], auth()->user(), (bool) $data['submit']),
+                    'reason' => app(RecruitmentOfferedPay::class)->reason($handOver)], auth()->user(), (bool) $data['submit']),
                     $data['submit'] ? 'Salary proposed' : 'Salary draft saved');
             });
-    }
-
-    /** The structure the recruitment system chose, else the one HumIQ's own rules give this joiner (none when two apply equally). */
-    private function draftStructure(?RecruitmentHandOver $handOver): ?int
-    {
-        return match (true) {
-            $handOver?->employee_id === null => null,
-            $handOver->salary_structure_id !== null => $handOver->salary_structure_id,
-            default => app(StructureMatches::class)->best($handOver->employee_id, $handOver->expected_joining_date)?->structure->id,
-        };
-    }
-
-    /** What the form cannot show in a field: the currency, the one-time joining bonus, and a chosen structure that does not apply. */
-    private function offeredPayNote(?RecruitmentHandOver $handOver): string
-    {
-        if ($handOver === null) {
-            return '';
-        }
-        $notes = $handOver->offer_currency ? ["Offered in {$handOver->offer_currency}, for one year."] : [];
-        if ((float) $handOver->offered_joining_bonus > 0) {
-            $notes[] = 'A joining bonus of '.number_format((float) $handOver->offered_joining_bonus, 2).' was also offered. It is paid once and is not part of the CTC.';
-        }
-        if ($handOver->employee_id !== null && $handOver->salary_structure_id !== null
-            && ! collect(app(StructureMatches::class)->for($handOver->employee_id, $handOver->expected_joining_date))->contains(fn (StructureMatch $m) => $m->structure->id === $handOver->salary_structure_id)) {
-            $notes[] = 'The salary structure chosen in '.$this->connection()->name.' does not apply to this joiner here: check their grade and company, or choose another.';
-        }
-
-        return implode(' ', $notes);
     }
 
     /** Everything handed over about one joiner (the same as on the upcoming joiners register). */

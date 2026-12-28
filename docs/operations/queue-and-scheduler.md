@@ -62,6 +62,7 @@ Every entry runs `withoutOverlapping()->onOneServer()`. Each command that iterat
 | `humiq:configuration:publish-due` | daily 00:05 | per change status | Publish approved configuration changes whose date arrived |
 | `humiq:subscriptions:settle` | daily 00:15 | tail comparison under the tenant's commercial lock (a second run writes nothing) | **SaaS.6.** Record the expiry of subscriptions whose explicit trial, term or grace end has passed with no successor, effective the day after the end however late it runs (runs for suspended tenants too) |
 | `humiq:compensation:effect` | daily 00:20 | per change lock | Make scheduled compensation changes / structure versions effective |
+| `humiq:recruitment:assign-salaries` | daily 00:25 | employee row lock; only somebody with no salary and no request | Assign the salary approved in recruitment to joined employees who have none (`--dry-run` lists them) |
 | `humiq:leave:accrue` | daily 01:00 | ledger keys | Post leave accruals; close leave years |
 | `humiq:leave:expire-comp-off` | daily 01:15 | ledger keys (`comp-off-{claim}-expiry`) | Lapse unused comp-off credits past their validity (HROne parity HP-1) |
 | `humiq:lifecycle:retirement-due` | daily 06:20 | once per employee and retirement date (`metadata.retirement_alerted_for`) | Raise `employee.retirement_due` 60 days ahead from the separation policy retirement age (HROne setup parity) |

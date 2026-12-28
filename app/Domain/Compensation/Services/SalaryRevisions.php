@@ -419,8 +419,8 @@ final class SalaryRevisions
                 'change_id' => $change?->id, 'reference' => $change?->reference, 'source' => $change ? (string) config("humiq.compensation.sources.{$change->source}", $change->source) : null,
                 'reason' => $snapshot->reason,
                 'audit' => $change === null ? [] : array_values(array_filter([
-                    ['step' => 'Proposed', 'who' => $change->proposer?->name, 'at' => $change->created_at],
-                    $change->submitted_at ? ['step' => 'Submitted', 'who' => $change->proposer?->name, 'at' => $change->submitted_at] : null,
+                    ['step' => 'Proposed', 'who' => $change->proposer?->name ?? config("humiq.compensation.sources.{$change->source}"), 'at' => $change->created_at],
+                    $change->submitted_at ? ['step' => 'Submitted', 'who' => $change->proposer?->name ?? config("humiq.compensation.sources.{$change->source}"), 'at' => $change->submitted_at] : null,
                     $change->reviewed_at ? ['step' => 'Reviewed', 'who' => $change->reviewer?->name, 'at' => $change->reviewed_at] : null,
                     $change->approved_at ? ['step' => 'Approved', 'who' => $change->approver?->name, 'at' => $change->approved_at] : null,
                     $change->scheduled_at ? ['step' => 'Executed (scheduled into the salary history)', 'who' => $change->executor?->name, 'at' => $change->scheduled_at] : null,

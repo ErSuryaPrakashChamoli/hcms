@@ -99,6 +99,17 @@
                         <p class="pos-paycard-label">Annual CTC from {{ $next['from']->format('j M Y') }}</p>
                         <p class="pos-paycard-amount">{{ $money($next['ctc']) }}</p>
                         <p class="pos-paycard-sub"><span>{{ $next['structure'] }}</span><span>Nothing is in force today</span></p>
+                    @elseif ($offered = $s['offered'])
+                        <p class="pos-paycard-label">Annual CTC agreed in {{ $offered['source'] }}</p>
+                        <p class="pos-paycard-amount" data-offered-ctc>{{ $F::money($offered['ctc'], $offered['currency'] ?? $cur) }}</p>
+                        <p class="pos-paycard-sub">
+                            <span><strong>{{ $F::money($offered['ctc'] / 12, $offered['currency'] ?? $cur) }}</strong> a month</span>
+                            @if ($offered['structure'])
+                                <span>{{ $offered['structure'] }}</span>
+                            @endif
+                            <span>Offer {{ $offered['offer'] }}</span>
+                            <span>{{ $offered['next'] }}</span>
+                        </p>
                     @else
                         <p class="pos-paycard-amount is-text">No salary yet</p>
                         <p class="pos-paycard-sub"><span>Payroll pays nothing without one.</span></p>

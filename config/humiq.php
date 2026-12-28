@@ -4850,7 +4850,7 @@ return [
             'role_grade_adjustment' => 'Role / grade adjustment', 'retention_adjustment' => 'Retention adjustment', 'transfer' => 'Transfer',
             'rehire' => 'Rehire', 'revision' => 'Revision', 'other' => 'Other',
         ],
-        'sources' => ['manual' => 'Proposed by a person', 'cycle' => 'Compensation cycle', 'position' => 'From a position', 'plan' => 'From a workforce plan', 'import' => 'Salary upload'],
+        'sources' => ['manual' => 'Proposed by a person', 'cycle' => 'Compensation cycle', 'position' => 'From a position', 'plan' => 'From a workforce plan', 'import' => 'Salary upload', 'agreed_offer' => 'Approved in recruitment'],
         // Salary uploads (Compensation › Salary uploads): rows per file; each valid row becomes one cycle line.
         'import_max_rows' => 5000,
         // Payroll calculates monthly; other frequencies are refused until Payroll supports them.

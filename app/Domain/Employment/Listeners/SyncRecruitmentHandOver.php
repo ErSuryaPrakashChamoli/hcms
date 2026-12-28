@@ -4,6 +4,7 @@ namespace App\Domain\Employment\Listeners;
 
 use App\Domain\Employment\Models\RecruitmentHandOver;
 use App\Domain\Employment\Services\RecruitmentHandOvers;
+use App\Domain\Employment\Services\RecruitmentOfferedPay;
 use App\Domain\Employment\Services\RecruitmentSchedules;
 use App\Domain\Employment\Services\UpcomingJoiners;
 use App\Domain\Enterprise\Services\Webhooks;
@@ -20,7 +21,7 @@ use Throwable;
  * - Marked as not joining (by HR or from the recruitment system) → not_joined, with the reason code.
  * - Marked as joined (Joined, Probation, Confirmed, Active from a pre-joining state) → joined. The webhook employee.joined
  *   is the lifecycle event itself (WebhookEventBridge). The shift handed over becomes their work schedule then
- *   (RecruitmentSchedules).
+ *   (RecruitmentSchedules), and the salary approved in recruitment their first salary (RecruitmentOfferedPay).
  * - A returning employee re-employed (Exited / Alumni → Active) → joined, and employee.joined goes to the recruitment
  *   system that handed them over (for everyone else it is a rehire, employee.active / employee.rehired).
  */
@@ -56,6 +57,14 @@ final class SyncRecruitmentHandOver
         } catch (Throwable $e) {
             report($e); // a schedule HR can assign never stops someone from joining
         }
+        // After the joining is saved, so nothing about the salary can undo it; the daily command tries again.
+        DB::afterCommit(function () use ($event) {
+            try {
+                AccessScope::withoutScoping(fn () => app(RecruitmentOfferedPay::class)->assign($event->employee->fresh()));
+            } catch (Throwable $e) {
+                report($e);
+            }
+        });
 
         if ($rejoined) {
             $employee = $event->employee;

@@ -23,7 +23,8 @@ use LogicException;
  * Phase 11 — the internal executor and the only writer of employee_salary_assignments.
  *
  * @internal Called only by CompensationChanges, inside its transaction, after it has locked an
- * approved change and checked separation of duties. It has no method that takes raw amounts: every
+ * approved change and checked separation of duties (or, for the first salary approved before joining, that the hand-over
+ * was approved there: no executor then). It has no method that takes raw amounts: every
  * row it writes comes from an approved CompensationChange.
  *
  * Timeline rules (inclusive dates; the active rows of an employee never overlap):
@@ -54,7 +55,7 @@ final class AssignmentWriter
         return self::$writing > 0;
     }
 
-    public function write(CompensationChange $change, User $executor): EmployeeSalaryAssignment
+    public function write(CompensationChange $change, ?User $executor): EmployeeSalaryAssignment
     {
         $this->assertInTransaction();
         if ($change->status !== 'approved') {
@@ -107,7 +108,7 @@ final class AssignmentWriter
                 'effective_from' => $from,
                 'effective_to' => $to,
                 'reason' => mb_substr((string) $change->reason, 0, 255),
-                'created_by' => $executor->id,
+                'created_by' => $executor?->id,
                 'approved_by' => $change->approved_by,
                 'approved_at' => $change->approved_at,
             ]);

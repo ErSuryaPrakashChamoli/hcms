@@ -52,6 +52,8 @@ Schedule::command('humiq:talent:send-reminders')->dailyAt('07:45')->withoutOverl
 Schedule::command('humiq:workforce:send-reminders')->dailyAt('08:00')->withoutOverlapping()->onOneServer();
 // Phase 11: scheduled compensation changes become effective on their date (each change locked, made effective once).
 Schedule::command('humiq:compensation:effect')->dailyAt('00:20')->withoutOverlapping()->onOneServer();
+// Owner, 2026-12-28: salaries approved in recruitment that could not be assigned when the person joined.
+Schedule::command('humiq:recruitment:assign-salaries')->dailyAt('00:25')->withoutOverlapping()->onOneServer();
 Schedule::command('humiq:compensation:send-reminders')->dailyAt('08:15')->withoutOverlapping()->onOneServer();
 // HROne setup parity BP-9: reminders to claim reimbursements, and managers asked for planned variable pay.
 Schedule::command('humiq:payroll:claim-reminders')->dailyAt('08:40')->withoutOverlapping()->onOneServer();

@@ -22,6 +22,7 @@ use App\Domain\Identity\Services\AccessScopes;
 use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Organisation\Models\Grade;
+use App\Domain\Payroll\Contracts\PayrollClosureReader;
 use App\Domain\Payroll\Contracts\SalaryArrearsWriter;
 use App\Domain\Payroll\Services\StructureFormulas;
 use App\Domain\Payroll\Support\FormulaVariables;
@@ -45,7 +46,8 @@ use Throwable;
  * the change row, re-checks its status on the locked row and bumps lock_version; the executor's step
  * writes the canonical row through AssignmentWriter, which also locks the employee and the payroll
  * runs concerned. Nothing here is automatic: performance or planning data can prefill a proposal, never
- * approve or execute it.
+ * approve or execute it. One exception (owner, 2026-12-28): the first salary of someone handed over by a connected system
+ * was approved there, so assignAgreed() records it without a second approval here.
  */
 final class CompensationChanges
 {
@@ -275,6 +277,72 @@ final class CompensationChanges
                 $this->event('compensation.change.effective', $change, $employee, $recipients);
             }
         });
+    }
+
+    /**
+     * The first salary of someone handed over by a connected system, where it was approved (owner, 2026-12-28): recorded
+     * as approved and written at once, with no person named as proposer or approver here, because nobody here was. Refused
+     * when the employee has, had or awaits any other salary, and never over a finalised payroll month.
+     *
+     * @param  array<string, mixed>  $data
+     * @param  array<string, scalar|null>  $origin  where it was approved, for the audit trail (no amounts)
+     */
+    public function assignAgreed(Employee $employee, array $data, array $origin): CompensationChange
+    {
+        return DB::transaction(function () use ($employee, $data, $origin) {
+            $from = Carbon::parse((string) $data['effective_from'])->startOfDay();
+            // Payroll runs before the employee row, as AssignmentWriter locks them.
+            $this->assertAgreedPayrollOpen($employee, $from);
+            $employee = Employee::query()->withoutGlobalScope(AccessScope::class)->whereKey($employee->id)->lockForUpdate()->firstOrFail();
+            $content = $this->agreedContent($employee, $data);
+            $change = CompensationChange::query()->create([...$content, 'employee_id' => $employee->id, 'source' => 'agreed_offer', 'status' => 'approved',
+                'submitted_at' => now(), 'approved_at' => now()]);
+            $this->audit->record(AuditAction::Approved, 'compensation', $change, [['field' => 'status', 'before' => null, 'after' => 'approved']], null, effectiveDate: $from,
+                metadata: ['reference' => $change->reference, 'approved_before_joining' => true] + $origin, anonymous: true);
+            $row = $this->writer->write($change, null);
+            $dueNow = $from->lte(now()->startOfDay());
+            $change->update(['status' => $dueNow ? 'effective' : 'scheduled', 'scheduled_at' => now(), 'employee_salary_assignment_id' => $row->id, 'lock_version' => 1]
+                + ($dueNow ? ['effective_at' => now()] : []));
+            $this->audit->record($dueNow ? AuditAction::Effected : AuditAction::Scheduled, 'compensation', $change, [['field' => 'status', 'before' => 'approved', 'after' => $change->status]], null,
+                effectiveDate: $from, metadata: ['reference' => $change->reference, 'assignment_id' => $row->id]);
+            $this->event('compensation.change.'.$change->status, $change, $employee, $this->holders('compensation.approve', $employee));
+
+            return $change;
+        }, 3);
+    }
+
+    /**
+     * Everything assignAgreed() refuses, without writing.
+     *
+     * @param  array<string, mixed>  $data
+     *
+     * @throws CompensationRuleViolation
+     */
+    public function checkAgreed(Employee $employee, array $data): void
+    {
+        $this->agreedContent($employee, $data);
+        DB::transaction(fn () => $this->assertAgreedPayrollOpen($employee, Carbon::parse((string) $data['effective_from'])->startOfDay()));
+    }
+
+    private function assertAgreedPayrollOpen(Employee $employee, Carbon $from): void
+    {
+        if (app(PayrollClosureReader::class)->closedOnOrAfter((int) $employee->id, $from) !== null) {
+            throw new CompensationRuleViolation('Payroll is already finalised for '.$from->format('F Y').' or later.');
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function agreedContent(Employee $employee, array $data): array
+    {
+        if (CompensationChange::query()->withoutGlobalScope(AccessScope::class)->where('employee_id', $employee->id)->where('status', '!=', 'cancelled')->exists()
+            || EmployeeSalaryAssignment::query()->withoutGlobalScope(AccessScope::class)->where('employee_id', $employee->id)->exists()) {
+            throw new CompensationRuleViolation('This employee already has a salary or a salary request.');
+        }
+
+        return $this->validated($employee, ['change_type' => 'hire'] + $data);
     }
 
     /**

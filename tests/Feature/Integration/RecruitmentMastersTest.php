@@ -3,6 +3,7 @@
 use App\Domain\Attendance\Models\Shift;
 use App\Domain\Audit\Models\AuditEvent;
 use App\Domain\Compensation\Models\CompensationChange;
+use App\Domain\Compensation\Models\EmployeeSalaryAssignment;
 use App\Domain\Compensation\Models\SalaryStructure;
 use App\Domain\Configuration\Models\Policy;
 use App\Domain\Configuration\Models\PolicyAssignmentRule;
@@ -14,7 +15,9 @@ use App\Domain\Employment\Services\JoiningReadiness;
 use App\Domain\Integration\Models\InboundEvent;
 use App\Domain\Integration\Services\ApiKeys;
 use App\Domain\Integration\Services\IntegrationMappings;
+use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Lifecycle\Models\EmployeeTimelineEntry;
+use App\Domain\Lifecycle\Services\LifecycleEngine;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\Department;
 use App\Domain\Organisation\Models\EmployeeCategory;
@@ -22,6 +25,9 @@ use App\Domain\Organisation\Models\Grade;
 use App\Domain\Organisation\Models\Location;
 use App\Domain\Platform\Services\SettingsRepository;
 use App\Filament\Pages\RecruitmentConnection;
+use App\Filament\Resources\CompensationChanges\Pages\ManageCompensationChanges;
+use App\Filament\Resources\Employees\Pages\ViewEmployee;
+use App\Livewire\Compensation\CurrentSalary;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
@@ -248,4 +254,86 @@ it('follows a revised structure and pay, and tells HR on the joiner\'s timeline 
     ($this->send)('evt-3', 'offer.revised', ['offer' => ['ctc' => '1300000.00', 'variable_pay' => '0.00', 'salary_template' => 'STANDARD']]);
     ($this->send)('evt-4', 'offer.revised', ['offer' => ['ctc' => '1300000.00', 'variable_pay' => '0.00', 'salary_template' => 'STANDARD']]);
     expect((float) $handOver->refresh()->offered_variable_pay)->toBe(0.0)->and(EmployeeTimelineEntry::query()->where('title', 'Offered pay changed in RecruitmentEdge')->count())->toBe(2);
+});
+
+it('shows the agreed pay in the employee\'s salary section and assigns the salary from it', function () {
+    approveStructureVersion('STANDARD', '2026-12-01', attributes: ['grade_ids' => [$this->grade->id]]);
+    ($this->send)('evt-1', 'candidate.handed_over', ['offer' => ['ctc' => '204000.00', 'variable_pay' => '0.00', 'salary_template' => 'STANDARD', 'expected_joining_date' => '2026-12-25'],
+        'position' => ['grade' => 'Grade 7', 'codes' => ['grade' => 'G7']]]);
+    $employee = Employee::query()->findOrFail(RecruitmentHandOver::query()->sole()->employee_id);
+    // HR's own employee code changes nothing: the pay follows the employee, not the code.
+    $employee->update(['employee_code' => 'FA0634']);
+    $this->actingAs(tenantUser($this->tenant, ['*']));
+
+    $panel = Livewire::test(CurrentSalary::class, ['ownerRecord' => $employee])
+        ->assertSee('Annual CTC agreed in RecruitmentEdge')->assertSee('2,04,000')->assertSee('Assigned by itself when they are marked as joined')->assertSee('No salary assigned')->assertDontSee('No salary yet')
+        ->mountAction('assignSalary')
+        ->assertActionDataSet(['salary_structure_id' => $this->structure->id, 'ctc_annual' => '204000.00', 'variable_target_annual' => null, 'effective_from' => '2026-12-25', 'currency' => 'INR',
+            'reason' => 'Offered pay from RecruitmentEdge (offer OFF-0001)']);
+    $panel->callMountedAction();
+
+    $change = CompensationChange::query()->sole();
+    expect($change->status)->toBe('submitted')->and((float) $change->ctc_annual)->toBe(204000.0)->and($change->salary_structure_id)->toBe($this->structure->id);
+    Livewire::test(CurrentSalary::class, ['ownerRecord' => $employee])->assertSee('A salary change is waiting')->assertDontSee('Annual CTC agreed in');
+});
+
+it('keeps the agreed pay from somebody who may not see every salary', function () {
+    ($this->send)('evt-1', 'candidate.handed_over');
+    $employee = Employee::query()->findOrFail(RecruitmentHandOver::query()->sole()->employee_id);
+    $this->actingAs(tenantUser($this->tenant, ['employee.view', 'compensation.self']));
+
+    expect(CurrentSalary::canViewForRecord($employee, ViewEmployee::class))->toBeFalse();
+});
+
+/** Somebody handed over with ₹2,04,000 a year who joined on 18 December 2026. */
+function joinedWithAgreedPay(object $test, array $offer = []): Employee
+{
+    ($test->send)('evt-1', 'candidate.handed_over', ['offer' => $offer + ['ctc' => '204000.00', 'variable_pay' => '0.00', 'salary_template' => 'STANDARD', 'expected_joining_date' => '2026-12-18']]);
+    $employee = Employee::query()->findOrFail(RecruitmentHandOver::query()->sole()->employee_id);
+    app(LifecycleEngine::class)->transition(rmsDetailsChecked($employee), LifecycleState::Joined, '2026-12-18', 'Joined');
+
+    return $employee->refresh();
+}
+
+it('assigns the salary approved in recruitment by itself when the person joins, naming nobody here as its approver', function () {
+    $employee = joinedWithAgreedPay($this);
+
+    $change = CompensationChange::query()->sole();
+    $salary = EmployeeSalaryAssignment::query()->sole();
+    expect(RecruitmentHandOver::query()->sole()->status)->toBe('joined')
+        ->and($change->only(['status', 'source', 'change_type', 'proposed_by', 'approved_by']))->toBe(['status' => 'effective', 'source' => 'agreed_offer', 'change_type' => 'hire', 'proposed_by' => null, 'approved_by' => null])
+        ->and($change->approved_at)->not->toBeNull()
+        ->and((int) $salary->employee_id)->toBe((int) $employee->id)->and((float) $salary->ctc_annual)->toBe(204000.0)
+        ->and($salary->salary_structure_id)->toBe($this->structure->id)->and($salary->effective_from->toDateString())->toBe('2026-12-18');
+
+    // Once only, and the salary section shows it as any other salary.
+    $this->artisan('humiq:recruitment:assign-salaries')->assertSuccessful();
+    expect(CompensationChange::query()->count())->toBe(1);
+    $this->actingAs(tenantUser($this->tenant, ['*']));
+    Livewire::test(CurrentSalary::class, ['ownerRecord' => $employee])->assertSee('2,04,000')->assertDontSee('No salary assigned');
+    Livewire::test(ManageCompensationChanges::class)->assertCanSeeTableRecords([$change])->assertSee('Approved in recruitment');
+});
+
+it('still lets the person join when the salary cannot be assigned, says why, and assigns it later', function () {
+    $this->structure->update(['status' => 'inactive']);
+    $employee = joinedWithAgreedPay($this);
+
+    expect($employee->lifecycle_state)->toBe(LifecycleState::Joined)->and(CompensationChange::query()->count())->toBe(0)
+        ->and(EmployeeTimelineEntry::query()->where('employee_id', $employee->id)->where('title', 'Salary to assign')->sole()->description)->toContain('The salary structure is not active')->not->toContain('204000');
+    $this->actingAs(tenantUser($this->tenant, ['*']));
+    Livewire::test(CurrentSalary::class, ['ownerRecord' => $employee])->assertSee('Not assigned by itself');
+
+    $this->structure->update(['status' => 'active']);
+    $this->artisan('humiq:recruitment:assign-salaries --dry-run')->expectsOutputToContain('would be assigned')->assertSuccessful();
+    expect(EmployeeSalaryAssignment::query()->count())->toBe(0);
+    $this->artisan('humiq:recruitment:assign-salaries')->expectsOutputToContain('assigned')->assertSuccessful();
+    expect((float) EmployeeSalaryAssignment::query()->sole()->ctc_annual)->toBe(204000.0);
+});
+
+it('leaves the salary to HR when the connection does not assign salaries', function () {
+    $this->rms['system']->update(['settings' => ['assign_salary' => false] + (array) $this->rms['system']->settings]);
+    joinedWithAgreedPay($this);
+    $this->artisan('humiq:recruitment:assign-salaries')->assertSuccessful();
+
+    expect(CompensationChange::query()->count())->toBe(0);
 });

@@ -53,7 +53,7 @@ final class RecruitmentConnections
     public function __construct(private readonly IntegrationSystems $systems, private readonly ApiKeys $keys, private readonly AuditRecorder $audit) {}
 
     /**
-     * @param  array{code: string, name: string, company_ids: list<int>, create_on: string, invite_preboarding?: bool, webhook_url?: ?string}  $data
+     * @param  array{code: string, name: string, company_ids: list<int>, create_on: string, invite_preboarding?: bool, assign_salary?: bool, webhook_url?: ?string}  $data
      * @return array{system: IntegrationSystem, api_key: string, signing_secret: string, webhook_secret: string, endpoint: WebhookEndpoint}
      */
     public function connect(array $data, User $actor): array
@@ -216,7 +216,7 @@ final class RecruitmentConnections
         return [$endpoint, $secret];
     }
 
-    /** @return array{company_ids: list<int>, create_on: string, invite_preboarding: bool} */
+    /** @return array{company_ids: list<int>, create_on: string, invite_preboarding: bool, assign_salary: bool} */
     private function settings(array $data): array
     {
         $ids = array_values(array_unique(array_map('intval', array_filter((array) ($data['company_ids'] ?? []), fn ($v) => filled($v)))));
@@ -231,7 +231,9 @@ final class RecruitmentConnections
             throw new IntegrationRejected('Choose when the joiner is created.');
         }
 
-        return ['company_ids' => $ids, 'create_on' => $createOn, 'invite_preboarding' => (bool) ($data['invite_preboarding'] ?? false)];
+        return ['company_ids' => $ids, 'create_on' => $createOn, 'invite_preboarding' => (bool) ($data['invite_preboarding'] ?? false),
+            // Owner, 2026-12-28: a salary approved in recruitment is not approved again here.
+            'assign_salary' => (bool) ($data['assign_salary'] ?? true)];
     }
 
     private function authorise(User $actor, ?IntegrationSystem $system = null): void
