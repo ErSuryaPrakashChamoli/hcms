@@ -146,6 +146,9 @@
     --pos-cal-holiday: #6b3fb8;  --pos-cal-holiday-soft: #f1eafb;
     --pos-cal-off: #5b6271;      --pos-cal-off-soft: #eff1f4;
     --pos-cal-on: #ffffff;
+    /* Filled marks (bars, rings) of the same statuses on Home: a step lighter than the calendar's text tones, so a
+       large area stays calm. Checked for colour-blind separation; the legend, labels and table say it in words too. */
+    --pos-fill-present: #0f8a68;  --pos-fill-half: #d49a14;  --pos-fill-leave: #3f78d8;  --pos-fill-absent: #d9566a;
     --pos-cal-print-line: #d6d9e0;
 
     /* The rail: deep midnight ink in both themes; the active item is marked, not filled. */
@@ -398,6 +401,7 @@
     --pos-cal-holiday: #b79af2;  --pos-cal-holiday-soft: rgb(183 154 242 / 0.14);
     --pos-cal-off: #9aa1ae;      --pos-cal-off-soft: rgb(154 161 174 / 0.09);
     --pos-cal-on: #0e0f13;
+    --pos-fill-present: #2fa57c;  --pos-fill-half: #bd8c22;  --pos-fill-leave: #4f86e0;  --pos-fill-absent: #dd6070;
 
     --pos-rail-bg: #0a0b0e;
     --pos-rail-bg-2: #0f1116;
@@ -3069,7 +3073,7 @@ html[data-pos-list] .fi-page .fi-ta-content-ctn .fi-ta-table thead { top: 0; }
 .pos-home-glance { container-type: inline-size; }
 .pos-home-tiles { display: flex; flex-wrap: wrap; gap: var(--pos-space-3); }
 .pos-home-tiles > .pos-home-tile { flex: 1 1 180px; }
-@container (min-width: 720px) {
+@container (min-width: 620px) {
     .pos-home-tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 }
 .pos-home-tile {
@@ -6391,54 +6395,133 @@ a.pos-folder-file-name:hover { text-decoration: underline; }
 @media (max-width: 640px) { .pos-obg-table tr > :first-child { min-width: 128px; } }
 
 /* ------------------------------------------------------------------ AD. Home: Attendance (2026-12-27)
- * Who is in today, the last seven days and the month to date (TeamAvailability). The chart uses the attendance
- * calendar's tones (K); a missed punch is striped, since the person was there.
+ * Who is in at a glance (ring and tiles), then the days beside the month, then companies beside people
+ * (TeamAvailability). It leads Home at full width, or sits in the column when Setup moves it down; everything lays
+ * itself out by the card's own width. A missed punch is striped, since the person was there.
  */
 .pos-avail { transition: opacity var(--pos-dur-1) var(--pos-ease); }
 .pos-avail.is-loading { opacity: 0.6; }
 .pos-avail-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pos-space-2) var(--pos-space-3); }
+.pos-avail-companies { min-width: 0; }
+@container pos-home-card (min-width: 900px) { .pos-avail-companies { margin-inline-start: auto; justify-content: flex-end; } }
 .pos-avail-dates { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pos-space-1); }
 .pos-avail-date { height: 34px; padding: 0 10px; border: 0; border-radius: var(--pos-radius-md); font-size: var(--pos-fs-meta); color: var(--pos-text); background: var(--pos-surface); box-shadow: inset 0 0 0 1px var(--pos-border-strong); }
 .pos-avail-date:focus { outline: none; box-shadow: var(--pos-focus-ring); }
 .pos-avail-block { display: grid; gap: var(--pos-space-3); align-content: start; min-width: 0; }
 .pos-avail-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pos-space-2); }
-.pos-avail-pair { display: grid; gap: var(--pos-space-5) var(--pos-space-6); }
-@container pos-home-card (min-width: 700px) { .pos-avail-pair:not(.is-solo) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
-.pos-avail-now { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pos-space-4) var(--pos-space-6); }
-.pos-avail-now > .pos-avail-figures { flex: 1 1 320px; }
-.pos-avail-hero { display: flex; align-items: baseline; gap: var(--pos-space-2); margin: 0; }
-.pos-avail-hero-value { font-size: var(--pos-fs-display); line-height: var(--pos-lh-display); font-weight: var(--pos-fw-semibold); color: var(--pos-text); }
-.pos-avail-hero-of { font-size: var(--pos-fs-body); color: var(--pos-text-secondary); }
+.pos-avail-title { margin: 0; font-size: var(--pos-fs-body); line-height: var(--pos-lh-body); font-weight: var(--pos-fw-semibold); color: var(--pos-text); }
+.pos-avail-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pos-space-6); }
+@container pos-home-card (min-width: 700px) {
+    .pos-avail-pair:not(.is-solo, .is-lists) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+}
+@container pos-home-card (min-width: 960px) {
+    .pos-avail-pair.is-lists { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+}
+
+/* At a glance: the ring on a tinted ground, a tile per state beside it */
+.pos-avail-now { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: var(--pos-space-5); padding: var(--pos-space-5); border-radius: var(--pos-radius-xl);
+    background: radial-gradient(60% 120% at 0% 0%, color-mix(in oklab, var(--pos-primary) 13%, transparent), transparent 72%), radial-gradient(50% 120% at 100% 100%, color-mix(in oklab, var(--pos-hue-iris) 10%, transparent), transparent 72%), var(--pos-surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--pos-border); }
+@container pos-home-card (min-width: 600px) { .pos-avail-now { grid-template-columns: auto minmax(0, 1fr); gap: var(--pos-space-6); } }
+.pos-avail-ring { position: relative; justify-self: center; width: 188px; aspect-ratio: 1; }
+.pos-avail-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.pos-avail-ring circle { fill: none; stroke-width: 11; transition: stroke-dasharray var(--pos-dur-4) var(--pos-ease-emphasised), stroke-dashoffset var(--pos-dur-4) var(--pos-ease-emphasised); }
+.pos-avail-ring-track { stroke: color-mix(in srgb, var(--pos-text) 9%, transparent); }
+.pos-avail-ring [data-arc='present'] { stroke: var(--pos-fill-present); }
+.pos-avail-ring [data-arc='duty'] { stroke: color-mix(in oklab, var(--pos-fill-present) 60%, var(--pos-surface)); }
+.pos-avail-ring [data-arc='missed'] { stroke: color-mix(in oklab, var(--pos-fill-present) 32%, var(--pos-surface)); }
+.pos-avail-ring [data-arc='half_day'] { stroke: var(--pos-fill-half); }
+.pos-avail-ring [data-arc='leave'] { stroke: var(--pos-fill-leave); }
+.pos-avail-ring [data-arc='absent'] { stroke: var(--pos-fill-absent); }
+.pos-avail-ring-text { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 2px; margin: 0; padding-inline: 38px; text-align: center; }
+.pos-avail-hero-value { font-size: var(--pos-fs-display); line-height: var(--pos-lh-display); font-weight: var(--pos-fw-semibold); letter-spacing: -0.02em; color: var(--pos-text); }
+.pos-avail-hero-of { font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-secondary); }
+.pos-avail-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: var(--pos-space-3); min-width: 0; }
+.pos-avail-tile { --pos-avail-tone: var(--pos-cal-off); --pos-avail-soft: var(--pos-cal-off-soft); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--pos-space-2) var(--pos-space-3); min-width: 0; padding: var(--pos-space-4); border-radius: var(--pos-radius-lg); text-align: start; color: var(--pos-text);
+    background: var(--pos-surface); box-shadow: inset 0 0 0 1px var(--pos-border); transition: box-shadow var(--pos-dur-2) var(--pos-ease), transform var(--pos-dur-2) var(--pos-ease); }
+.pos-avail-tile[data-state='present'] { --pos-avail-tone: var(--pos-cal-present); --pos-avail-soft: var(--pos-cal-present-soft); }
+.pos-avail-tile[data-state='duty'] { --pos-avail-tone: var(--pos-cal-wfh); --pos-avail-soft: var(--pos-cal-wfh-soft); }
+.pos-avail-tile:is([data-state='half_day'], [data-state='late'], [data-state='not_in']) { --pos-avail-tone: var(--pos-cal-half); --pos-avail-soft: var(--pos-cal-half-soft); }
+.pos-avail-tile:is([data-state='missed'], [data-state='early']) { --pos-avail-tone: var(--pos-cal-missed); --pos-avail-soft: var(--pos-cal-missed-soft); }
+.pos-avail-tile[data-state='leave'] { --pos-avail-tone: var(--pos-cal-leave); --pos-avail-soft: var(--pos-cal-leave-soft); }
+.pos-avail-tile[data-state='absent'] { --pos-avail-tone: var(--pos-cal-absent); --pos-avail-soft: var(--pos-cal-absent-soft); }
+.pos-avail-tile-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--pos-radius-md); color: var(--pos-avail-tone); background: var(--pos-avail-soft); }
+.pos-avail-tile-label { grid-column: 2 / -1; font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); font-weight: var(--pos-fw-medium); color: var(--pos-text-secondary); }
+.pos-avail-tile-value { grid-column: 1 / 3; font-size: var(--pos-fs-title); line-height: var(--pos-lh-title); font-weight: var(--pos-fw-semibold); letter-spacing: -0.02em; }
+.pos-avail-tile-share { align-self: end; padding-bottom: 5px; font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-muted); }
+.pos-avail-tile.is-zero .pos-avail-tile-value { color: var(--pos-text-muted); }
+button.pos-avail-tile:hover { transform: translateY(-1px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pos-avail-tone) 45%, var(--pos-border)), 0 12px 26px -18px color-mix(in srgb, var(--pos-avail-tone) 75%, transparent); }
+button.pos-avail-tile[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--pos-avail-tone); }
+button.pos-avail-tile:focus-visible { outline: 2px solid var(--pos-focus); outline-offset: 2px; }
+.pos-avail-alert { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pos-space-2) var(--pos-space-3); margin: 0; padding: var(--pos-space-3) var(--pos-space-4); border-radius: var(--pos-radius-md); font-size: var(--pos-fs-body); line-height: var(--pos-lh-body); color: var(--pos-text); background: var(--pos-warning-soft); }
+.pos-avail-alert > svg { color: var(--pos-warning); }
+
+/* One person on one day */
 .pos-avail-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: var(--pos-space-3); margin: 0; }
 .pos-avail-figures > div { display: grid; gap: 2px; align-content: start; }
 .pos-avail-figures dt { font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-secondary); }
 .pos-avail-figures dd { margin: 0; font-size: var(--pos-fs-glance); line-height: var(--pos-lh-glance); font-weight: var(--pos-fw-semibold); color: var(--pos-text); }
 .pos-avail-figures dd .pos-status { font-size: var(--pos-fs-body); }
 
-.pos-avail-chart { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; }
-.pos-avail-col { position: relative; display: grid; justify-items: center; gap: 4px; min-width: 0; border-radius: var(--pos-radius-sm); outline: none; }
+/* Day by day: columns over three quiet lines (0, half, top) */
+.pos-avail-graph { --pos-avail-plot: 252px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--pos-space-2); padding-top: var(--pos-space-2); }
+.pos-avail-axis { display: flex; flex-direction: column; justify-content: space-between; height: calc(var(--pos-avail-plot) + var(--pos-lh-caption)); margin-top: calc(var(--pos-lh-caption) * -0.5); font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); text-align: end; color: var(--pos-text-muted); }
+.pos-avail-chart { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.pos-avail-chart::before { content: ''; position: absolute; inset: 0 0 auto; height: var(--pos-avail-plot); pointer-events: none; border-block: 1px solid var(--pos-chart-grid); background: linear-gradient(var(--pos-chart-grid), var(--pos-chart-grid)) center / 100% 1px no-repeat; }
+.pos-avail-col { position: relative; display: grid; justify-items: center; align-content: start; gap: var(--pos-space-2); min-width: 0; border-radius: var(--pos-radius-md); outline: none; }
 .pos-avail-col:hover { background: var(--pos-state-hover); }
 .pos-avail-col:focus-visible { box-shadow: var(--pos-focus-ring); }
-.pos-avail-cap { height: var(--pos-lh-caption); font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); color: var(--pos-text-secondary); }
-.pos-avail-plot { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 140px; border-bottom: 1px solid var(--pos-chart-grid); }
-.pos-avail-stack { display: flex; flex-direction: column; gap: 2px; width: min(24px, 80%); border-radius: var(--pos-radius-sm) var(--pos-radius-sm) 0 0; overflow: hidden; }
+.pos-avail-plot { position: relative; display: flex; align-items: flex-end; justify-content: center; width: 100%; height: var(--pos-avail-plot); }
+/* On top of its column, outside the plot when the column is full height, so it never shortens the column */
+.pos-avail-cap { position: absolute; inset-inline: 0; text-align: center; font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); font-weight: var(--pos-fw-semibold); color: var(--pos-text-secondary); }
+.pos-avail-stack { display: flex; flex-direction: column; gap: 2px; width: min(32px, 72%); border-radius: var(--pos-radius-md) var(--pos-radius-md) 0 0; overflow: hidden; }
 .pos-avail-stack > span { flex: 1 1 0; min-height: 2px; }
-.pos-avail-tick { font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); text-align: center; color: var(--pos-text-muted); }
+.pos-avail-tick { padding: 2px var(--pos-space-2); border-radius: var(--pos-radius-md); font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); text-align: center; color: var(--pos-text-muted); }
+.pos-avail-col.is-today .pos-avail-tick { font-weight: var(--pos-fw-semibold); color: var(--pos-state-selected-text); background: var(--pos-state-selected); }
 .pos-avail-chart[data-many='true'] .pos-avail-cap { visibility: hidden; }
-.pos-avail [data-seg='present'] { background: var(--pos-cal-present); }
-.pos-avail [data-seg='missed'] { background: repeating-linear-gradient(45deg, var(--pos-cal-present) 0 3px, var(--pos-cal-present-soft) 3px 6px); }
-.pos-avail [data-seg='half_day'] { background: var(--pos-cal-half); }
-.pos-avail [data-seg='leave'] { background: var(--pos-cal-leave); }
-.pos-avail [data-seg='absent'] { background: var(--pos-cal-absent); }
+.pos-avail-chart[data-many='true'] .pos-avail-tick { padding-inline: 0; }
+.pos-avail-chart[data-many='true'] .pos-avail-stack { border-radius: var(--pos-radius-sm) var(--pos-radius-sm) 0 0; }
+.pos-avail [data-seg='present'] { background: var(--pos-fill-present); }
+.pos-avail [data-seg='missed'] { background: repeating-linear-gradient(45deg, var(--pos-fill-present) 0 3px, var(--pos-cal-present-soft) 3px 6px); }
+.pos-avail [data-seg='half_day'] { background: var(--pos-fill-half); }
+.pos-avail [data-seg='leave'] { background: var(--pos-fill-leave); }
+.pos-avail [data-seg='absent'] { background: var(--pos-fill-absent); }
 .pos-avail [data-seg='rest'] { background: var(--pos-border-strong); }
-.pos-avail-tip { position: absolute; bottom: calc(100% - 20px); inset-inline-start: 50%; z-index: 3; display: none; gap: 2px; width: max-content; padding: var(--pos-space-2) var(--pos-space-3); transform: translateX(-50%);
+.pos-avail-tip { position: absolute; bottom: calc(100% - 60px); inset-inline-start: 50%; z-index: 3; display: none; gap: 2px; width: max-content; padding: var(--pos-space-2) var(--pos-space-3); transform: translateX(-50%);
     border-radius: var(--pos-radius-md); font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); color: var(--pos-text); background: var(--pos-surface-elevated); box-shadow: var(--pos-shadow-2), inset 0 0 0 1px var(--pos-border); pointer-events: none; }
 .pos-avail-col:is(:hover, :focus-visible) .pos-avail-tip { display: grid; }
 .pos-avail-col:first-child .pos-avail-tip { inset-inline-start: 0; transform: none; }
 .pos-avail-col:last-child .pos-avail-tip { inset-inline: auto 0; transform: none; }
 .pos-avail-legend { display: flex; flex-wrap: wrap; gap: var(--pos-space-1) var(--pos-space-4); margin: var(--pos-space-3) 0 0; padding: 0; list-style: none; font-size: var(--pos-fs-meta); color: var(--pos-text-secondary); }
 .pos-avail-legend li { display: inline-flex; align-items: center; gap: 6px; }
-.pos-avail-key { width: 10px; height: 10px; border-radius: var(--pos-radius-sm); }
+.pos-avail-key { flex: none; width: 10px; height: 10px; border-radius: var(--pos-radius-sm); }
+
+/* The month so far, and one line per company: the same split as one bar */
+.pos-avail-meter { display: flex; gap: 2px; height: 10px; border-radius: var(--pos-radius-pill); overflow: hidden; background: var(--pos-surface-muted); }
+.pos-avail-meter > span { flex: 1 1 0; min-width: 2px; }
+.pos-avail-rate { display: flex; align-items: baseline; gap: var(--pos-space-2); margin: 0; }
+.pos-avail-split, .pos-avail-timing { margin: 0; }
+.pos-avail-split > div { display: flex; align-items: center; justify-content: space-between; gap: var(--pos-space-3); padding-block: 7px; }
+.pos-avail-split > div + div { border-top: 1px solid var(--pos-border); }
+.pos-avail-split dt { display: inline-flex; align-items: center; gap: var(--pos-space-2); font-size: var(--pos-fs-body); line-height: var(--pos-lh-body); color: var(--pos-text-secondary); }
+.pos-avail-split dd { margin: 0; font-size: var(--pos-fs-body); line-height: var(--pos-lh-body); font-weight: var(--pos-fw-semibold); color: var(--pos-text); }
+.pos-avail-split dd small { display: inline-block; min-width: 44px; font-size: var(--pos-fs-meta); font-weight: var(--pos-fw-regular); text-align: end; color: var(--pos-text-muted); }
+.pos-avail-timing { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--pos-space-2); }
+.pos-avail-timing > div { padding: var(--pos-space-2) var(--pos-space-3); border-radius: var(--pos-radius-md); background: var(--pos-surface-sunken); box-shadow: inset 0 0 0 1px var(--pos-border); }
+.pos-avail-timing dt { font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-secondary); }
+.pos-avail-timing dd { margin: 0; font-size: var(--pos-fs-glance); line-height: var(--pos-lh-glance); font-weight: var(--pos-fw-semibold); color: var(--pos-text); }
+.pos-avail-cos { display: grid; gap: var(--pos-space-3); margin: 0; padding: 0; list-style: none; }
+.pos-avail-cos > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--pos-space-2); padding: var(--pos-space-4); border-radius: var(--pos-radius-lg); box-shadow: inset 0 0 0 1px var(--pos-border); }
+.pos-avail-cos .pos-avail-meter, .pos-avail-co-facts { grid-column: 1 / -1; }
+.pos-avail-co-name { font-size: var(--pos-fs-body); line-height: var(--pos-lh-body); font-weight: var(--pos-fw-medium); color: var(--pos-text); overflow-wrap: break-word; }
+.pos-avail-co-value { font-size: var(--pos-fs-lead); line-height: var(--pos-lh-lead); font-weight: var(--pos-fw-semibold); color: var(--pos-text); }
+.pos-avail-co-value small { font-size: var(--pos-fs-meta); font-weight: var(--pos-fw-regular); color: var(--pos-text-secondary); }
+.pos-avail-co-facts { font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-muted); }
+
+/* While it loads: the shape of what is coming */
+.pos-avail-wait { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--pos-space-5); }
+.pos-avail-wait > span { height: 240px; border-radius: var(--pos-radius-lg); }
+.pos-avail-wait > span:first-child { grid-column: 1 / -1; height: 228px; }
 
 /* One person: a tile a day, its state in words */
 .pos-avail-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
@@ -6450,7 +6533,7 @@ a.pos-folder-file-name:hover { text-decoration: underline; }
 .pos-avail-strip-day, .pos-avail-strip-state { font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); color: var(--pos-text-secondary); }
 .pos-avail-strip-date { font-size: var(--pos-fs-lead); line-height: var(--pos-lh-lead); font-weight: var(--pos-fw-semibold); color: var(--pos-text); }
 
-.pos-avail-scroll { max-height: 420px; overflow: auto; border-radius: var(--pos-radius-md); box-shadow: inset 0 0 0 1px var(--pos-border); }
+.pos-avail-scroll { max-height: 480px; overflow: auto; border-radius: var(--pos-radius-md); box-shadow: inset 0 0 0 1px var(--pos-border); }
 .pos-avail-scroll:focus-visible { outline: 2px solid var(--pos-focus); outline-offset: 2px; }
 .pos-avail-table { width: 100%; border-collapse: collapse; font-size: var(--pos-fs-meta); color: var(--pos-text); }
 .pos-avail-table :is(th, td) { padding: 8px 12px; text-align: start; white-space: nowrap; font-weight: var(--pos-fw-regular); }
@@ -6458,8 +6541,8 @@ a.pos-folder-file-name:hover { text-decoration: underline; }
 .pos-avail-table tbody th { font-weight: var(--pos-fw-medium); }
 .pos-avail-table tbody tr + tr > * { border-top: 1px solid var(--pos-border); }
 .pos-avail-table .is-num { text-align: end; font-variant-numeric: tabular-nums; }
-@media (prefers-reduced-motion: reduce) { .pos-avail { transition: none; } }
-@media (forced-colors: active) { .pos-avail [data-seg] { forced-color-adjust: none; } }
+@media (prefers-reduced-motion: reduce) { .pos-avail, .pos-avail-ring circle, .pos-avail-tile { transition: none; } button.pos-avail-tile:hover { transform: none; } }
+@media (forced-colors: active) { .pos-avail :is([data-seg], [data-arc]) { forced-color-adjust: none; } }
 
 /* Celebrations: a card per occasion with the emojis colleagues send (x-pos.celebration), and the wish templates page */
 .pos-celebration { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--pos-space-3); padding: var(--pos-space-3) var(--pos-space-4); }

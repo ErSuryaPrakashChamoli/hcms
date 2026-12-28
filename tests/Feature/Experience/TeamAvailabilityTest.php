@@ -18,6 +18,7 @@ use App\Domain\Identity\Services\PermissionRegistry;
 use App\Domain\Leave\Models\LeaveRequest;
 use App\Domain\Leave\Models\LeaveType;
 use App\Domain\Organisation\Models\Company;
+use App\Domain\Platform\Services\SettingsRepository;
 use App\Filament\Pages\Home;
 use App\Livewire\Experience\TeamAvailability;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -181,6 +182,42 @@ it('works the card: views, periods, dates and companies, whatever the browser se
     $card->call('toToday')->call('setView', 'organisation')->assertSee('of 3 present today')->assertDontSee($this->stranger->display_name)
         ->set('period', 'decade')->assertOk()->set('companies', [999999, 'x', ['y']])->assertSee('of 3 present today')
         ->call('setView', 'me')->assertSee('First punch')->assertDontSee($this->asha->display_name);
+});
+
+it('lists whoever needs a look first, and says when nobody was marked present', function () {
+    punch($this->asha, '2026-12-16 08:55:00', 'in');
+    punch($this->mina, '2026-12-16 09:40:00', 'in');
+    ($this->as)($this->manager->user);
+    $order = fn ($card) => array_column($card->viewData('people'), 'id');
+    $card = Livewire::withoutLazyLoading()->test(TeamAvailability::class, ['prefer' => 'team']);
+    expect($order($card))->toBe([$this->ravi->id, $this->mina->id, $this->asha->id]); // not in, late, on time
+
+    ($this->day)($this->asha, '2026-12-14', 'absent');
+    ($this->day)($this->ravi, '2026-12-14', 'half_day');
+    ($this->day)($this->mina, '2026-12-14', 'present');
+    expect($order($card->call('setPeriod', 'week')))->toBe([$this->asha->id, $this->ravi->id, $this->mina->id]); // lowest attendance
+
+    ($this->as)($this->admin);
+    $warning = 'Nobody was marked present on these days.';
+    Livewire::withoutLazyLoading()->test(TeamAvailability::class, ['prefer' => 'organisation'])->assertDontSee($warning);
+    AttendanceRecord::query()->update(['status' => 'absent']);
+    Livewire::withoutLazyLoading()->test(TeamAvailability::class, ['prefer' => 'organisation'])->assertDontSee($warning) // people are in today
+        ->set('date', '2026-12-15')->assertSee($warning);
+});
+
+it('leads Home at full width, and is an ordinary card once moved down', function () {
+    $places = function () {
+        $html = $this->get(Home::getUrl())->assertOk()->getContent();
+        expect(substr_count($html, 'pos-home-card pos-avail"'))->toBe(1);
+
+        return [strpos($html, 'pos-home-card pos-avail"'), strpos($html, 'pos-ws-cols')];
+    };
+    [$card, $columns] = $places();
+    expect($card)->toBeLessThan($columns);
+
+    app(SettingsRepository::class)->set('home.block_order', 'governance,operations', 'Attendance lower');
+    [$card, $columns] = $places();
+    expect($card)->toBeGreaterThan($columns);
 });
 
 it('is on every Home, and can be switched off like any card', function () {

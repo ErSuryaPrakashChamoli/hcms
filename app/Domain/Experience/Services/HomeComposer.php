@@ -63,10 +63,10 @@ final class HomeComposer
     public const MAIN = [
         'employee' => ['personal', 'decisions', 'attention', 'day', 'availability', 'requests', 'changes'],
         'manager' => ['availability', 'decisions', 'team', 'day', 'changes', 'foryou'],
-        'hr' => ['operations', 'availability', 'decisions', 'changes', 'foryou'],
+        'hr' => ['availability', 'operations', 'decisions', 'changes', 'foryou'],
         'payroll' => ['payroll', 'availability', 'decisions', 'changes', 'foryou'],
-        'executive' => ['workforce', 'availability', 'changes', 'decisions', 'foryou'],
-        'admin' => ['governance', 'availability', 'decisions', 'foryou'],
+        'executive' => ['availability', 'workforce', 'changes', 'decisions', 'foryou'],
+        'admin' => ['availability', 'governance', 'decisions', 'foryou'],
     ];
 
     /**

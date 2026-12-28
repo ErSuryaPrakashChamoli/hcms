@@ -111,9 +111,14 @@
             @endif
 
             @php($attention = collect($h['next'])->reject(fn ($n) => $n['approval_id']))
+            {{-- Attendance leading Home takes the full width; moved down in Setup, it is a card in the column like any other --}}
+            @php($lead = $h['experience'] !== 'employee' && ($h['main'][0] ?? null) === 'availability')
+            @if ($lead)
+                @include('filament.pages.home.availability', ['h' => $h])
+            @endif
             <div class="pos-ws-cols" data-experience="{{ $h['experience'] }}">
                 <div class="pos-ws-main">
-                    @foreach ($h['main'] as $section)
+                    @foreach ($lead ? array_slice($h['main'], 1) : $h['main'] as $section)
                         @include('filament.pages.home.'.$section, ['h' => $h, 'kpi' => $kpi, 'num' => $num, 'attention' => $attention])
                     @endforeach
                 </div>

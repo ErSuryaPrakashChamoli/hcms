@@ -24,6 +24,9 @@ class TeamAvailability extends Component
     /** People listed at first, and added by "Show more". */
     private const PAGE = 10;
 
+    /** The people list on one day: the states that need a look come first. */
+    private const ATTENTION = ['absent', 'not_in', 'missed', 'half_day', 'leave', 'duty', 'present', 'off', 'not_processed'];
+
     /** The view Home would open on (its lens); used until the person picks one, and only when they have it. */
     #[Locked]
     public string $prefer = AvailabilityAnalysis::ME;
@@ -158,7 +161,7 @@ class TeamAvailability extends Component
         $days = array_filter($data['days'], fn (string $date) => $date >= $chartFrom && $date <= $chartTo, ARRAY_FILTER_USE_KEY);
 
         $live = $period === 'day' && $to->toDateString() === $data['today'];
-        [$people, $matching] = $this->people($data['people']);
+        [$people, $matching] = $this->people(self::sorted($data['people'], $period === 'day'));
 
         return view('livewire.experience.team-availability', [
             'views' => $views, 'current' => $view, 'alone' => $view === AvailabilityAnalysis::ME, 'mode' => $period,
@@ -189,6 +192,27 @@ class TeamAvailability extends Component
     }
 
     /**
+     * Whoever needs a look first: on one day by state (late coming before on time), over several days the lowest
+     * attendance. Equal ones stay in name order.
+     *
+     * @param  list<array<string, mixed>>  $people  by name
+     * @return list<array<string, mixed>>
+     */
+    private static function sorted(array $people, bool $single): array
+    {
+        $rank = fn (array $p) => match (true) {
+            ! $single => $p['rate'] ?? 101,
+            $p['day']['state'] === 'present' && $p['day']['late'] > 0 => 3.5,
+            default => array_search($p['day']['state'], self::ATTENTION, true),
+        };
+        usort($people, fn (array $a, array $b) => $rank($a) <=> $rank($b));
+
+        return $people;
+    }
+
+    /**
+     * The largest company first.
+     *
      * @param  array<int, array<string, mixed>>  $rows
      * @param  array<int, string>  $names
      * @return list<array<string, mixed>>
@@ -199,7 +223,7 @@ class TeamAvailability extends Component
         foreach ($rows as $id => $row) {
             $out[] = ['name' => $names[$id] ?? ($id === 0 ? 'No company' : 'Earlier company')] + $row;
         }
-        usort($out, fn (array $a, array $b) => strnatcasecmp($a['name'], $b['name']));
+        usort($out, fn (array $a, array $b) => [$b['headcount'], mb_strtolower($a['name'])] <=> [$a['headcount'], mb_strtolower($b['name'])]);
 
         return $out;
     }

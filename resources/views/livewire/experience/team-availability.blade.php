@@ -9,6 +9,15 @@
     $names = ['present' => 'Present', 'missed' => 'Missed punch', 'half_day' => 'Half day', 'leave' => 'On leave', 'absent' => 'Absent', 'rest' => ''];
     $seg = fn (array $c, string $key) => array_sum(array_map(fn ($s) => $c[$s], $stack[$key]));
     $peak = max(1, ...array_values(array_map(fn ($c) => $c['people'], $days)));
+    // The chart's scale: a round even number at or above the largest day, so its middle line is a whole number too.
+    $step = max(2, (int) (10 ** floor(log10($peak)) / 5));
+    $top = (int) (ceil($peak / $step) * $step);
+    $sum = fn (string $state) => array_sum(array_column($days, $state));
+    if ($sum('duty') > 0) {
+        $names['present'] = 'Present or on duty';
+    }
+    // Finished days on which not one person came in: more likely punches that never arrived than an empty office.
+    $nobodyIn = $current === 'organisation' && $sum('absent') > 0 && $sum('present') + $sum('duty') + $sum('missed') + $sum('half_day') === 0;
     $used = array_filter(array_keys($stack), fn ($key) => array_sum(array_map(fn ($c) => $seg($c, $key), $days)) > 0);
     $single = $mode === 'day';
     // The grey part says what it is on these dates (days off, not in yet, not processed).
@@ -20,7 +29,7 @@
     ])->filter(fn ($line) => $line[1] > 0)->push(['Late coming', $c['late']])->when(! $isToday, fn ($all) => $all->push(['Early going', $c['early']]))->map(fn ($line) => $line[0].' '.$line[1]);
 @endphp
 <x-pos.section title="Attendance">
-    <div class="pos-panel pos-home-card pos-avail" wire:loading.class="is-loading">
+    <div class="pos-panel pos-home-card pos-avail" wire:loading.class="is-loading" x-data>
         {{-- One row of controls above everything they change --}}
         <div class="pos-avail-bar">
             @if (count($views) > 1)
@@ -47,20 +56,22 @@
                 <button type="button" class="pos-btn pos-btn-ghost pos-btn-sm" wire:click="step(1)" aria-label="Later" @disabled($isLatest)><x-filament::icon icon="heroicon-m-chevron-right" class="size-4" /></button>
                 @unless ($isLatest)<button type="button" class="pos-btn pos-btn-ghost pos-btn-sm" wire:click="toToday">Today</button>@endunless
             </div>
+            @if (count($options) > 1)
+                <div class="pos-chips pos-avail-companies" role="group" aria-label="Companies">
+                    <button type="button" class="pos-chip" wire:click="allCompanies" aria-pressed="{{ $chosen === [] ? 'true' : 'false' }}">All companies</button>
+                    @foreach ($options as $id => $name)
+                        <button type="button" class="pos-chip" wire:click="toggleCompany({{ $id }})" wire:key="co-{{ $id }}" aria-pressed="{{ in_array($id, $chosen, true) ? 'true' : 'false' }}">{{ $name }}</button>
+                    @endforeach
+                </div>
+            @endif
         </div>
-
-        @if (count($options) > 1)
-            <div class="pos-chips" role="group" aria-label="Companies">
-                <button type="button" class="pos-chip" wire:click="allCompanies" aria-pressed="{{ $chosen === [] ? 'true' : 'false' }}">All companies</button>
-                @foreach ($options as $id => $name)
-                    <button type="button" class="pos-chip" wire:click="toggleCompany({{ $id }})" wire:key="co-{{ $id }}" aria-pressed="{{ in_array($id, $chosen, true) ? 'true' : 'false' }}">{{ $name }}</button>
-                @endforeach
-            </div>
-        @endif
 
         {{-- The period in figures --}}
         <div class="pos-avail-block">
-            <h3 class="pos-home-kicker">{{ $label }}</h3>
+            <div class="pos-avail-head">
+                <h3 class="pos-avail-title">{{ $label }}</h3>
+                @if (! $alone && $headcount > 0)<span class="pos-meta"><span class="pos-num">{{ number_format($headcount) }}</span> {{ $current === 'team' ? 'in your team' : ($headcount === 1 ? 'employee' : 'employees') }}</span>@endif
+            </div>
             @if ($headcount === 0)
                 <x-pos.state variant="empty" size="inline" title="Nobody to show for these dates." />
             @elseif ($alone && $single)
@@ -73,29 +84,25 @@
                     <div><dt>Late by</dt><dd class="pos-num">{{ $d['late'] > 0 ? $hours($d['late']) : '–' }}</dd></div>
                     @unless ($live)<div><dt>Left early by</dt><dd class="pos-num">{{ $d['early'] > 0 ? $hours($d['early']) : '–' }}</dd></div>@endunless
                 </dl>
-            @elseif ($live)
-                <div class="pos-avail-now">
-                    <p class="pos-avail-hero"><span class="pos-avail-hero-value pos-num">{{ number_format($focus['present']) }}</span><span class="pos-avail-hero-of">of {{ number_format($headcount) }} present today</span></p>
-                    <dl class="pos-avail-figures">
-                        <div><dt>{{ $current === 'team' ? 'Team members' : 'Employees' }}</dt><dd class="pos-num">{{ number_format($headcount) }}</dd></div>
-                        <div><dt>Not in yet</dt><dd class="pos-num">{{ number_format($focus['not_in']) }}</dd></div>
-                        <div><dt>On leave</dt><dd class="pos-num">{{ number_format($focus['leave']) }}</dd></div>
-                        @if ($focus['duty'] > 0)<div><dt>On duty or WFH</dt><dd class="pos-num">{{ number_format($focus['duty']) }}</dd></div>@endif
-                        @if ($focus['off'] > 0)<div><dt>Day off</dt><dd class="pos-num">{{ number_format($focus['off']) }}</dd></div>@endif
-                        <div><dt>Late coming</dt><dd class="pos-num">{{ number_format($focus['late']) }}</dd></div>
-                    </dl>
-                </div>
             @else
-                @include('livewire.experience.team-availability-totals', ['t' => $focus, 'days' => ! $single, 'headcount' => $alone ? null : $headcount])
+                @include('livewire.experience.team-availability-overview', ['t' => $focus])
             @endif
         </div>
+
+        @if ($nobodyIn)
+            <p class="pos-avail-alert" role="status">
+                <x-filament::icon icon="heroicon-m-exclamation-triangle" class="size-5" />
+                <span>Nobody was marked present on these days. Check that punches are arriving.</span>
+                @if (\App\Filament\Pages\EasyTimeRecords::canAccess())<a href="{{ \App\Filament\Pages\EasyTimeRecords::getUrl() }}" wire:navigate class="pos-link">Punch records</a>@endif
+            </p>
+        @endif
 
         @if ($headcount > 0)
             <div @class(['pos-avail-pair', 'is-solo' => $month === null])>
                 {{-- Day by day: a chart, or the same numbers as a table --}}
                 <div class="pos-avail-block" x-data="{ table: false }">
                     <div class="pos-avail-head">
-                        <h3 class="pos-home-kicker">{{ $single ? ($live ? 'Last 7 days' : '7 days to '.$rangeTo->format('j M')) : 'Day by day' }}</h3>
+                        <h3 class="pos-avail-title">{{ $single ? ($live ? 'Last 7 days' : '7 days to '.$rangeTo->format('j M')) : 'Day by day' }}</h3>
                         <button type="button" class="pos-link" x-on:click="table = ! table" x-text="table ? 'Chart' : 'Table'" aria-label="Switch between chart and table">Table</button>
                     </div>
                     @if ($alone)
@@ -111,14 +118,15 @@
                         </ul>
                     @else
                         <div x-show="! table">
+                            <div class="pos-avail-graph">
+                            <div class="pos-avail-axis pos-num" aria-hidden="true"><span>{{ number_format($top) }}</span><span>{{ number_format($top / 2) }}</span><span>0</span></div>
                             <div class="pos-avail-chart" data-many="{{ count($days) > 10 ? 'true' : 'false' }}" role="group" aria-label="People by attendance, day by day">
                                 @foreach ($days as $date => $c)
                                     @php($day = \Illuminate\Support\Carbon::parse($date))
                                     @php($tip = $lines($c, $date === $today->toDateString()))
-                                    <div class="pos-avail-col" tabindex="0" role="img" aria-label="{{ $day->format('D, j M') }}: {{ $tip->implode(', ') }}" wire:key="col-{{ $date }}">
-                                        <span class="pos-avail-cap pos-num" aria-hidden="true">{{ $seg($c, 'present') ?: '' }}</span>
+                                    <div @class(['pos-avail-col', 'is-today' => $date === $today->toDateString()]) tabindex="0" role="img" aria-label="{{ $day->format('D, j M') }}: {{ $tip->implode(', ') }}" wire:key="col-{{ $date }}">
                                         {{-- fewer people that day: a shorter column --}}
-                                        <span class="pos-avail-plot" aria-hidden="true"><span class="pos-avail-stack" style="height: {{ round($c['people'] / $peak * 100, 1) }}%">
+                                        <span class="pos-avail-plot" aria-hidden="true"><span class="pos-avail-cap pos-num" style="bottom: {{ round($c['people'] / $top * 100, 1) }}%">{{ $seg($c, 'present') ?: '' }}</span><span class="pos-avail-stack" style="height: {{ round($c['people'] / $top * 100, 1) }}%">
                                             @foreach (array_reverse(array_keys($stack)) as $key)
                                                 @if (($n = $seg($c, $key)) > 0)<span data-seg="{{ $key }}" style="flex-grow: {{ $n }}"></span>@endif
                                             @endforeach
@@ -127,6 +135,7 @@
                                         <span class="pos-avail-tip" aria-hidden="true"><strong>{{ $day->format('D, j M') }}</strong>@foreach ($tip as $line)<span>{{ $line }}</span>@endforeach</span>
                                     </div>
                                 @endforeach
+                            </div>
                             </div>
                             <ul class="pos-avail-legend" aria-label="Key">
                                 @foreach ($used as $key)<li><span class="pos-avail-key" data-seg="{{ $key }}" aria-hidden="true"></span>{{ $names[$key] }}</li>@endforeach
@@ -160,34 +169,37 @@
                 </div>
 
                 @if ($month)
-                    <div class="pos-avail-block">
-                        <h3 class="pos-home-kicker">{{ $rangeTo->format('F') }} to {{ $live ? 'date' : $rangeTo->format('j M') }}</h3>
-                        @include('livewire.experience.team-availability-totals', ['t' => $month, 'days' => true, 'headcount' => null])
+                    <div class="pos-avail-block pos-avail-month">
+                        <h3 class="pos-avail-title">{{ $rangeTo->format('F') }} to {{ $live ? 'date' : $rangeTo->format('j M') }}</h3>
+                        @include('livewire.experience.team-availability-month', ['t' => $month])
                     </div>
                 @endif
             </div>
         @endif
 
-        @if (! $alone && count($options) > 1 && count($byCompany) > 1)
+        @php($compare = ! $alone && count($options) > 1 && count($byCompany) > 1)
+        <div @class(['pos-avail-pair is-lists' => $compare])>
+        @if ($compare)
             <div class="pos-avail-block">
-                <h3 class="pos-home-kicker">By company</h3>
-                <div class="pos-avail-scroll" tabindex="0" role="region" aria-label="By company">
-                    <table class="pos-avail-table">
-                        <thead><tr><th scope="col">Company</th><th scope="col" class="is-num">People</th><th scope="col" class="is-num">Present</th>@if ($live)<th scope="col" class="is-num">Not in yet</th>@else<th scope="col" class="is-num">Half day</th><th scope="col" class="is-num">Absent</th>@endif<th scope="col" class="is-num">Leave</th><th scope="col" class="is-num">Late</th>@unless ($live)<th scope="col" class="is-num">Early</th><th scope="col" class="is-num">Attendance</th>@endunless</tr></thead>
-                        <tbody>
-                            @foreach ($byCompany as $c)
-                                <tr><th scope="row">{{ $c['name'] }}</th><td class="is-num">{{ number_format($c['headcount']) }}</td><td class="is-num">{{ number_format($c['present'] + ($live ? 0 : $c['duty'])) }}</td>@if ($live)<td class="is-num">{{ number_format($c['not_in']) }}</td>@else<td class="is-num">{{ number_format($c['half_day']) }}</td><td class="is-num">{{ number_format($c['absent']) }}</td>@endif<td class="is-num">{{ number_format($c['leave']) }}</td><td class="is-num">{{ number_format($c['late']) }}</td>@unless ($live)<td class="is-num">{{ number_format($c['early']) }}</td><td class="is-num">{{ $c['rate'] === null ? '–' : $c['rate'].'%' }}</td>@endunless</tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
+                <h3 class="pos-avail-title">By company</h3>
+                <ul class="pos-avail-cos">
+                    @foreach ($byCompany as $c)
+                        @php($facts = array_filter($live ? ['not in yet' => $c['not_in'], 'on duty' => $c['duty'], 'on leave' => $c['leave'], 'day off' => $c['off'], 'late' => $c['late']] : ['absent' => $c['absent'], 'half day' => $c['half_day'], 'on leave' => $c['leave'], 'late' => $c['late'], 'left early' => $c['early'], 'not in yet' => $c['not_in'], 'not processed' => $c['not_processed']]))
+                        <li>
+                            <span class="pos-avail-co-name">{{ $c['name'] }}</span>
+                            <span class="pos-avail-co-value pos-num">@if ($live){{ number_format($c['present']) }}<small> of {{ number_format($c['headcount']) }} present</small>@else{{ $c['rate'] === null ? '–' : $c['rate'].'%' }}<small> attendance</small>@endif</span>
+                            <span class="pos-avail-meter" aria-hidden="true">@foreach (array_keys($stack) as $key)@if (($n = $seg($c, $key)) > 0)<span data-seg="{{ $key }}" style="flex-grow: {{ $n }}"></span>@endif @endforeach</span>
+                            <span class="pos-avail-co-facts">{{ collect($facts)->map(fn ($n, $name) => number_format($n).' '.$name)->implode(' · ') }}</span>
+                        </li>
+                    @endforeach
+                </ul>
             </div>
         @endif
 
         @if (! $alone && $headcount > 0)
-            <div class="pos-avail-block">
+            <div class="pos-avail-block" data-avail-people>
                 <div class="pos-avail-head">
-                    <h3 class="pos-home-kicker">People</h3>
+                    <h3 class="pos-avail-title">People</h3>
                     @if ($headcount > 10)<input type="search" class="pos-avail-date" placeholder="Find a person" aria-label="Find a person" maxlength="80" wire:model.live.debounce.400ms="search">@endif
                 </div>
                 <div class="pos-chips" role="group" aria-label="Show">
@@ -232,6 +244,7 @@
                 @endif
             </div>
         @endif
+        </div>
     </div>
 </x-pos.section>
 @endif

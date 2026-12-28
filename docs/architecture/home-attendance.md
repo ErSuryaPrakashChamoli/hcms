@@ -6,7 +6,14 @@ The Attendance card on every Home (`HomeComposer` block `availability`; it can b
 |---|---|
 | Counting | `App\Domain\Experience\Services\AvailabilityAnalysis` |
 | Card | `App\Livewire\Experience\TeamAvailability` (lazy: it loads after the page) |
-| Styles | theme §AD |
+| Styles | theme §AD; fills are `--pos-fill-*` |
+
+## Layout
+
+- It leads Home at full width for managers, HR, executives and administrators (`HomeComposer::MAIN`). Payroll keeps it second and employees fifth, as a card in the column; so does any organisation that moves it down in Setup.
+- Top to bottom: ring and state tiles, then the days beside the month to date, then companies beside people. A tile filters the people list.
+- People: one day lists absent and not in yet first, then missed punch, half day, late, leave and the rest; several days list the lowest attendance first. Companies: the largest first.
+- When nobody was marked present on any finished day shown, the organisation view says so: punches are probably not arriving.
 
 ## Rules
 
