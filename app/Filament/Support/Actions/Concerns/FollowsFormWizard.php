@@ -26,6 +26,16 @@ trait FollowsFormWizard
     /** Set while the plain form is built, so Filament does not treat its components as steps. */
     private bool $buildingPlainForm = false;
 
+    private bool $oneScreen = false;
+
+    /** Keep the form on one screen however many fields it has: a choice made by looking at all of it at once (report columns). */
+    public function oneScreen(): static
+    {
+        $this->oneScreen = true;
+
+        return $this;
+    }
+
     public function isWizard(): bool
     {
         return parent::isWizard() || $this->isFormWizard();
@@ -68,6 +78,9 @@ trait FollowsFormWizard
     /** A form with sections, or with enough to fill in, is a wizard; a short note, status change or quick edit stays one screen. */
     private function wantsFormWizard(?Schema $schema): bool
     {
+        if ($this->oneScreen) {
+            return false;
+        }
         if ($this instanceof CreateAction || $this instanceof EditAction) {
             return FormWizard::wants($schema);
         }

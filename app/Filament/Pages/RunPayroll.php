@@ -505,12 +505,29 @@ class RunPayroll extends Page
         return $this->runAction('paymentDate');
     }
 
+    public function addPayAction(): Action
+    {
+        return $this->runAction('addPay');
+    }
+
+    public function paySheetAction(): Action
+    {
+        return $this->runAction('paySheet', false);
+    }
+
+    public function reportAction(): Action
+    {
+        return $this->runAction('report', false);
+    }
+
     /** The run page's own action, bound to this month's run (it is only rendered while the month has a run). */
-    private function runAction(string $name): Action
+    private function runAction(string $name, bool $changes = true): Action
     {
         $action = collect(PayrollActions::forRun())->first(fn (Action $a) => $a->getName() === $name);
 
-        return $action->record(fn () => $this->run())->after(fn () => $this->afterChange());
+        $action->record(fn () => $this->run());
+
+        return $changes ? $action->after(fn () => $this->afterChange()) : $action;
     }
 
     // --- Internals ----------------------------------------------------------------------------------------------------

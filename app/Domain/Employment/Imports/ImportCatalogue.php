@@ -152,6 +152,7 @@ final class ImportCatalogue
         'payroll.reimbursement_bills' => ['head' => 'payroll', 'label' => 'Reimbursement bills (pay by default)', 'type' => 'reimbursement_bills', 'about' => 'Bills for monthly reimbursements, taxed beyond them from the bills date.'],
         'payroll.reimbursement_claims' => ['head' => 'payroll', 'label' => 'Reimbursement claims (pay on claim)', 'type' => 'reimbursement_claims', 'about' => 'Claims for reimbursements paid when claimed.'],
         'payroll.reimbursement_opening' => ['head' => 'payroll', 'label' => 'Reimbursement opening balance (pay on claim)', 'type' => 'reimbursement_opening', 'about' => 'Unclaimed reimbursement balances brought forward.'],
+        'payroll.pay_adjustments' => ['head' => 'payroll', 'label' => 'Pay and deductions', 'type' => 'pay_adjustments', 'about' => 'One-off pay, deductions, recoveries and loss of pay for a payroll month.'],
         'payroll.salary_arrear' => ['head' => 'payroll', 'label' => 'Salary arrear', 'type' => 'salary_arrears', 'about' => 'Arrears of earlier months paid in a payroll month.'],
         'payroll.salary_structure_manual' => ['head' => 'payroll', 'label' => 'Salary structure (employee CTC manual)', 'type' => 'salary_components', 'about' => 'CTC, with the amounts of any components to set.'],
         'payroll.settlement' => ['head' => 'payroll', 'label' => 'Settlement', 'type' => 'settlements', 'about' => 'Full and final settlement amounts for leavers.'],

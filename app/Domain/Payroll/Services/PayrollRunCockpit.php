@@ -307,6 +307,12 @@ final class PayrollRunCockpit
         if (! $actor->hasPermission('payroll.view')) {
             throw new RuntimeException('You cannot export payroll.');
         }
+        // Owner, 2026-12-29: the salaries download with their attendance, bank account and every pay line.
+        if ($table === 'entries') {
+            $report = app(PayrollReport::class);
+
+            return $report->file($run, $report->layout('full', $run), 'csv', $actor, $employeeIds, $selection);
+        }
         $result = $this->table($run, $table, $employeeIds);
         $out = fopen('php://temp', 'w+');
         fputcsv($out, array_values($result['columns']));

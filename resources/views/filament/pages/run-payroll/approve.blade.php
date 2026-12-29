@@ -60,6 +60,10 @@
         @if ($this->validateAction->isVisible()) {{ $this->validateAction }} @endif
         @if ($this->approveAction->isVisible()) {{ $this->approveAction }} @endif
         @if ($this->reopenAction->isVisible()) {{ $this->reopenAction }} @endif
+        @if ($run->status !== 'draft' && $this->reportAction->isVisible()) {{ $this->reportAction }} @endif
+        @if ($run->isEditable() && $run->status !== 'draft')
+            <x-filament::button color="gray" icon="heroicon-o-pencil-square" wire:click="goTo('calculate')">Add or correct</x-filament::button>
+        @endif
         @if ($run->status !== 'draft' && ($url = $this->runUrl()))
             <a href="{{ $url }}" wire:navigate class="pos-step-link">Open the run<x-filament::icon icon="heroicon-m-arrow-up-right" class="pos-step-link-icon" /></a>
         @endif

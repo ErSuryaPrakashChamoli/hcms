@@ -14,6 +14,7 @@
 @if ($run)
     <div class="pos-step-actions">
         @if ($this->finalizeAction->isVisible()) {{ $this->finalizeAction }} @endif
+        @if ($run->status !== 'draft' && $this->reportAction->isVisible()) {{ $this->reportAction }} @endif
         @if ($this->reopenMonthAction->isVisible()) {{ $this->reopenMonthAction }} @endif
     </div>
 @endif

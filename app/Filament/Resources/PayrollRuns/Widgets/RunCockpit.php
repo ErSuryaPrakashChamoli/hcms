@@ -4,7 +4,14 @@ namespace App\Filament\Resources\PayrollRuns\Widgets;
 
 use App\Domain\Payroll\Models\PayrollRun;
 use App\Domain\Payroll\Services\PayrollRunCockpit;
+use App\Filament\Resources\PayrollRuns\PayrollRunResource;
+use App\Filament\Support\PayrollActions;
 use App\Filament\Support\PayrollReminders;
+use Filament\Actions\Action;
+use Filament\Actions\Concerns\InteractsWithActions;
+use Filament\Actions\Contracts\HasActions;
+use Filament\Schemas\Concerns\InteractsWithSchemas;
+use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Widgets\Widget;
 use Livewire\Attributes\Locked;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -12,11 +19,14 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * HROne parity PO-4 (matrix 25 §25.6.1 #2, #7; §25.6.3 #2, #4, #9; §25.6.4 #1; §25.6.6 #3, #7; §25.6.8; §25.6.10 #2): the run
  * cockpit on the payroll run page — the run as HROne's salary dashboard steps with their counters, the step tables (open
- * one, download it as an audited CSV), the reminders card and the run's activity. Read-only: every action on the run stays
- * in the page's header (PayrollActions) and its entries table. Loads after the page (lazy). payroll.view, as the run page.
+ * one, download it as an audited CSV), the reminders card and the run's activity. Actions on the run stay in the
+ * page's header (PayrollActions) and its entries table; "Add or correct" (owner, 2026-12-29) holds what a month's pay can be
+ * corrected with, and the Reopen that makes it possible. Loads after the page (lazy). payroll.view, as the run page.
  */
-class RunCockpit extends Widget
+class RunCockpit extends Widget implements HasActions, HasSchemas
 {
+    use InteractsWithActions, InteractsWithSchemas;
+
     #[Locked]
     public ?int $runId = null;
 
@@ -52,6 +62,37 @@ class RunCockpit extends Widget
     public function toggleTable(string $table): void
     {
         $this->openTable = array_key_exists($table, PayrollRunCockpit::TABLES) && $this->openTable !== $table ? $table : null;
+    }
+
+    public function addPayAction(): Action
+    {
+        return $this->runAction('addPay')->after(fn () => $this->refreshPage());
+    }
+
+    public function paySheetAction(): Action
+    {
+        return $this->runAction('paySheet');
+    }
+
+    public function reopenAction(): Action
+    {
+        return $this->runAction('reopen')->after(fn () => $this->refreshPage());
+    }
+
+    public function reopenMonthAction(): Action
+    {
+        return $this->runAction('reopenMonth')->after(fn () => $this->refreshPage());
+    }
+
+    private function runAction(string $name): Action
+    {
+        return collect(PayrollActions::forRun())->first(fn (Action $a) => $a->getName() === $name)->record(fn () => $this->run());
+    }
+
+    /** The run's status may have changed: the header's buttons and the figures follow. */
+    private function refreshPage(): void
+    {
+        $this->redirect(PayrollRunResource::getUrl('view', ['record' => $this->runId]), navigate: true);
     }
 
     /** A step table as CSV (payroll.view, audited as an export of the run). */

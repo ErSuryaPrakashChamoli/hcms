@@ -6668,3 +6668,30 @@ button.pos-cheer:focus-visible { outline: 2px solid var(--pos-focus); outline-of
     .pos-chat-back { display: inline-grid; }
 }
 @media (prefers-reduced-motion: reduce) { .pos-call-pulse { animation: none; } }
+
+/* Payroll breakdown (owner, 2026-12-29): one employee's pay, dense and side by side; a line opens on its working. */
+.pos-pay { display: grid; gap: var(--pos-space-4); }
+.pos-pay-stats { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); }
+.pos-pay-stats .pos-step-stat dd { font-size: var(--pos-fs-lead); line-height: var(--pos-lh-lead); }
+.pos-pay-sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); align-items: start; gap: var(--pos-space-4); }
+.pos-pay-section { min-width: 0; border-radius: var(--pos-radius-md); box-shadow: inset 0 0 0 1px var(--pos-border); }
+.pos-pay-section[data-section='employer'] { grid-column: 1 / -1; }
+.pos-pay-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--pos-space-3); padding: 9px var(--pos-space-4); border-radius: var(--pos-radius-md) var(--pos-radius-md) 0 0; background: var(--pos-surface-muted); }
+.pos-pay-head h3 { margin: 0; font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); font-weight: var(--pos-fw-semibold); color: var(--pos-text-secondary); }
+.pos-pay-head strong { font-size: var(--pos-fs-body); font-weight: var(--pos-fw-semibold); color: var(--pos-text); font-variant-numeric: tabular-nums; }
+.pos-pay-line { display: flex; align-items: center; gap: var(--pos-space-2); padding: 7px var(--pos-space-4); padding-inline-end: calc(var(--pos-space-4) + 20px); font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); }
+.pos-pay-section > * + .pos-pay-line, .pos-pay-section > * + .pos-pay-line-open { border-top: 1px solid var(--pos-border); }
+summary.pos-pay-line { padding-inline-end: var(--pos-space-4); cursor: pointer; list-style: none; }
+summary.pos-pay-line::-webkit-details-marker { display: none; }
+summary.pos-pay-line:hover { background: color-mix(in srgb, var(--pos-surface-muted) 60%, transparent); }
+summary.pos-pay-line:focus-visible { outline: 2px solid var(--pos-focus); outline-offset: -2px; }
+.pos-pay-name { flex: 1; min-width: 0; color: var(--pos-text); overflow-wrap: anywhere; }
+.pos-pay-name small { margin-inline-start: var(--pos-space-2); font-size: var(--pos-fs-caption); color: var(--pos-text-muted); }
+.pos-pay-amount { font-weight: var(--pos-fw-semibold); color: var(--pos-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pos-pay-chevron { flex: none; width: 12px; height: 16px; color: var(--pos-text-muted); transition: transform var(--pos-dur-1) var(--pos-ease); }
+.pos-pay-line-open[open] .pos-pay-chevron { transform: rotate(180deg); }
+.pos-pay-working { display: grid; gap: 3px; margin: 0; padding: 2px var(--pos-space-4) 10px; }
+.pos-pay-working > div { display: flex; justify-content: space-between; gap: var(--pos-space-4); font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); }
+.pos-pay-working dt { flex: none; color: var(--pos-text-muted); }
+.pos-pay-working dd { margin: 0; text-align: end; color: var(--pos-text-secondary); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.pos-pay-none { margin: 0; padding: 7px var(--pos-space-4); font-size: var(--pos-fs-meta); color: var(--pos-text-muted); }

@@ -107,6 +107,12 @@ Entries and lines of finalized/paid runs refuse update and delete; adjustments o
 
 `payroll_adjustments` with status (approved | pending), approver, source reference and reference period. With `payroll.adjustments.require_approval` on, new adjustments are pending until someone other than the creator approves (`PAYROLL_ADJUSTMENT_APPROVED`); every creation is audited (`PAYROLL_ADJUSTED`).
 
+### 10a. Adding, correcting and downloading a run (2026-12-29)
+
+- **Add or correct** (`filament/payroll/corrections`, on the run page and in Run payroll → Run payroll while the run is editable): `PayInputActions::add()` records pay, deductions, reimbursements, arrears, recoveries and loss-of-pay days for one or several people through `RunAdjustments`; the same per employee from the entries table; many at once with the month's sheet (`pay_adjustments` upload). A calculated or validated run returns to draft; an approved run is reopened first. `PayrollCorrections::links()` lists the screens where attendance, salary, statutory amounts, loans, advances, claims and holds are corrected, only those the person may open. `RunAdjustments::changedSince()` says when something was recorded after the calculation.
+- **Report** (`PayrollReport`, `PayrollReportActions`): one row per employee. Ready layouts: *Attendance and salary* (every day of the pay period, day counts, bank account, every line) and *Salary breakup* (paid and LOP days, bank account, every line); or any columns, kept under a name in the person's `SavedViews`. CSV or Excel (account numbers stay text). Every line has its own column, so the columns add up to the entry's totals. Full account numbers need `finalize` on the run or `employee.sensitive.view`. Audited as `payroll_run_step`.
+- **Breakdown** (`PayBreakdown`): the lines' stored basis in words; ids and checksums are not shown.
+
 ## 11. Reconciliation
 
 `PayrollReconciliation::reconcile()` compares stored totals (employees, gross, deductions, net, employer cost, LOP days) to the sum of entries and entry-level net to the sum of lines. Stored on calculation and finalization; an unbalanced run cannot be finalized.

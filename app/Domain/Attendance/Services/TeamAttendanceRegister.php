@@ -133,7 +133,7 @@ final class TeamAttendanceRegister
             }
             $cells = [];
             foreach ($days as $day) {
-                $cells[$day['date']] = $this->code($employee, $day['date'], $byDate[$day['date']] ?? null, $today);
+                $cells[$day['date']] = self::code($employee, $day['date'], $byDate[$day['date']] ?? null, $today);
             }
             $tally = PaidDayTally::fromDays(array_values($byDate));
             $rows[] = [
@@ -169,7 +169,7 @@ final class TeamAttendanceRegister
     }
 
     /** A day's code: the processed status (both halves when told by half); "–" when a past day is not processed; blank outside employment and ahead. */
-    private function code(Employee $employee, string $date, ?AttendanceDay $day, Carbon $today): string
+    public static function code(Employee $employee, string $date, ?AttendanceDay $day, Carbon $today): string
     {
         if (($employee->joining_date !== null && $date < $employee->joining_date->toDateString()) || ($employee->exit_date !== null && $date > $employee->exit_date->toDateString())) {
             return '';

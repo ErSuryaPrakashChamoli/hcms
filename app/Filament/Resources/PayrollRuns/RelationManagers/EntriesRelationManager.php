@@ -7,18 +7,19 @@ use App\Domain\Payroll\Models\EmployeePaymentMode;
 use App\Domain\Payroll\Models\PayrollEntry;
 use App\Domain\Payroll\Models\PayrollRun;
 use App\Domain\Payroll\Models\SalaryHold;
-use App\Domain\Payroll\Services\AttendancePaidDayBasis;
 use App\Domain\Payroll\Services\PayrollRunCockpit;
+use App\Filament\Resources\PayrollRuns\PayrollRunResource;
 use App\Filament\Support\EmployeeFilters;
+use App\Filament\Support\PayBreakdown;
+use App\Filament\Support\PayInputActions;
 use App\Filament\Support\PayrollRegisters;
+use App\Filament\Support\PayrollReportActions;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
-use Filament\Infolists\Components\RepeatableEntry;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
-use Filament\Schemas\Components\Section;
+use Filament\Support\Enums\Width;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -26,7 +27,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use RuntimeException;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class EntriesRelationManager extends RelationManager
 {
@@ -45,7 +45,7 @@ class EntriesRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn ($query) => $query->with(['employee.person', 'lines', 'reviewer:id,name']))
+            ->modifyQueryUsing(fn ($query) => $query->with(['run.period', 'employee.person', 'lines', 'reviewer:id,name']))
             ->columns([
                 TextColumn::make('employee.employee_code')->label('Code')->searchable(),
                 TextColumn::make('employee.person.full_name')->label('Employee')->searchable(['first_name', 'last_name']),
@@ -90,10 +90,9 @@ class EntriesRelationManager extends RelationManager
                         default => $query,
                     }),
             ])
-            // HROne parity PO-4: the step table of "Process salary" as CSV (the rows the filters show, or the ones selected).
+            // HROne parity PO-4: the step table of "Process salary" as a file (the rows the filters show, or the ones selected).
             ->headerActions([
-                Action::make('downloadEntries')->label('Download CSV')->icon('heroicon-o-arrow-down-tray')->color('gray')
-                    ->action(fn () => $this->downloadEntries()),
+                PayrollReportActions::menu(fn () => $this->getOwnerRecord(), fn () => $this->shownEmployees()),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
@@ -105,8 +104,7 @@ class EntriesRelationManager extends RelationManager
                         ->visible(fn () => $this->canReview())
                         ->deselectRecordsAfterCompletion()
                         ->action(fn (Collection $records) => $this->applyReview($records->modelKeys(), false)),
-                    BulkAction::make('downloadSelected')->label('Download CSV (selected)')->icon('heroicon-o-arrow-down-tray')->color('gray')
-                        ->action(fn (Collection $records) => $this->downloadEntries($records->pluck('employee_id')->map(fn ($id) => (int) $id)->all())),
+                    PayrollReportActions::selected(fn () => $this->getOwnerRecord()),
                 ])->label('Selected'),
             ])
             ->recordActions([
@@ -115,38 +113,12 @@ class EntriesRelationManager extends RelationManager
                     ->icon(fn (PayrollEntry $record) => $record->reviewed_at === null ? 'heroicon-m-check-circle' : 'heroicon-m-x-circle')->color('gray')
                     ->visible(fn () => $this->canReview())
                     ->action(fn (PayrollEntry $record) => $this->applyReview([$record->getKey()], $record->reviewed_at === null)),
-                Action::make('detail')->label('Breakdown')->icon('heroicon-m-eye')->modalSubmitAction(false)->modalCancelActionLabel('Close')
-                    ->schema([
-                        Section::make('Summary')->columns(4)->schema([
-                            TextEntry::make('days_in_period')->label('Days'),
-                            TextEntry::make('paid_days')->label('Paid days'),
-                            TextEntry::make('lop_days')->label('LOP days'),
-                            TextEntry::make('net_pay')->label('Net pay')->numeric(2),
-                        ]),
-                        // HROne parity TX-4 (TIM-2 / D-TX2): both kinds of paid-day adjustment the entry used, read from its basis;
-                        // shown only while attendance paid-day adjustments are in use or the entry recorded one.
-                        Section::make('Paid-day adjustments')->columns(2)->schema([
-                            TextEntry::make('lop_adjusted_in_payroll')->label('Loss of pay adjusted in payroll')
-                                ->state(fn (PayrollEntry $record) => self::days((float) ($record->inputs['manual_lop'] ?? 0)) ?? 'None'),
-                            TextEntry::make('paid_days_adjusted_in_attendance')->label('Paid days adjusted in attendance')
-                                ->state(fn (PayrollEntry $record) => self::attendanceAdjustment($record->inputs['attendance_paid_day_adjustment'] ?? null) ?? 'None'),
-                            TextEntry::make('paid_day_overlap')->hiddenLabel()->columnSpanFull()->color('warning')
-                                ->state(fn (PayrollEntry $record) => collect($record->exceptions ?? [])->firstWhere('type', AttendancePaidDayBasis::EXCEPTION)['message'] ?? null)
-                                ->visible(fn (PayrollEntry $record) => collect($record->exceptions ?? [])->contains('type', AttendancePaidDayBasis::EXCEPTION)),
-                        ])->visible(fn (PayrollEntry $record) => isset($record->inputs['attendance_paid_day_adjustment'])
-                            || (app(PaidDayAdjustmentReader::class)->inUse() && (float) ($record->inputs['manual_lop'] ?? 0) != 0.0)),
-                        RepeatableEntry::make('lines')->hiddenLabel()->columns(4)->schema([
-                            TextEntry::make('name'),
-                            TextEntry::make('type')->badge()->color(fn (string $state) => match ($state) {
-                                'earning', 'reimbursement' => 'success', 'deduction' => 'danger', default => 'info'
-                            }),
-                            TextEntry::make('amount')->numeric(2),
-                            TextEntry::make('basis')->state(fn ($record) => collect($record->basis ?? [])->map(fn ($v, $k) => "{$k}: ".(is_scalar($v) ? $v : json_encode($v)))->implode(' · '))->placeholder('—')->wrap(),
-                        ]),
-                        Section::make('Exceptions')->schema([
-                            TextEntry::make('exceptions')->hiddenLabel()->state(fn (PayrollEntry $record) => collect($record->exceptions ?? [])->map(fn ($e) => $e['message'])->all())->listWithLineBreaks()->placeholder('None'),
-                        ])->visible(fn (PayrollEntry $record) => ! empty($record->exceptions)),
-                    ]),
+                Action::make('detail')->label('Breakdown')->icon('heroicon-m-eye')->modalSubmitAction(false)->modalCancelActionLabel('Close')->modalWidth(Width::FiveExtraLarge)
+                    ->modalHeading(fn (PayrollEntry $record) => $record->employee?->person?->full_name.' · '.$this->getOwnerRecord()->period?->label())
+                    ->modalContent(fn (PayrollEntry $record) => view('filament.payroll.breakdown', ['pay' => PayBreakdown::of($record), 'dayAdjustments' => self::dayAdjustments($record)])),
+                // Owner, 2026-12-29: a one-off item for this person; the run returns to draft, so its page is opened again.
+                PayInputActions::add()->label('Add pay or deduction')
+                    ->after(fn () => $this->redirect(PayrollRunResource::getUrl('view', ['record' => $this->getOwnerRecord()]), navigate: true)),
             ]);
     }
 
@@ -194,18 +166,27 @@ class EntriesRelationManager extends RelationManager
         $notification->send();
     }
 
-    /** @param  list<int>|null  $employeeIds  the selected employees; null = the rows the table's filters and search show */
-    private function downloadEntries(?array $employeeIds = null): StreamedResponse
+    /** @return list<int> the employees the table's filters and search show */
+    private function shownEmployees(): array
     {
-        /** @var PayrollRun $run */
-        $run = $this->getOwnerRecord();
-        abort_unless(auth()->user()?->can('payroll.view') ?? false, 403);
-        $selection = $employeeIds === null ? 'table' : 'selected';
-        $employeeIds ??= $this->getFilteredSortedTableQuery()->pluck('payroll_entries.employee_id')->map(fn ($id) => (int) $id)->all();
-        $cockpit = app(PayrollRunCockpit::class);
-        $csv = $cockpit->csv($run, 'entries', auth()->user(), $employeeIds, $selection);
+        return $this->getFilteredSortedTableQuery()->pluck('payroll_entries.employee_id')->map(fn ($id) => (int) $id)->all();
+    }
 
-        return response()->streamDownload(fn () => print ($csv), $cockpit->fileName($run, 'entries'), ['Content-Type' => 'text/csv']);
+    /**
+     * HROne parity TX-4 (TIM-2 / D-TX2): both kinds of paid-day adjustment the entry used, read from its basis; only while
+     * attendance paid-day adjustments are in use or the entry recorded one.
+     *
+     * @return array<string, string>
+     */
+    private static function dayAdjustments(PayrollEntry $entry): array
+    {
+        $manual = (float) ($entry->inputs['manual_lop'] ?? 0);
+        $attendance = $entry->inputs['attendance_paid_day_adjustment'] ?? null;
+        if ($attendance === null && ($manual == 0.0 || ! app(PaidDayAdjustmentReader::class)->inUse())) {
+            return [];
+        }
+
+        return ['Loss of pay adjusted in payroll' => self::days($manual) ?? 'None', 'Paid days adjusted in attendance' => self::attendanceAdjustment($attendance) ?? 'None'];
     }
 
     private static function days(float $days): ?string

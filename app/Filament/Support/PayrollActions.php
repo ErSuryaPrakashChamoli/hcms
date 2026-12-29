@@ -169,7 +169,11 @@ final class PayrollActions
                 ->visible(fn (PayrollRun $record) => $record->status === 'approved' && auth()->user()->can('finalize', $record))
                 ->requiresConfirmation()->modalDescription('Returns to draft and needs validating and approving again.')
                 ->schema([Textarea::make('reason')->required()->maxLength(255)])
-                ->action(fn (PayrollRun $record, array $data) => self::run(fn () => app(PayrollRuns::class)->reopen($record, $data['reason'], auth()->user()), 'Run returned to draft for recalculation')),
+                ->action(fn (PayrollRun $record, array $data) => self::run(fn () => app(PayrollRuns::class)->reopen($record, $data['reason'], auth()->user()), 'Run returned to draft: correct it, then calculate again')),
+            // Owner, 2026-12-29: pay and deductions added while the run is worked on, and its report with the columns chosen.
+            PayInputActions::add(),
+            PayInputActions::sheet(),
+            PayrollReportActions::run(),
         ];
     }
 

@@ -230,12 +230,12 @@ it('filters the entries by pay mode, paying account, hold and check, and exports
     expect(PayrollEntry::query()->whereNotNull('reviewed_by')->pluck('employee_id')->sort()->values()->all())->toBe(collect([$this->a->id, $this->c->id])->sort()->values()->all());
     $table()->filterTable('checked', 'yes')->assertCanSeeTableRecords([$ea, $ec])->assertCanNotSeeTableRecords([$eb]);
 
-    $table()->callTableBulkAction('downloadSelected', [$eb])->assertFileDownloaded('payroll-2026-09-entries.csv');
+    $table()->callTableBulkAction('downloadSelected', [$eb], ['layout' => 'salary', 'format' => 'csv'])->assertFileDownloaded('payroll-2026-09-salary-breakup.csv');
     $export = AuditEvent::query()->where('action', 'EXPORT')->latest('id')->first();
     expect($export->metadata)->toMatchArray(['export' => 'payroll_run_step', 'table' => 'entries', 'rows' => 1, 'selection' => 'selected', 'employees' => 1])
         ->and($export->entity_id)->toBe((string) $run->id)->and($export->module)->toBe('payroll');
 
-    $table()->filterTable('pay_mode', 'online_transfer')->callTableAction('downloadEntries')->assertFileDownloaded('payroll-2026-09-entries.csv');
+    $table()->filterTable('pay_mode', 'online_transfer')->callTableAction('downloadEntries')->assertFileDownloaded('payroll-2026-09-attendance-and-salary.csv');
     expect(AuditEvent::query()->where('action', 'EXPORT')->latest('id')->first()->metadata)->toMatchArray(['rows' => 2, 'selection' => 'table']);
 
     $csv = $this->cockpit->csv($run, 'entries', $this->hr);

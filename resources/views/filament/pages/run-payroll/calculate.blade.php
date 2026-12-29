@@ -51,9 +51,19 @@
     <div class="pos-step-actions">
         @if ($this->calculateAction->isVisible()) {{ $this->calculateAction }} @endif
         @if ($this->calculateInBackgroundAction->isVisible()) {{ $this->calculateInBackgroundAction }} @endif
+        @if ($this->reportAction->isVisible()) {{ $this->reportAction }} @endif
         @if ($this->paymentDateAction->isVisible()) {{ $this->paymentDateAction }} @endif
         @if ($url = $this->runUrl())
             <a href="{{ $url }}" wire:navigate class="pos-step-link">Review each employee on the run<x-filament::icon icon="heroicon-m-arrow-up-right" class="pos-step-link-icon" /></a>
         @endif
     </div>
+
+    @if ($run->isEditable())
+        <p class="pos-step-subhead">Add or correct</p>
+        @include('filament.payroll.corrections', ['run' => $run])
+    @elseif ($this->reopenAction->isVisible())
+        <x-pos.step-banner tone="pending" icon="heroicon-o-lock-open" title="Reopen the run to correct it">
+            <x-slot:aside>{{ $this->reopenAction }}</x-slot:aside>
+        </x-pos.step-banner>
+    @endif
 @endif

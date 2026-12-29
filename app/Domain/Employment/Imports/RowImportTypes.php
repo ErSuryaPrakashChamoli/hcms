@@ -66,6 +66,7 @@ use App\Domain\Organisation\Imports\SubDepartmentImports;
 use App\Domain\Organisation\Imports\TeamImports;
 use App\Domain\Organisation\Imports\WorkModeImports;
 use App\Domain\Partners\Imports\VendorImports;
+use App\Domain\Payroll\Imports\PayAdjustmentImports;
 use App\Domain\Payroll\Imports\SalaryArrearImports;
 use App\Domain\Payroll\Imports\VariablePayImports;
 use App\Domain\People\Imports\AddressImports;
@@ -198,6 +199,7 @@ final class RowImportTypes
         EmployeeStatutoryImports::TYPE => [EmployeeStatutoryImports::class, 'Employee statutory upload', 'employee.sensitive.update', 'payroll'],
         LoanImports::TYPE => [LoanImports::class, 'Loan upload', 'payroll.manage', 'payroll'],
         VariablePayImports::TYPE => [VariablePayImports::class, 'Variable pay upload', 'payroll.manage', 'payroll'],
+        PayAdjustmentImports::TYPE => [PayAdjustmentImports::class, 'Pay and deductions upload', 'payroll.manage', 'payroll'],
         SalaryArrearImports::TYPE => [SalaryArrearImports::class, 'Salary arrear upload', 'payroll.manage', 'payroll'],
         ReimbursementClaimImports::TYPE => [ReimbursementClaimImports::class, 'Reimbursement claim upload', 'payroll.manage', 'payroll'],
         ReimbursementOpeningImports::TYPE => [ReimbursementOpeningImports::class, 'Reimbursement opening balance upload', 'payroll.manage', 'payroll'],

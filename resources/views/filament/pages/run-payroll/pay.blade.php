@@ -29,4 +29,5 @@
             @if ($this->markPaidAction->isVisible()) {{ $this->markPaidAction }} @endif
         </li>
     </ol>
+    <div class="pos-step-actions">{{ $this->reportAction }}</div>
 @endif

@@ -1,5 +1,5 @@
 <x-filament-widgets::widget>
-    {{-- HROne parity PO-4: the run cockpit (read-only). Steps and counters, step tables with CSV, reminders, activity. --}}
+    {{-- HROne parity PO-4: the run cockpit and what its pay can be corrected with. Steps and counters, step tables with CSV, reminders, activity. --}}
     @if ($run === null)
         <x-filament::section heading="Run cockpit">
             <p class="text-sm text-gray-500">Not available.</p>
@@ -33,6 +33,21 @@
                 @endforeach
             </div>
         </x-filament::section>
+
+        @if ($run->isEditable())
+            <x-filament::section heading="Add or correct">
+                @include('filament.payroll.corrections', ['run' => $run])
+            </x-filament::section>
+        @else
+            @php
+                $reopen = $run->status === 'approved' ? $this->reopenAction : $this->reopenMonthAction;
+            @endphp
+            @if ($reopen->isVisible())
+                <x-pos.step-banner tone="pending" icon="heroicon-o-lock-open" title="Reopen to correct attendance, pay or deductions">
+                    <x-slot:aside>{{ $reopen }}</x-slot:aside>
+                </x-pos.step-banner>
+            @endif
+        @endif
 
         <x-filament::section heading="Step tables">
             @php
@@ -122,4 +137,5 @@
             </x-filament::section>
         </div>
     @endif
+    <x-filament-actions::modals />
 </x-filament-widgets::widget>
