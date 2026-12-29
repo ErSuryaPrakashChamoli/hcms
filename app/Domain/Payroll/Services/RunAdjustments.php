@@ -2,7 +2,7 @@
 
 namespace App\Domain\Payroll\Services;
 
-use App\Domain\Attendance\Models\AttendanceRecord;
+use App\Domain\Attendance\Services\AttendanceOutput;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Payroll\Models\PayrollAdjustment;
@@ -130,9 +130,8 @@ final class RunAdjustments
 
         return [
             'adjustments' => PayrollAdjustment::query()->where('payroll_period_id', $run->payroll_period_id)->where('status', 'approved')->where('updated_at', '>', $run->calculated_at)->count(),
-            'attendance' => AttendanceRecord::query()->whereIn('employee_id', $run->entries()->select('employee_id'))
-                ->whereDate('date', '>=', $run->period->start_date->toDateString())->whereDate('date', '<=', $run->period->end_date->toDateString())
-                ->where('processed_at', '>', $run->calculated_at)->distinct()->count('employee_id'),
+            'attendance' => app(AttendanceOutput::class)->peopleProcessedSince($run->entries()->select('employee_id'), $run->period->start_date->toDateString(),
+                $run->period->end_date->toDateString(), $run->calculated_at),
         ];
     }
 }

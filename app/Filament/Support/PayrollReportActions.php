@@ -5,6 +5,8 @@ namespace App\Filament\Support;
 use App\Domain\Experience\Services\SavedViews;
 use App\Domain\Payroll\Models\PayrollRun;
 use App\Domain\Payroll\Services\PayrollReport;
+use App\Filament\Support\Actions\PeopleAction;
+use App\Filament\Support\Actions\PeopleBulkAction;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -47,7 +49,7 @@ final class PayrollReportActions
             $ready('downloadBreakup', 'salary', 'csv'),
             $ready('downloadEntriesExcel', 'full', 'xlsx'),
             $ready('downloadBreakupExcel', 'salary', 'xlsx'),
-            self::form(Action::make('downloadColumns'), $run)->label('Choose columns')->icon(Heroicon::OutlinedViewColumns)
+            self::form(PeopleAction::make('downloadColumns'), $run)->label('Choose columns')->icon(Heroicon::OutlinedViewColumns)
                 ->action(fn (array $data, Action $action) => self::fromForm($run(), $data, $people(), 'table', $action)),
         ])->label('Download')->icon(Heroicon::OutlinedArrowDownTray)->button()->color('gray')->dropdownWidth(Width::ExtraSmall);
     }
@@ -55,14 +57,14 @@ final class PayrollReportActions
     /** @param  Closure(): PayrollRun  $run */
     public static function selected(Closure $run): BulkAction
     {
-        return self::form(BulkAction::make('downloadSelected'), $run)->label('Download')->icon(Heroicon::OutlinedArrowDownTray)->color('gray')
+        return self::form(PeopleBulkAction::make('downloadSelected'), $run)->label('Download')->icon(Heroicon::OutlinedArrowDownTray)->color('gray')
             ->action(fn (Collection $records, array $data, BulkAction $action) => self::fromForm($run(), $data, $records->pluck('employee_id')->map(fn ($id) => (int) $id)->all(), 'selected', $action));
     }
 
     /** Everybody in the run; the record is the run. */
     public static function run(string $name = 'report'): Action
     {
-        return self::form(Action::make($name), null)->label('Download report')->icon(Heroicon::OutlinedArrowDownTray)->color('gray')
+        return self::form(PeopleAction::make($name), null)->label('Download report')->icon(Heroicon::OutlinedArrowDownTray)->color('gray')
             ->visible(fn (?PayrollRun $record) => $record?->calculated_at !== null && (auth()->user()?->can('payroll.view') ?? false))
             ->action(fn (PayrollRun $record, array $data, Action $action) => self::fromForm($record, $data, null, 'all', $action));
     }
@@ -70,7 +72,7 @@ final class PayrollReportActions
     // --- The form ----------------------------------------------------------------------------------------------------
 
     /**
-     * @template T of Action
+     * @template T of PeopleAction|PeopleBulkAction
      *
      * @param  T  $action
      * @return T

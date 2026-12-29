@@ -11,6 +11,7 @@ use App\Domain\Payroll\Models\PayrollRun;
 use App\Domain\Payroll\Services\PayrollRuns;
 use App\Domain\Payroll\Services\RunAdjustments;
 use App\Filament\Resources\PayrollUploads\PayrollUploadResource;
+use App\Filament\Support\Actions\PeopleAction;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Repeater\TableColumn;
@@ -41,7 +42,7 @@ final class PayInputActions
     /** The record is the run, or an entry of it (then the item is for that person). `type` may be given as an argument. */
     public static function add(string $name = 'addPay'): Action
     {
-        return Action::make($name)->oneScreen()->label('Add pay or deduction')->icon(Heroicon::OutlinedPlusCircle)->color('gray')
+        return PeopleAction::make($name)->oneScreen()->label('Add pay or deduction')->icon(Heroicon::OutlinedPlusCircle)->color('gray')
             ->visible(fn (?Model $record) => ($run = self::run($record)) !== null && self::open($run))
             ->modalHeading(fn (Model $record) => 'Add pay or deduction · '.($record instanceof PayrollEntry ? $record->employee?->auditLabel() : self::run($record)->period->label()))
             ->modalWidth(Width::ThreeExtraLarge)->modalSubmitActionLabel('Add')

@@ -9,6 +9,7 @@ use App\Domain\Attendance\Support\AttendanceDay;
 use App\Domain\Attendance\Support\RequestRules;
 use App\Domain\Configuration\Services\PolicyResolver;
 use App\Domain\Employment\Models\Employee;
+use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -72,6 +73,39 @@ final class AttendanceOutput
         }
 
         return array_map(fn (array $dates) => array_keys($dates), $out);
+    }
+
+    /**
+     * The processed days of several people, in one query per 500 employees, for a register of the month (a payroll report's
+     * day columns). Late-mark penalties are not in it: quantities to pay on stay with forEmployee().
+     *
+     * @param  list<int>  $employeeIds
+     * @return array<int, array<string, AttendanceDay>> employee id => date (Y-m-d) => day
+     */
+    public function daysByEmployee(array $employeeIds, Carbon|string $from, Carbon|string $to): array
+    {
+        $out = [];
+        foreach (array_chunk(array_values(array_unique(array_map('intval', $employeeIds))), 500) as $chunk) {
+            AttendanceRecord::query()->whereIn('employee_id', $chunk)
+                ->whereDate('date', '>=', Carbon::parse($from)->toDateString())->whereDate('date', '<=', Carbon::parse($to)->toDateString())
+                ->get()->each(function (AttendanceRecord $record) use (&$out) {
+                    $out[(int) $record->employee_id][$record->date->toDateString()] = AttendanceDay::fromRecord($record);
+                });
+        }
+
+        return $out;
+    }
+
+    /**
+     * How many of these people had a day in [from, to] processed again after $since (a calculated run may be out of date).
+     *
+     * @param  Builder|list<int>  $employeeIds  ids, or a query selecting them
+     */
+    public function peopleProcessedSince(Builder|array $employeeIds, Carbon|string $from, Carbon|string $to, \DateTimeInterface $since): int
+    {
+        return AttendanceRecord::query()->whereIn('employee_id', $employeeIds)
+            ->whereDate('date', '>=', Carbon::parse($from)->toDateString())->whereDate('date', '<=', Carbon::parse($to)->toDateString())
+            ->where('processed_at', '>', $since)->distinct()->count('employee_id');
     }
 
     /**

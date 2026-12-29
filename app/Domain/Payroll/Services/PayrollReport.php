@@ -2,10 +2,9 @@
 
 namespace App\Domain\Payroll\Services;
 
-use App\Domain\Attendance\Models\AttendanceRecord;
+use App\Domain\Attendance\Services\AttendanceOutput;
 use App\Domain\Attendance\Services\PaidDaysRegister;
 use App\Domain\Attendance\Services\TeamAttendanceRegister;
-use App\Domain\Attendance\Support\AttendanceDay;
 use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Employment\Models\Employee;
@@ -389,13 +388,10 @@ final class PayrollReport
         $today = today();
         $out = [];
         foreach ($entries->chunk(300) as $chunk) {
-            $records = AttendanceRecord::query()->whereIn('employee_id', $chunk->pluck('employee_id'))
-                ->whereDate('date', '>=', $dates[0])->whereDate('date', '<=', end($dates))->get()->groupBy('employee_id');
+            $days = app(AttendanceOutput::class)->daysByEmployee($chunk->pluck('employee_id')->all(), $dates[0], end($dates));
             foreach ($chunk as $entry) {
-                $byDate = $records->get($entry->employee_id, collect())->keyBy(fn (AttendanceRecord $r) => $r->date->toDateString());
                 foreach ($entry->employee === null ? [] : $dates as $date) {
-                    $record = $byDate->get($date);
-                    $out[(int) $entry->employee_id][$date] = TeamAttendanceRegister::code($entry->employee, $date, $record === null ? null : AttendanceDay::fromRecord($record), $today);
+                    $out[(int) $entry->employee_id][$date] = TeamAttendanceRegister::code($entry->employee, $date, $days[(int) $entry->employee_id][$date] ?? null, $today);
                 }
             }
         }
