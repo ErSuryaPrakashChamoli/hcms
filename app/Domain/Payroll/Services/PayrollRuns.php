@@ -266,23 +266,27 @@ final class PayrollRuns
     /** Validation gate: no blocking exceptions. */
     public function validate(PayrollRun $run): PayrollRun
     {
-        $run->refresh();
-        if ($run->status !== 'calculated') {
-            throw new RuntimeException('Only a calculated run can be validated.');
-        }
+        DB::transaction(function () use ($run) {
+            // Decided on the locked row, as calculating and approving are: pay added at the same moment returns the run to
+            // draft (RunAdjustments), and that must not be overwritten with a result that does not have it.
+            $locked = PayrollRun::query()->whereKey($run->getKey())->lockForUpdate()->firstOrFail();
+            if ($locked->status !== 'calculated') {
+                throw new RuntimeException('Only a calculated run can be validated.');
+            }
 
-        $blocking = $run->entries()->where('status', 'exception')->count();
-        if ($blocking > 0) {
-            throw new RuntimeException("{$blocking} employee(s) have blocking exceptions. ".self::whyBlocked($run));
-        }
+            $blocking = $locked->entries()->where('status', 'exception')->count();
+            if ($blocking > 0) {
+                throw new RuntimeException("{$blocking} employee(s) have blocking exceptions. ".self::whyBlocked($locked));
+            }
 
-        if ($run->entries()->count() === 0) {
-            throw new RuntimeException('The run has no employees.');
-        }
+            if ($locked->entries()->count() === 0) {
+                throw new RuntimeException('The run has no employees.');
+            }
 
-        $run->update(['status' => 'validated']);
+            $locked->update(['status' => 'validated']);
+        });
 
-        return $run;
+        return $run->refresh();
     }
 
     /** Separation of duties: the approver may not be the person who created or calculated the run. */

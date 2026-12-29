@@ -7,10 +7,13 @@ use App\Domain\Employment\Models\EmployeeStatutoryDetail;
 use App\Domain\Organisation\Models\Establishment;
 use App\Domain\Organisation\Models\LegalEntity;
 use App\Domain\Organisation\Services\EstablishmentAssignments;
+use App\Domain\Payroll\Models\PayrollAdjustment;
+use App\Domain\Payroll\Models\PayrollEntryLine;
 use App\Domain\Payroll\Models\PayrollPeriod;
 use App\Domain\Payroll\Models\PayrollRun;
 use App\Domain\Payroll\Models\Payslip;
 use App\Domain\Payroll\Services\PayrollRuns;
+use App\Domain\Payroll\Services\RunAdjustments;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 
@@ -22,7 +25,8 @@ require_once __DIR__.'/ConcurrencyHelpers.php';
  | Finalized payroll under real concurrency on MySQL. A return to draft and a finalization of the same approved run
  | decide on the locked row, so the run ends in exactly one of the two states and a finalized run is never overwritten
  | to draft. Two approved corrections of the same statutory profile applied at once take the establishment lock, so
- | only one is applied and the other finds the profile changed. Same opt-in as the other suites
+ | only one is applied and the other finds the profile changed. Pay added to a run while it is calculated, validated or
+ | approved never leaves a validated or approved result without it. Same opt-in as the other suites
  | (HUMIQ_MYSQL_CONCURRENCY_DB, name containing "concurrency"); SQLite runs skip these and claim nothing about MySQL.
  */
 
@@ -113,4 +117,64 @@ it('applies one of two approved corrections of the same profile when both are ap
         ->and(collect($results)->reject(fn (string $r) => $r === 'ok')->first())->toContain('profile changed')
         ->and(StatutoryProfileCorrection::query()->whereIn('id', collect($both)->pluck('id'))->pluck('status')->sort()->values()->all())->toBe(['applied', 'approved'])
         ->and($epf->fresh()->effective_to->toDateString())->toBe('2026-08-31');
+});
+
+/** Race one step of the run against somebody adding a bonus to it; returns [step's result, adding's result]. */
+function raceWithAddedPay(object $test, PayrollRun $run, int $employeeId, Closure $step): array
+{
+    $results = race([
+        function () use ($test, $run, $step) {
+            actAsTenant($test->tenant);
+            $test->actingAs($test->approver);
+            $step(app(PayrollRuns::class), PayrollRun::query()->findOrFail($run->id));
+        },
+        function () use ($test, $run, $employeeId) {
+            actAsTenant($test->tenant);
+            $test->actingAs($test->preparer);
+            app(RunAdjustments::class)->add(PayrollRun::query()->findOrFail($run->id), ['type' => 'earning', 'name' => 'Festival bonus'], [$employeeId => 5000.0], $test->preparer);
+        },
+    ], 0.4, ['eloquent.updating: '.PayrollRun::class, 'eloquent.creating: '.PayrollAdjustment::class]);
+    actAsTenant($test->tenant);
+
+    return $results;
+}
+
+it('never leaves a run validated without the pay added to it at the same moment', function () {
+    $employee = salariedEmployee(600000);
+    $runs = app(PayrollRuns::class);
+    $run = $runs->calculate($runs->open($this->company, 2026, 9, $this->preparer), $this->preparer);
+
+    $results = raceWithAddedPay($this, $run, $employee->id, fn (PayrollRuns $runs, PayrollRun $run) => $runs->validate($run));
+
+    // Validated first: the added pay returns it to draft. Added first: there is nothing calculated to validate.
+    expect($results[1])->toBe('ok')->and($results[0])->toBeIn(['ok', 'Only a calculated run can be validated.'])
+        ->and($run->fresh()->status)->toBe('draft')->and(PayrollAdjustment::query()->count())->toBe(1);
+});
+
+it('approves a run or takes the pay added to it at the same moment, never both', function () {
+    $employee = salariedEmployee(600000);
+    $runs = app(PayrollRuns::class);
+    $run = $runs->validate($runs->calculate($runs->open($this->company, 2026, 9, $this->preparer), $this->preparer));
+
+    $results = raceWithAddedPay($this, $run, $employee->id, fn (PayrollRuns $runs, PayrollRun $run) => $runs->approve($run, $this->approver, 'ok'));
+
+    expect(collect($results)->filter(fn (string $r) => $r === 'ok'))->toHaveCount(1);
+    if ($results[0] === 'ok') {
+        expect($results[1])->toContain('is approved. Reopen it first.')->and($run->fresh()->status)->toBe('approved')->and(PayrollAdjustment::query()->count())->toBe(0);
+    } else {
+        expect($results[0])->toContain('Only a validated run can be approved')->and($run->fresh()->status)->toBe('draft')->and(PayrollAdjustment::query()->count())->toBe(1);
+    }
+});
+
+it('pays what was added while the run was being calculated, or asks for a new calculation', function () {
+    $employee = salariedEmployee(600000);
+    $runs = app(PayrollRuns::class);
+    $run = $runs->calculate($runs->open($this->company, 2026, 9, $this->preparer), $this->preparer);
+
+    $results = raceWithAddedPay($this, $run, $employee->id, fn (PayrollRuns $runs, PayrollRun $run) => $runs->calculate($run, $this->approver));
+
+    expect($results)->toBe(['ok', 'ok'])->and($run->fresh()->status)->toBeIn(['draft', 'calculated']);
+    if ($run->fresh()->status === 'calculated') {
+        expect((float) PayrollEntryLine::query()->where('name', 'Festival bonus')->sum('amount'))->toBe(5000.0);
+    }
 });
