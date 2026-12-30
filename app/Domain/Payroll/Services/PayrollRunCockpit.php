@@ -94,6 +94,18 @@ final class PayrollRunCockpit
 
     // --- Steps and counters ------------------------------------------------------------------------------------------
 
+    /** @return array<string, string> step key => done / current / upcoming, from the run's status alone */
+    public static function states(PayrollRun $run): array
+    {
+        $current = self::CURRENT[$run->status] ?? 0;
+        $states = [];
+        foreach (array_keys(self::STEPS) as $i => $key) {
+            $states[$key] = $i < $current ? 'done' : ($i === $current ? 'current' : 'upcoming');
+        }
+
+        return $states;
+    }
+
     /**
      * The six steps with their state (done / current / upcoming) and counters (pass counters() already read to avoid reading
      * them twice).
@@ -147,11 +159,11 @@ final class PayrollRunCockpit
         ];
 
         $steps = [];
-        foreach (array_keys(self::STEPS) as $i => $key) {
+        foreach (self::states($run) as $key => $state) {
             $steps[] = [
                 'key' => $key,
                 'label' => self::STEPS[$key],
-                'state' => $i < $current ? 'done' : ($i === $current ? 'current' : 'upcoming'),
+                'state' => $state,
                 'optional' => $key === 'verify',
                 'counters' => $counters[$key],
             ];

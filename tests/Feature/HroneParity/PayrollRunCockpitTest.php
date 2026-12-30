@@ -33,6 +33,7 @@ use App\Filament\Resources\PayrollRuns\Pages\ViewPayrollRun;
 use App\Filament\Resources\PayrollRuns\PayrollRunResource;
 use App\Filament\Resources\PayrollRuns\RelationManagers\EntriesRelationManager;
 use App\Filament\Resources\PayrollRuns\Widgets\RunCockpit;
+use App\Filament\Resources\PayrollRuns\Widgets\RunRecords;
 use App\Filament\Support\PayrollReminders;
 use App\Support\Tenancy\Jobs\BindTenantContext;
 use Filament\Facades\Filament;
@@ -202,7 +203,7 @@ it('lists the reminders with counts from each register and links to its view', f
         ->and($reminders['holds']['url'])->toContain('view=held')->and($reminders['encashments']['url'])->toContain('view=approved');
 
     $run = po4Run();
-    Livewire::test(RunCockpit::class, ['runId' => $run->id])->assertSee('Pending loan approvals')->assertSee($reminders['loan_dispense']['url'], false);
+    Livewire::test(RunRecords::class, ['runId' => $run->id])->assertSee('Pending loan approvals')->assertSee($reminders['loan_dispense']['url'], false);
 
     // Only the registers the viewer can open are listed (holds and loans need payroll.manage).
     $this->actingAs(tenantUser($this->tenant, ['payroll.view']));
@@ -270,6 +271,7 @@ it('keeps the cockpit, its tables and its CSV inside the reader\'s access scope 
     expect(RunCockpit::canView())->toBeFalse()
         ->and(fn () => app(PayrollRunCockpit::class)->csv($run, 'entries', $viewer))->toThrow(RuntimeException::class, 'cannot export payroll');
     // Filament 5.12 refuses a widget the person may not see, instead of drawing its empty shell.
+    Livewire::test(RunRecords::class, ['runId' => $run->id])->assertForbidden()->assertDontSee($this->b->employee_code);
     Livewire::test(RunCockpit::class, ['runId' => $run->id])->assertForbidden()->assertDontSee($this->b->employee_code);
 });
 
@@ -434,7 +436,10 @@ it('shows the run\'s activity from its audit trail and the cockpit with its step
 
     // The cockpit widget: steps, counters, a step table opened and downloaded, the activity.
     Livewire::test(RunCockpit::class, ['runId' => $run->id])
-        ->assertSee('Run cockpit')->assertSee('Finalize and publish')->assertSee('Arrears settled')->assertSee('Payslips issued')->assertSee('Run activity')->assertSee('Marked as paid')
+        ->assertSee('Finalize and publish')->assertSee('Loading the run')->assertDontSee('Arrears settled')
+        ->call('load')->assertSee('Arrears settled')->assertSee('Payslips issued')->assertSee('Where the money goes')->assertSee('All totals')->assertDontSeeHtml('data-corrections');
+    Livewire::test(RunRecords::class, ['runId' => $run->id])
+        ->assertSee('Run activity')->assertSee('Marked as paid')->assertSee('Cost by department')
         ->call('toggleTable', 'arrears')->assertSee('2026-08-14')->assertSee('Pay arrear (for) month')
         ->call('download', 'arrears')->assertFileDownloaded('payroll-2026-09-arrears.csv');
 
@@ -447,4 +452,15 @@ it('shows the run\'s activity from its audit trail and the cockpit with its step
 
     // The run page carries the cockpit.
     $this->get(PayrollRunResource::getUrl('view', ['record' => $run]))->assertOk();
+});
+
+it('shows the run as it now is after an action of its page, with the next action as the filled button', function () {
+    $run = po4Run();
+    $page = Livewire::test(ViewPayrollRun::class, ['record' => $run->id])->assertSeeHtml('data-tone="now"')
+        ->assertActionHasColor('calculate', 'gray')->assertActionHasColor('validate', 'primary');
+    $before = $page->instance()->getWidgetData()['version'];
+    $page->callAction('validate')->assertNotified();
+    expect($page->instance()->getWidgetData()['version'])->not->toBe($before)->toStartWith('validated|');
+
+    Livewire::test(RunCockpit::class, ['runId' => $run->id])->assertSee('Waiting for approval')->assertSeeHtml('data-step="approve" data-state="current"');
 });

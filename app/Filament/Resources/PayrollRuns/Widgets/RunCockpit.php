@@ -2,36 +2,34 @@
 
 namespace App\Filament\Resources\PayrollRuns\Widgets;
 
-use App\Domain\Payroll\Models\PayrollRun;
 use App\Domain\Payroll\Services\PayrollRunCockpit;
+use App\Domain\Payroll\Services\PayrollRunReview;
+use App\Domain\Payroll\Services\PayrollRunStory;
+use App\Filament\Pages\RunPayroll;
 use App\Filament\Resources\PayrollRuns\PayrollRunResource;
 use App\Filament\Support\PayrollActions;
-use App\Filament\Support\PayrollReminders;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Widgets\Widget;
-use Livewire\Attributes\Locked;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * HROne parity PO-4 (matrix 25 §25.6.1 #2, #7; §25.6.3 #2, #4, #9; §25.6.4 #1; §25.6.6 #3, #7; §25.6.8; §25.6.10 #2): the run
- * cockpit on the payroll run page — the run as HROne's salary dashboard steps with their counters, the step tables (open
- * one, download it as an audited CSV), the reminders card and the run's activity. Actions on the run stay in the
- * page's header (PayrollActions) and its entries table; "Add or correct" (owner, 2026-12-29) holds what a month's pay can be
- * corrected with, and the Reopen that makes it possible. Loads after the page (lazy). payroll.view, as the run page.
+ * The top of the payroll run page, in the look of Run payroll (owner, 2026-12-30): the month with its net pay and the six
+ * steps on one track, the figures of the step that is chosen, what the month's pay can be corrected with ("Add or correct",
+ * or the Reopen that makes it possible), and where the money goes. Its records are in RunRecords, under the employees.
+ * HROne parity PO-4 (matrix 25 §25.6.1 #2). Actions on the run stay in the page's header. payroll.view, as the run page.
  */
 class RunCockpit extends Widget implements HasActions, HasSchemas
 {
+    use Concerns\ReadsPayrollRun;
     use InteractsWithActions, InteractsWithSchemas;
 
-    #[Locked]
-    public ?int $runId = null;
+    /** Set by wire:init: the counters and the figures wait for the page to load; the header does not. */
+    public bool $ready = false;
 
-    /** The step table that is open (one of PayrollRunCockpit::TABLES), or none. */
-    public ?string $openTable = null;
+    protected static bool $isLazy = false;
 
     protected static bool $isDiscovered = false;
 
@@ -39,29 +37,9 @@ class RunCockpit extends Widget implements HasActions, HasSchemas
 
     protected string $view = 'filament.payroll.run-cockpit';
 
-    /** this request's run (one read per request) */
-    private ?PayrollRun $resolved = null;
-
-    private bool $looked = false;
-
-    public static function canView(): bool
+    public function load(): void
     {
-        return auth()->user()?->can('payroll.view') ?? false;
-    }
-
-    public function run(): ?PayrollRun
-    {
-        if (! $this->looked) {
-            $this->looked = true;
-            $this->resolved = $this->runId !== null && static::canView() ? PayrollRun::query()->with(['period', 'company'])->find($this->runId) : null;
-        }
-
-        return $this->resolved;
-    }
-
-    public function toggleTable(string $table): void
-    {
-        $this->openTable = array_key_exists($table, PayrollRunCockpit::TABLES) && $this->openTable !== $table ? $table : null;
+        $this->ready = true;
     }
 
     public function addPayAction(): Action
@@ -95,17 +73,6 @@ class RunCockpit extends Widget implements HasActions, HasSchemas
         $this->redirect(PayrollRunResource::getUrl('view', ['record' => $this->runId]), navigate: true);
     }
 
-    /** A step table as CSV (payroll.view, audited as an export of the run). */
-    public function download(string $table): StreamedResponse
-    {
-        $run = $this->run();
-        abort_unless($run !== null && array_key_exists($table, PayrollRunCockpit::TABLES), 403);
-        $cockpit = app(PayrollRunCockpit::class);
-        $csv = $cockpit->csv($run, $table, auth()->user());
-
-        return response()->streamDownload(fn () => print ($csv), $cockpit->fileName($run, $table), ['Content-Type' => 'text/csv']);
-    }
-
     /** @return array<string, mixed> */
     protected function getViewData(): array
     {
@@ -113,19 +80,15 @@ class RunCockpit extends Widget implements HasActions, HasSchemas
         if ($run === null) {
             return ['run' => null];
         }
-        $cockpit = app(PayrollRunCockpit::class);
-        $counters = $cockpit->counters($run);
+        $calculated = $this->ready && $run->calculated_at !== null;
 
         return [
             'run' => $run,
-            'steps' => $cockpit->steps($run, $counters),
-            'counters' => $counters,
-            'sources' => $cockpit->sources($run),
-            'tables' => PayrollRunCockpit::TABLES,
-            'open' => $this->openTable !== null ? $cockpit->table($run, $this->openTable) : null,
-            'screenRows' => PayrollRunCockpit::SCREEN_ROWS,
-            'reminders' => PayrollReminders::forViewer(),
-            'activity' => $cockpit->activity($run, 15),
+            'states' => PayrollRunCockpit::states($run),
+            'steps' => $this->ready ? app(PayrollRunCockpit::class)->steps($run) : null,
+            'review' => $calculated ? app(PayrollRunReview::class)->summary($run) : null,
+            'split' => $calculated ? app(PayrollRunStory::class)->money($run) : null,
+            'guided' => RunPayroll::canAccess() ? RunPayroll::getUrl(['company' => $run->company_id, 'month' => sprintf('%04d-%02d', $run->period->year, $run->period->month)]) : null,
         ];
     }
 }

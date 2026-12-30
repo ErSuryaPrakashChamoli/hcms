@@ -52,33 +52,37 @@ class PayrollRunResource extends Resource
         };
     }
 
+    /** @return array{0: string, 1: string} where the run stands, for the header of its page and of Run payroll: words, tone */
+    public static function standing(?PayrollRun $run): array
+    {
+        return match ($run?->status) {
+            null => ['Not started', 'idle'],
+            'draft' => ['Draft', 'idle'],
+            'calculated' => ['Calculated', 'now'],
+            'validated' => ['Waiting for approval', 'warn'],
+            'approved' => ['Approved', 'ok'],
+            'paid' => ['Paid', 'ok'],
+            default => ['Closed', 'ok'],
+        };
+    }
+
+    /** Who did what and when; the month, its status and its money are in the header (RunCockpit). */
     public static function infolist(Schema $schema): Schema
     {
-        $money = fn (string $key, string $label) => TextEntry::make("totals.{$key}")->label($label)->numeric(2)->placeholder('—');
-
         return $schema->components([
-            Section::make('Run')->columns(4)->schema([
-                TextEntry::make('period.label')->label('Period')->state(fn (PayrollRun $record) => $record->period->label()),
+            Section::make('Run details')->columnSpanFull()->columns(['default' => 1, 'sm' => 2, 'lg' => 4])->schema([
                 TextEntry::make('period.dates')->label('Covers')->state(fn (PayrollRun $record) => $record->period->rangeLabel()),
-                TextEntry::make('company.name')->label('Company'),
-                TextEntry::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => config("humiq.payroll.run_statuses.{$state}", $state)),
-                TextEntry::make('exception_count')->label('Employees with exceptions')->badge()->color(fn ($state) => $state > 0 ? 'warning' : 'success'),
                 TextEntry::make('creator.name')->label('Prepared by')->placeholder('—'),
-                TextEntry::make('calculated_at')->dateTime()->placeholder('—'),
+                TextEntry::make('calculated_at')->label('Calculated')->dateTime()->placeholder('—'),
+                TextEntry::make('exception_count')->label('Employees with exceptions')->badge()->color(fn ($state) => $state > 0 ? 'warning' : 'success'),
                 TextEntry::make('approver.name')->label('Approved by')->placeholder('—'),
-                TextEntry::make('finalized_at')->dateTime()->placeholder('—'),
-                TextEntry::make('paid_at')->dateTime()->placeholder('—'),
+                TextEntry::make('finalized_at')->label('Closed')->dateTime()->placeholder('—'),
+                TextEntry::make('paid_at')->label('Paid')->dateTime()->placeholder('—'),
                 // Salary payment reconciliation: "3 of 5 paid · 1 failed".
                 TextEntry::make('payments')->label('Payments')->state(fn (PayrollRun $record) => app(PayrollPayments::class)->label($record))
                     ->badge()->color(fn (PayrollRun $record) => ($s = app(PayrollPayments::class)->summary($record))['failed'] + $s['returned'] > 0 ? 'danger' : ($s['paid'] === $s['total'] ? 'success' : 'warning'))
                     ->visible(fn (PayrollRun $record) => $record->isLocked())->placeholder('—'),
-                TextEntry::make('notes')->placeholder('—')->columnSpan(2),
-            ]),
-            Section::make('Totals')->columns(6)->schema([
-                TextEntry::make('totals.employees')->label('Employees')->placeholder('—'),
-                $money('gross', 'Gross'), $money('earnings', 'Total earnings'), $money('deductions', 'Total deductions'), $money('net', 'Net pay'), $money('employer_cost', 'Employer cost'),
-                $money('pf_employee', 'PF (employee)'), $money('pf_employer', 'PF (employer incl. charges)'), $money('esi', 'ESI (both)'), $money('pt', 'Professional tax'), $money('tds', 'TDS'),
-                TextEntry::make('totals.lop_days')->label('LOP days')->placeholder('—'),
+                TextEntry::make('notes')->placeholder('—')->columnSpanFull(),
             ]),
         ]);
     }

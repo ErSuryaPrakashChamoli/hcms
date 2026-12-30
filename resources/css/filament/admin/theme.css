@@ -6787,6 +6787,35 @@ summary.pos-pay-line:focus-visible { outline: 2px solid var(--pos-focus); outlin
 .pos-run-trend-value { font-size: var(--pos-fs-meta); font-weight: var(--pos-fw-semibold); color: var(--pos-text); font-variant-numeric: tabular-nums; }
 .pos-run-trend-label { font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); color: var(--pos-text-muted); white-space: nowrap; }
 
+/* The page of one run (RunCockpit, RunRecords): the same header and surfaces, six steps, its records */
+.pos-run-company { margin: 0; font-size: var(--pos-fs-body); line-height: var(--pos-lh-body); font-weight: var(--pos-fw-medium); color: var(--pos-hero-text-secondary); }
+.pos-run-guided { display: inline-flex; align-items: center; justify-self: start; gap: 6px; margin-top: var(--pos-space-1); padding: 6px 12px; border-radius: var(--pos-radius-md); font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); font-weight: var(--pos-fw-medium); color: var(--pos-hero-text); background: var(--pos-hero-glass-strong); box-shadow: inset 0 0 0 1px var(--pos-hero-line); }
+.pos-run-guided:hover { box-shadow: inset 0 0 0 1px var(--pos-hero-line-strong); }
+.pos-run-guided:focus-visible { outline: 2px solid var(--pos-hero-text); outline-offset: 2px; }
+.pos-run-guided-icon { width: 14px; height: 14px; }
+.pos-run-track.is-short { min-width: 36rem; }
+.pos-run-stage-title small { font-size: var(--pos-fs-meta); font-weight: var(--pos-fw-regular); color: var(--pos-text-muted); }
+.pos-run-counts { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: var(--pos-space-4) var(--pos-space-5); margin: 0; }
+.pos-run-counts > div { display: grid; gap: 2px; min-width: 0; }
+.pos-run-counts dt { font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-secondary); }
+.pos-run-counts dd { margin: 0; font-size: var(--pos-fs-lead); line-height: var(--pos-lh-lead); font-weight: var(--pos-fw-semibold); color: var(--pos-text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.pos-run-counts [data-none] dd { font-weight: var(--pos-fw-regular); color: var(--pos-text-muted); }
+.pos-run-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); align-items: start; gap: var(--pos-space-5); }
+.pos-run-log { margin: 0; padding: 0; list-style: none; }
+.pos-run-log li { position: relative; display: grid; padding: 7px 0 7px 22px; font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-secondary); }
+.pos-run-log li::before { content: ''; position: absolute; left: 3px; top: 13px; z-index: 1; width: 9px; height: 9px; border-radius: var(--pos-radius-pill); background: var(--pos-surface); box-shadow: inset 0 0 0 2px var(--pos-border-strong); }
+.pos-run-log li:first-child::before { background: var(--pos-primary); box-shadow: 0 0 0 3px var(--pos-primary-soft); }
+.pos-run-log li:not(:last-child)::after { content: ''; position: absolute; left: 7px; top: 20px; bottom: -14px; width: 1px; background: var(--pos-border-strong); }
+.pos-run-log strong { font-weight: var(--pos-fw-semibold); color: var(--pos-text); }
+.pos-run-reminders { margin: 0; padding: 0; list-style: none; }
+.pos-run-reminders li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--pos-space-3); padding: 9px 0; font-size: var(--pos-fs-body); line-height: var(--pos-lh-body); border-bottom: 1px solid var(--pos-border); }
+.pos-run-reminders li:last-child { border-bottom: 0; }
+.pos-run-reminders a { color: var(--pos-text); }
+.pos-run-reminders a:hover { color: var(--pos-primary); text-decoration: underline; }
+.pos-run-reminders a:focus-visible { outline: 2px solid var(--pos-focus); outline-offset: 2px; }
+.pos-run-reminders strong { font-weight: var(--pos-fw-regular); color: var(--pos-text-muted); font-variant-numeric: tabular-nums; }
+.pos-run-reminders [data-waiting] strong { font-weight: var(--pos-fw-semibold); color: var(--pos-warning); }
+
 /* Attendance, day by day */
 .pos-run-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(20px, 1fr)); gap: var(--pos-space-1); margin: 0; padding: 0; list-style: none; }
 .pos-run-days li { display: grid; justify-items: center; gap: var(--pos-space-1); font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); color: var(--pos-text-muted); font-variant-numeric: tabular-nums; }

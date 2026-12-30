@@ -111,6 +111,7 @@ Entries and lines of finalized/paid runs refuse update and delete; adjustments o
 - **Results** (`PayrollRunStory`): where the money goes, why net pay changed since the last closed month (new, left, paid more, paid less; the parts add up to the difference), cost by department, months before, every calculation with who ran it and the net, and the employees with filters, search and the breakdown.
 - **Files** (`run-payroll/files`): the two report layouts as Excel and CSV, chosen columns, and once closed the bank file and the journal voucher.
 - **Correcting and running again**: Add or correct is on the Run payroll step (`PayrollCorrections::GROUPS`: pay, days, deductions and holds). Approved and closed runs are reopened first, as in §7.
+- **The page of one run** (`ViewPayrollRun`) has the same look: `RunCockpit` on top (header with the six cockpit steps, the chosen step's counters, Add or correct or Reopen, where the money goes), then the employees, the run's details, and `RunRecords` (why net pay changed, cost by department, step tables with CSV, activity, reminders). Both widgets take the run's `version` from the page, so they follow its actions; the money, change, totals and figures partials in `filament/payroll/run-*` are shared with Run payroll.
 - Motion stops under `prefers-reduced-motion`. Styles are theme section AB (`.pos-run-*`); the scripts are `posPayrollRun` and `posCount` in `resources/js/humiq.js`, so a deployment needs the asset build.
 
 ## 10. Adjustments

@@ -110,6 +110,12 @@ final class PayrollRunStory
         return $days;
     }
 
+    /** @return array{split: list<array{key: string, label: string, amount: float, share: float}>, cost: float} where the money goes, alone */
+    public function money(PayrollRun $run): array
+    {
+        return $this->split($run, (float) $run->entries()->sum('net_pay'));
+    }
+
     // --- Parts --------------------------------------------------------------------------------------------------------
 
     /** @return array{split: list<array{key: string, label: string, amount: float, share: float}>, cost: float} */
