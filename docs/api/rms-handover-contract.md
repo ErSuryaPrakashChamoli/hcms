@@ -110,7 +110,7 @@ What HumIQ does with it:
 |---|---|
 | Not seen before, or offer events received but no joiner yet | Records the hand-over and creates the upcoming joiner (pre-boarding), whatever the connection's trigger |
 | Joiner exists | Records the hand-over; brings the joiner up to date as an `offer.revised` would, and the candidate's details as a `candidate.updated` would |
-| Joiner already joined | Refused `already_joined` |
+| Joiner already joined | Accepted, but HumIQ keeps the record as it is. Only a document of type `offer_letter` is still taken (the letter the candidate signed), pending HR's verification |
 | Marked not joining | Refused `not_joined` (a new offer needs a new application) |
 | Closed earlier (withdrawn before any joiner) | The hand-over is newer than the closure → reopened and created; older → ignored |
 

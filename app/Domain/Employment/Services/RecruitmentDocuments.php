@@ -54,8 +54,12 @@ final class RecruitmentDocuments
 
     public function __construct(private readonly Documents $documents, private readonly SafeHttp $http) {}
 
-    /** Lists the event's documents on the hand-over and fetches them after commit (only for a hand-over with an employee). */
-    public function queue(RecruitmentHandOver $handOver, InboundEvent $event, RecruitmentOffer $offer): int
+    /**
+     * Lists the event's documents on the hand-over and fetches them after commit (only for a hand-over with an employee).
+     *
+     * @param  ?string  $only  the one type taken, for someone who has joined; the others are left out, not refused
+     */
+    public function queue(RecruitmentHandOver $handOver, InboundEvent $event, RecruitmentOffer $offer, ?string $only = null): int
     {
         if ($handOver->employee_id === null || ($offer->documents === [] && $offer->documentProblems === [])) {
             return 0;
@@ -65,6 +69,9 @@ final class RecruitmentDocuments
         $seen = [];
         $queued = 0;
         foreach ($offer->documents as $index => $doc) {
+            if ($only !== null && $doc['type'] !== $only) {
+                continue;
+            }
             if (in_array($doc['sha256'], $seen, true)) {
                 continue; // listed twice in this event
             }
@@ -93,6 +100,9 @@ final class RecruitmentDocuments
             $queued += $status['status'] === 'queued' ? 1 : 0;
         }
         foreach ($offer->documentProblems as $problem) {
+            if ($only !== null && $problem['type'] !== $only) {
+                continue;
+            }
             $list[] = ['type' => $problem['type'], 'file_name' => null, 'sha256' => null, 'event_id' => (int) $event->id, 'status' => 'refused', 'problem' => $problem['problem']];
         }
         $handOver->forceFill(['documents' => array_slice($list, -100)])->save();
@@ -189,13 +199,27 @@ final class RecruitmentDocuments
         file_put_contents($tmp, $body);
         try {
             [$code, $title] = self::TYPES[$entry['type']];
-            $type = DocumentType::query()->where('status', 'active')->where('code', $code)->first();
+            $type = self::typeFor($code);
 
             return $this->documents->store($employee, new UploadedFile($tmp, $name, FileSafety::sniff($body), null, true), $type, $title,
                 reason: "Received from {$systemName}", supersede: false, notify: false, origin: ['source' => 'rms', 'reference' => $entry['id'] ?? null]);
         } finally {
             @unlink($tmp);
         }
+    }
+
+    /**
+     * The organisation's document type of this code. One it never had (an organisation older than the type) is added as
+     * delivered, so the file is not left without a type; one it switched off stays off.
+     */
+    private static function typeFor(string $code): ?DocumentType
+    {
+        $type = DocumentType::query()->where('code', $code)->first();
+        if ($type === null && ($row = collect((array) config('humiq.documents.defaults', []))->firstWhere('code', $code)) !== null) {
+            $type = DocumentType::query()->firstOrCreate(['code' => $code], $row)->refresh();
+        }
+
+        return $type?->getRawOriginal('status') === 'active' ? $type : null;
     }
 
     /** The link of a listed document, read from the (encrypted) event payload; matched by fingerprint. */

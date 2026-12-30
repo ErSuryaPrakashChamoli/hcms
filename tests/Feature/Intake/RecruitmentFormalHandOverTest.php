@@ -13,6 +13,7 @@ use App\Domain\Integration\Models\InboundEvent;
 use App\Domain\Integration\Services\ApiKeys;
 use App\Domain\Integration\Services\RecruitmentConnections;
 use App\Domain\Lifecycle\Enums\LifecycleState;
+use App\Domain\Lifecycle\Services\LifecycleEngine;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\Department;
 use App\Domain\Platform\Services\SettingsRepository;
@@ -131,6 +132,28 @@ it('files handed-over documents with their origin and fingerprint, never trustin
     expect($ack->payload['data']['document'])->toMatchArray(['id' => 'DOC-77', 'type' => 'offer_letter', 'sha256' => hash('sha256', $pdf)])
         ->and($ack->payload['data']['correction'])->toBe('The signature page is missing.')
         ->and($ack->payload['data']['employee_code'])->toBe(Employee::query()->where('source', 'rms')->value('employee_code'));
+});
+
+it('still takes the offer letter the candidate signed once they have joined, and nothing else', function () {
+    Storage::fake(config('humiq.documents.disk'));
+    DocumentType::query()->where('code', 'OFFER')->delete();
+    $pdf = "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF";
+    Http::fake(['https://files.rms.example.test/*' => Http::response($pdf, 200, ['Content-Type' => 'application/pdf'])]);
+    ($this->send)('evt-1', 'candidate.handed_over', ($this->payload)($this->handOver))->assertStatus(202);
+    $employee = Employee::query()->where('source', 'rms')->sole();
+    app(LifecycleEngine::class)->transition(rmsDetailsChecked($employee), LifecycleState::Joined, now(), 'Joined');
+
+    ($this->send)('evt-2', 'candidate.handed_over', ($this->payload)($this->handOver + ['candidate' => ['first_name' => 'Changed'], 'documents' => [
+        ['id' => 'DOC-90', 'type' => 'offer_letter', 'file_name' => 'signed-offer-letter.pdf', 'url' => 'https://files.rms.example.test/signed?sig=abc', 'sha256' => hash('sha256', $pdf)],
+        ['id' => 'DOC-91', 'type' => 'resume', 'file_name' => 'resume.pdf', 'url' => 'https://files.rms.example.test/resume?sig=abc', 'sha256' => str_repeat('a', 64)],
+    ]]))->assertStatus(202);
+
+    $stored = EmployeeDocument::query()->with('type')->where('employee_id', $employee->id)->sole();
+    expect($stored->original_name)->toBe('signed-offer-letter.pdf')->and($stored->status)->toBe('pending')->and($stored->type?->code)->toBe('OFFER')
+        ->and(InboundEvent::query()->where('external_event_id', 'evt-2')->sole()->status)->toBe('succeeded')
+        ->and(RecruitmentHandOver::query()->sole()->documents)->toHaveCount(1)
+        ->and($employee->refresh()->lifecycle_state)->toBe(LifecycleState::Joined)
+        ->and($employee->person->first_name)->toBe('Asha');
 });
 
 it('fetches a document again through a re-sent hand-over when its first link had expired, and never takes it twice', function () {

@@ -40,6 +40,8 @@ use RuntimeException;
  * - offer.revised: position, manager and joining date follow on the upcoming joiner (never a second employee).
  * - candidate.handed_over: the formal hand-over; creates the joiner whatever the connection waits for, or brings them up to
  *   date, and tells HR with everything received (RecruitmentHandOverNotices).
+ *   Someone who has joined keeps everything HumIQ has; only the offer letter they signed is still taken from it, for HR to
+ *   verify (RMS owner, 2026-12-30: the letter first handed over lacked the candidate's signature).
  * - offer.withdrawn / offer.declined: the upcoming joiner is marked as not joining with the matching reason; someone who has
  *   joined is never touched (refused, already_joined).
  * - joining.date_changed: through UpcomingJoiners::changeJoiningDate (onboarding moves with it).
@@ -523,7 +525,7 @@ final class RecruitmentHandOvers
                 return $this->result($handOver, $base + ['returning' => true, 'changed' => $changed]);
             }
             if ($acceptance) {
-                return $this->result($handOver, $base + ['unchanged' => true]);
+                return $this->result($handOver, $base + ['unchanged' => true] + $this->signedLetter($event, $offer, $handOver));
             }
             throw new IntegrationRejected("{$employee->employee_code} has rejoined; HumIQ keeps their record from now on.", 'already_joined', 409);
         }
@@ -532,7 +534,7 @@ final class RecruitmentHandOvers
         }
         if (! $state->isPreJoining()) {
             if ($acceptance) {
-                return $this->result($handOver, $base + ['unchanged' => true]);
+                return $this->result($handOver, $base + ['unchanged' => true] + $this->signedLetter($event, $offer, $handOver));
             }
             throw new IntegrationRejected("{$employee->employee_code} has already joined ({$state->getLabel()}); HumIQ keeps their record from now on.", 'already_joined', 409);
         }
@@ -615,6 +617,18 @@ final class RecruitmentHandOvers
         }
 
         return $this->result($handOver, $base + ['changed' => [...$applied, ...$received['candidate']]] + $this->details($received));
+    }
+
+    /**
+     * The offer letter a hand-over brings for someone who has joined; nothing else of it is taken.
+     *
+     * @return array<string, int>
+     */
+    private function signedLetter(InboundEvent $event, RecruitmentOffer $offer, RecruitmentHandOver $handOver): array
+    {
+        $queued = $event->event_type === 'candidate.handed_over' ? $this->documents->queue($handOver, $event, $offer, only: 'offer_letter') : 0;
+
+        return $queued > 0 ? ['documents_queued' => $queued] : [];
     }
 
     /** True when the date moved. A past one is taken too: the person may have joined before the change was sent. */
