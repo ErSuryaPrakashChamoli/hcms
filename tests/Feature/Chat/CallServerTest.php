@@ -98,3 +98,11 @@ it('tells only those concerned when somebody joins a crowded call', function () 
         // Someone being rung is not sent the whole crowd.
         ->and(chatSync($this->asha)['calls'][0]['people'])->toHaveCount(10);
 });
+
+it('leaves the website its pictures: only /media/rtc goes to the call server', function () {
+    $script = file_get_contents(base_path('deploy/calls-setup.sh'));
+    preg_match_all('~ProxyPass(?:Match)? \\\\?"\\^?(/media/[^"]*)"~', $script, $apache);
+    expect($apache[1])->toHaveCount(3)->each->toStartWith('/media/')
+        ->and(collect($apache[1])->every(fn ($path) => preg_match('~^/media/\\(?rtc~', $path) === 1))->toBeTrue()
+        ->and($script)->toContain('"media/rtc 7880/rtc"');
+});

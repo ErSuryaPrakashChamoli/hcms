@@ -176,12 +176,13 @@ systemctl daemon-reload
 systemctl enable humiq-live humiq-calls
 systemctl restart humiq-live humiq-calls
 
-step "Website: /app/ (live line) and /media/ (call server) through $SERVER"
+# Only /media/rtc is the call server's: the rest of /media/ is the website's pictures, HumIQ's logo among them.
+step "Website: /app/ (live line) and /media/rtc (call server) through $SERVER"
 if [ "$SERVER" = nginx ]; then
   mkdir -p "$ROOT/etc/nginx/snippets"
   SNIPPET=/etc/nginx/snippets/humiq-calls.conf
   : > "$ROOT$SNIPPET"
-  for pair in "app/ $LIVE_PORT/app/" "media/ 7880/"; do
+  for pair in "app/ $LIVE_PORT/app/" "media/rtc 7880/rtc"; do
     set -- $pair
     cat >> "$ROOT$SNIPPET" << NGINX
 location ^~ /$1 {
@@ -214,12 +215,12 @@ else
     echo "# Written by deploy/calls-setup.sh: HumIQ's live line and call server."
     if [ "$(printf '%s\n2.4.47\n' "$AT" | sort -V | head -1)" = 2.4.47 ]; then
       echo "ProxyPass \"/app/\" \"http://127.0.0.1:$LIVE_PORT/app/\" upgrade=websocket timeout=300"
-      echo 'ProxyPass "/media/" "http://127.0.0.1:7880/" upgrade=websocket timeout=300'
+      echo 'ProxyPass "/media/rtc" "http://127.0.0.1:7880/rtc" upgrade=websocket timeout=300'
     else
       # Older: the WebSocket addresses go over ws, the rest over http.
       echo "ProxyPass \"/app/\" \"ws://127.0.0.1:$LIVE_PORT/app/\" timeout=300"
       echo 'ProxyPassMatch "^/media/(rtc(/v[0-9]+)?)$" "ws://127.0.0.1:7880/$1" timeout=300'
-      echo 'ProxyPass "/media/" "http://127.0.0.1:7880/" timeout=300'
+      echo 'ProxyPass "/media/rtc" "http://127.0.0.1:7880/rtc" timeout=300'
     fi
   } > "$CONF"
   if ! "$TEST" -t; then
@@ -258,10 +259,15 @@ handshake() { # a WebSocket is answered with 101 and then stays open, so curl en
     -H 'Sec-WebSocket-Key: aHVtaXEtY2FsbHMtY2hlaw==' -H "Origin: https://$SITE" "$1" || true)"
   [[ "$code" =~ ^($2)$ ]]
 }
+pictures() { # the call server answers a picture with its own "404 page not found"
+  local body
+  body="$(curl -sS -m 10 "${URL%/}/media/000000000000000000000000.png" | tr -d '\0')" && [[ "$body" != "404 page not found"* ]]
+}
 check "The live line runs (journalctl -u humiq-live)" systemctl is-active humiq-live
 check "The call server runs (journalctl -u humiq-calls)" systemctl is-active humiq-calls
 check "The website passes the live line on" handshake "$URL/app/$(env_get REVERB_APP_KEY)?protocol=7" 101
 check "The website passes the call server on" handshake "${URL%/}/media/rtc" '401|400'
+check "The website still serves its own pictures" pictures
 
 echo
 echo "Last step, only you can do it: open these in the firewall of your hosting provider (security group), for everyone:"
