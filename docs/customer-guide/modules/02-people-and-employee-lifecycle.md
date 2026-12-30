@@ -488,7 +488,8 @@ flowchart TD
 HR keeps each person's documents (PAN, Aadhaar, passport, address proof, degree, previous relieving letter and payslips, bank proof, signed offer, background check consent, and any other types you add) on their record. Files are stored privately. Downloads use a link that expires after 10 minutes, and downloads of sensitive categories (identity, tax, statutory, medical) are recorded. A document stays **Pending verification** until someone checks it. The person who uploaded a document cannot verify or reject it: for them **Verify** and **Reject** are switched off, and pointing at them shows "You uploaded this document, so someone else verifies it." A colleague with verify rights checks it instead. Uploading a new file of the same type creates a new version and archives the old one. Letters issued from HumIQ are added here automatically.
 
 ### Where to find it
-- **Menu path:** Employee 360 › **Documents** (the **Documents** table). **Action › Download all documents** downloads them together.
+- **Menu path:** Employee 360 › **Documents** (the **Documents** table). **View** opens a document on the page; **Download all** saves the current ones in one zip. **Action › Download all documents** prepares the same zip in the background.
+- **New joiners from recruitment:** People › Upcoming joiners › **Check details**. **View documents** at the top shows each document beside the details, with Previous, Next, **Verify** and **Reject**; **Download all documents** saves them together.
 - **Who can use it:** view: Tenant HR Admin, HR Manager, HR Executive, Auditor. Upload: Tenant HR Admin, HR Manager, HR Executive. Verify or reject: Tenant HR Admin, HR Manager. Delete: Tenant HR Admin.
 - **Set-up needed first:** document types (Admin › Setup › Document types) decide which types exist and which need an expiry date.
 

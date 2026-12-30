@@ -174,6 +174,26 @@ final class Documents
         return URL::temporarySignedRoute('documents.download', now()->addMinutes($minutes), ['document' => $document->id]);
     }
 
+    /**
+     * Owner, 2026-12-30: the document shown on the page, to be read beside the person's details, instead of saved first.
+     * The same signed route and checks as a download; the link lasts longer because the page stays open while HR compares.
+     */
+    public function previewUrl(EmployeeDocument $document, int $minutes = 60): string
+    {
+        return URL::temporarySignedRoute('documents.download', now()->addMinutes($minutes), ['document' => $document->id, 'purpose' => 'preview']);
+    }
+
+    /** The content type a browser shows by itself, from the stored file's checked extension; null for a file it can only save (Word). */
+    public static function shownAs(EmployeeDocument $document): ?string
+    {
+        return match (strtolower(pathinfo((string) $document->path, PATHINFO_EXTENSION))) {
+            'pdf' => 'application/pdf',
+            'jpg', 'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            default => null,
+        };
+    }
+
     /** A letter signed in HumIQ (source esign) reaches the employee it is about as a PDF that opens with their password. */
     public function opensWithPassword(EmployeeDocument $document, ?User $viewer): bool
     {

@@ -8,11 +8,14 @@ use App\Domain\Documents\Models\DocumentType;
 use App\Domain\Documents\Models\EmployeeDocument;
 use App\Domain\Documents\Services\DocumentRetention;
 use App\Domain\Documents\Services\Documents;
+use App\Domain\Documents\Services\EmployeeDocumentDownloads;
+use App\Domain\Employment\Models\Employee;
 use App\Domain\Experience\Services\ProfileSectionVisibility;
 use App\Filament\Support\AuditReasonField;
 use App\Filament\Support\DocumentUploadHint;
 use App\Support\Numbering\NumberSeries;
 use App\Support\Storage\StagedUpload;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Forms\Components\DatePicker;
@@ -24,11 +27,13 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Support\Enums\Width;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
+use Livewire\Attributes\On;
+use Livewire\Component;
 use RuntimeException;
 
 /** Document collection (§39): private storage, verification, signed downloads. */
@@ -38,6 +43,18 @@ class DocumentsRelationManager extends RelationManager
 
     /** Browser event: a document was added, verified, rejected or deleted (Check details counts them again). */
     public const CHANGED = 'employee-documents-changed';
+
+    /** Browser event: show this document beside the details (Check details). */
+    public const SHOW = 'employee-document-show';
+
+    /** On Check details "View" shows the document beside the details; anywhere else it opens over the page. */
+    public bool $beside = false;
+
+    #[On(self::CHANGED)]
+    public function documentsChanged(): void
+    {
+        // The list is read again as it renders: a document may be verified or rejected beside it.
+    }
 
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
     {
@@ -82,6 +99,7 @@ class DocumentsRelationManager extends RelationManager
             ->filters([SelectFilter::make('status')->options(EmployeeDocument::STATUSES)])
             ->defaultSort('id', 'desc')
             ->headerActions([
+                self::downloadAll(fn () => $this->getOwnerRecord())->label('Download all')->hidden(fn () => $this->beside),
                 Action::make('upload')
                     ->label('Upload')
                     ->icon('heroicon-m-arrow-up-tray')
@@ -119,26 +137,20 @@ class DocumentsRelationManager extends RelationManager
                     }),
             ])
             ->recordActions([
+                Action::make('viewDocument')->label('View')->icon('heroicon-m-eye')
+                    ->visible(fn (EmployeeDocument $record) => ! $record->isFileDeleted())
+                    ->modalHidden(fn (?EmployeeDocument $record) => $this->showsBeside($record))
+                    ->modalHeading(fn (EmployeeDocument $record) => $record->title)
+                    ->modalDescription(fn (EmployeeDocument $record) => EmployeeDocument::STATUSES[$record->status] ?? $record->status)
+                    ->modalWidth(Width::SevenExtraLarge)->modalSubmitAction(false)->modalCancelActionLabel('Close')
+                    ->modalContent(fn (EmployeeDocument $record) => view('filament.employees.document-file', ['document' => $record, 'height' => '72vh']))
+                    ->action(fn (EmployeeDocument $record) => $this->showsBeside($record) ? $this->dispatch(self::SHOW, id: $record->id) : null),
                 Action::make('download')->label('Download')->icon('heroicon-m-arrow-down-tray')->color('gray')
                     ->visible(fn (EmployeeDocument $record) => ! $record->isFileDeleted())
                     ->url(fn (EmployeeDocument $record) => app(Documents::class)->downloadUrl($record))
                     ->openUrlInNewTab(),
-                // Phase 12 separation of duties: whoever uploaded a document does not verify or reject it. The actions stay
-                // in place for them, switched off with the reason, instead of failing after the click.
-                Action::make('verify')->label('Verify')->icon('heroicon-m-check-badge')->color('success')
-                    ->visible(fn (EmployeeDocument $record) => $record->status === 'pending' && auth()->user()->can('verify', $record))
-                    ->disabled(fn (EmployeeDocument $record) => self::uploadedByMe($record))
-                    ->tooltip(fn (EmployeeDocument $record) => self::uploadedByMe($record) ? self::OWN_UPLOAD : null)
-                    ->schema([Textarea::make('note')->maxLength(255)])
-                    ->action(fn (EmployeeDocument $record, array $data) => self::review($record, true, $data['note'] ?? null))
-                    ->after(fn () => $this->dispatch(self::CHANGED)),
-                Action::make('reject')->label('Reject')->icon('heroicon-m-x-mark')->color('danger')
-                    ->visible(fn (EmployeeDocument $record) => $record->status === 'pending' && auth()->user()->can('verify', $record))
-                    ->disabled(fn (EmployeeDocument $record) => self::uploadedByMe($record))
-                    ->tooltip(fn (EmployeeDocument $record) => self::uploadedByMe($record) ? self::OWN_UPLOAD : null)
-                    ->schema([Textarea::make('note')->required()->maxLength(255)])
-                    ->action(fn (EmployeeDocument $record, array $data) => self::review($record, false, $data['note']))
-                    ->after(fn () => $this->dispatch(self::CHANGED)),
+                self::verifyDocument(),
+                self::rejectDocument(),
                 // Documents governance: a legal hold stops retention and deletion until it is released (with a reason).
                 Action::make('legalHold')->label('Legal hold')->icon('heroicon-m-lock-closed')->color('warning')
                     ->visible(fn (EmployeeDocument $record) => ! $record->isOnLegalHold() && auth()->user()->can('legalHold', $record))
@@ -152,6 +164,52 @@ class DocumentsRelationManager extends RelationManager
             ]);
     }
 
+    /**
+     * Phase 12 separation of duties: whoever uploaded a document does not verify or reject it. The actions stay in place for
+     * them, switched off with the reason, instead of failing after the click. Also used beside the document on Check details.
+     */
+    public static function verifyDocument(): Action
+    {
+        return self::reviewAction('verify', true)->label('Verify')->icon('heroicon-m-check-badge')->color('success')
+            ->schema([Textarea::make('note')->maxLength(255)]);
+    }
+
+    public static function rejectDocument(): Action
+    {
+        return self::reviewAction('reject', false)->label('Reject')->icon('heroicon-m-x-mark')->color('danger')
+            ->schema([Textarea::make('note')->required()->maxLength(255)]);
+    }
+
+    private static function reviewAction(string $name, bool $verified): Action
+    {
+        return Action::make($name)
+            ->visible(fn (?EmployeeDocument $record) => $record?->status === 'pending' && auth()->user()->can('verify', $record))
+            ->disabled(fn (?EmployeeDocument $record) => $record !== null && self::uploadedByMe($record))
+            ->tooltip(fn (?EmployeeDocument $record) => $record !== null && self::uploadedByMe($record) ? self::OWN_UPLOAD : null)
+            ->action(fn (EmployeeDocument $record, array $data) => self::review($record, $verified, $data['note'] ?? null))
+            ->after(fn (Component $livewire) => $livewire->dispatch(self::CHANGED));
+    }
+
+    /**
+     * Owner, 2026-12-30: every current document in one zip, at once, to compare with the profile one by one. The link is made
+     * on the click, so it works however long the page has been open.
+     *
+     * @param  Closure(): Employee  $employee
+     */
+    public static function downloadAll(Closure $employee): Action
+    {
+        return Action::make('downloadAll')->label('Download all documents')->icon('heroicon-m-arrow-down-tray')->color('gray')
+            ->visible(fn () => EmployeeDocumentDownloads::mayDownload(auth()->user()) && EmployeeDocumentDownloads::current($employee())->whereNull('file_deleted_at')->exists())
+            ->action(function (Component $livewire) use ($employee) {
+                if (($refusal = app(EmployeeDocumentDownloads::class)->refusal($employee())) !== null) {
+                    Notification::make()->danger()->title($refusal)->send();
+
+                    return;
+                }
+                $livewire->redirect(EmployeeDocumentDownloads::allUrl($employee()));
+            });
+    }
+
     /** A refusal (no right, already held) is a notice, never the server-error page. */
     private static function governance(callable $work, string $done): void
     {
@@ -161,6 +219,12 @@ class DocumentsRelationManager extends RelationManager
         } catch (RuntimeException $e) {
             Notification::make()->danger()->title($e->getMessage())->send();
         }
+    }
+
+    /** An earlier version is not one of the documents to compare: it opens over the page, as everywhere else. */
+    private function showsBeside(?EmployeeDocument $record): bool
+    {
+        return $this->beside && $record !== null && $record->status !== 'archived';
     }
 
     private const OWN_UPLOAD = 'You uploaded this document, so someone else verifies it.';

@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
  * frame the panel (clickjacking on approve / pay / suspend buttons), and browsers could sniff content types.
  *
  * - X-Frame-Options SAMEORIGIN and CSP frame-ancestors 'self': HumIQ pages are never framed by another origin
- *   (HumIQ embeds no iframes of its own). Only the frame-ancestors directive is set: a full script CSP would need
+ *   (HumIQ frames only its own pages and an employee's document, shown beside their details). Only the frame-ancestors directive is set: a full script CSP would need
  *   Filament / Livewire nonces and is not attempted here.
  * - X-Content-Type-Options nosniff; Referrer-Policy strict-origin-when-cross-origin (no paths or tokens in referrers);
  *   Permissions-Policy turns off the camera, which HumIQ does not use, and allows HumIQ's own pages only the microphone

@@ -5,6 +5,7 @@ use App\Domain\Website\Services\Website;
 use App\Http\Controllers\AnnouncementAttachmentController;
 use App\Http\Controllers\DocumentDownloadController;
 use App\Http\Controllers\EmployeeDocumentDownloadController;
+use App\Http\Controllers\EmployeeDocumentsZipController;
 use App\Http\Controllers\EmployeePhotoController;
 use App\Http\Controllers\EmployeeProfilePrintController;
 use App\Http\Controllers\ExitTenantController;
@@ -114,6 +115,12 @@ Route::get('/employees/documents/downloads/{download}', EmployeeDocumentDownload
     ->middleware($protected)
     ->whereNumber('download')
     ->name('employees.documents.zip');
+
+// Owner, 2026-12-30: every document of one employee as one zip, at once (signed link; the rights are checked again; audited).
+Route::get('/employees/{employee}/documents/download-all', EmployeeDocumentsZipController::class)
+    ->middleware([...$protected, 'throttle:10,1'])
+    ->whereNumber('employee')
+    ->name('employees.documents.all');
 
 // HROne parity XO-3: a prepared bulk download of expense documents (signed link; only the person who asked for it; audited).
 Route::get('/expense/downloads/{download}', ExpenseDocumentDownloadController::class)

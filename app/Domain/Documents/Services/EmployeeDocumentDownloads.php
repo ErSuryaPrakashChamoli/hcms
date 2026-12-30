@@ -66,6 +66,42 @@ final class EmployeeDocumentDownloads
         return $download->refresh();
     }
 
+    /**
+     * Owner, 2026-12-30: the same zip at once, for someone checking the documents on the page (no job, nothing kept). The
+     * caller sends the file and removes it. The same rights, and the same audit entry for each document.
+     *
+     * @return array{path: string, count: int, name: string}
+     */
+    public function now(User $actor, Employee $employee): array
+    {
+        if (! self::mayDownload($actor) || Gate::forUser($actor)->denies('view', $employee)) {
+            throw new RuntimeException('You cannot download this employee\'s documents.');
+        }
+        $bundle = $this->documents->bundle($actor, $employee, self::current($employee)->with('type')->orderBy('id')->get(), self::PURPOSE);
+        if ($bundle === null) {
+            throw new RuntimeException('There are no documents to download.');
+        }
+
+        return $bundle + ['name' => (Str::slug($employee->person?->display_name.' '.$employee->employee_code) ?: 'employee').'-documents.zip'];
+    }
+
+    /** Why the documents cannot be downloaded together (null = they can); said before the download starts. */
+    public function refusal(Employee $employee): ?string
+    {
+        $files = self::current($employee)->whereNull('file_deleted_at');
+
+        return match (true) {
+            (clone $files)->doesntExist() => 'There are no documents to download.',
+            (int) $files->sum('size_bytes') > Documents::BUNDLE_MAX_BYTES => 'These documents are too large to download together. Download them one at a time.',
+            default => null,
+        };
+    }
+
+    public static function allUrl(Employee $employee): string
+    {
+        return URL::temporarySignedRoute('employees.documents.all', now()->addMinutes(10), ['employee' => $employee->id]);
+    }
+
     /** The job: build the zip as the person who asked. */
     public function build(EmployeeDocumentDownload $download): EmployeeDocumentDownload
     {

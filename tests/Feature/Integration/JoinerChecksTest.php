@@ -29,6 +29,7 @@ use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 
 require_once __DIR__.'/RecruitmentTestHelpers.php';
@@ -281,4 +282,43 @@ it('waits for every document to be verified or rejected, which HR does on the sa
     Livewire::test(DocumentsRelationManager::class, ['ownerRecord' => $employee, 'pageClass' => EditEmployee::class])
         ->callAction(TestAction::make('verify')->table($file), ['note' => 'Original seen'])->assertHasNoActionErrors()->assertDispatched(DocumentsRelationManager::CHANGED);
     expect($file->refresh()->status)->toBe('verified')->and($this->checks->open($employee))->toBe([]);
+});
+
+it('shows each document beside the details, verifies it there, and downloads them all from the top of the page', function () {
+    $employee = ($this->send)('evt-1', ['onboarding' => jctDetails()]);
+    ($this->page)($employee)->assertActionHidden('viewDocuments')->assertActionHidden('downloadAll');
+    auth()->logout();
+    $file = fn (string $name, string $title, ?string $body = null) => app(Documents::class)->store($employee,
+        $body === null ? UploadedFile::fake()->image($name) : UploadedFile::fake()->createWithContent($name, $body), null, $title);
+    $pan = $file('pan.pdf', 'PAN card', '%PDF-1.4 pan');
+    $photo = $file('aadhaar.jpg', 'Aadhaar front');
+
+    $page = ($this->page)($employee)->assertSet('viewing', null)->assertDontSee('data-document', false)
+        ->callAction('viewDocuments')->assertSet('viewing', $photo->id)->assertSee('1 of 2')->assertSee('<img src=', false)
+        ->call('showDocument', $pan->id)->assertSet('viewing', $pan->id)->assertSee('2 of 2')->assertSee('<iframe', false)
+        ->assertSee('KYC and statutory details')->assertSee('data-document="'.$pan->id.'"', false);
+
+    $page->callAction('verify', ['note' => 'Matches the PAN above'])->assertHasNoActionErrors()->assertDispatched(DocumentsRelationManager::CHANGED)
+        ->assertSee('1 to verify')->assertActionHidden('verify')->call('showDocument', $photo->id)->callAction('reject', ['note' => 'Not readable'])->assertHasNoActionErrors()
+        ->assertSee('Nothing to verify');
+    expect([$pan->refresh()->status, $photo->refresh()->status, $pan->review_note])->toBe(['verified', 'rejected', 'Matches the PAN above']);
+    $page->call('closeDocument')->assertSet('viewing', null)->assertDontSee('data-document', false);
+
+    // "View" in the list below shows it beside the details; the top button saves them all.
+    Livewire::test(DocumentsRelationManager::class, ['ownerRecord' => $employee, 'pageClass' => EditEmployee::class, 'beside' => true])
+        ->callAction(TestAction::make('viewDocument')->table($pan))->assertDispatched(DocumentsRelationManager::SHOW, id: $pan->id)->assertActionHidden(TestAction::make('downloadAll')->table());
+    $url = $page->callAction('downloadAll')->effects['redirect'];
+    $this->get($url)->assertOk()->assertDownload(Str::slug($employee->person->display_name.' '.$employee->employee_code).'-documents.zip');
+});
+
+it('never opens another person\'s document beside the details, nor any for someone who may not read documents', function () {
+    $employee = ($this->send)('evt-1', ['onboarding' => jctDetails()]);
+    $other = Employee::factory()->create();
+    $theirs = app(Documents::class)->store($other, UploadedFile::fake()->createWithContent('pan.pdf', '%PDF-1.4 x'), null, 'Their PAN');
+    $own = app(Documents::class)->store($employee, UploadedFile::fake()->createWithContent('pan.pdf', '%PDF-1.4 y'), null, 'Own PAN');
+    ($this->page)($employee)->call('showDocument', $theirs->id)->assertSet('viewing', null)->assertDontSee('Their PAN');
+
+    $noDocuments = tenantUser($this->tenant, ['employee.*', 'company.view']);
+    ($this->page)($employee, $noDocuments)->assertActionHidden('viewDocuments')->assertActionHidden('downloadAll')
+        ->call('showDocument', $own->id)->assertSet('viewing', null);
 });

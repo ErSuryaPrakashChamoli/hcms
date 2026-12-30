@@ -6969,3 +6969,30 @@ summary.pos-pay-line:focus-visible { outline: 2px solid var(--pos-focus); outlin
     .pos-run-bridge li, .pos-run-depts li { grid-template-columns: minmax(0, 7rem) minmax(1.5rem, 1fr) 6.5rem; gap: var(--pos-space-2); }
     .pos-run-days { grid-template-columns: repeat(auto-fill, minmax(26px, 1fr)); }
 }
+
+/* A document beside the details it is compared with (Check details; filament/employees/document-file). Side by side on a
+   wide screen; on a narrower one the document stays above and the details scroll under it. */
+.pos-beside, .pos-beside-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; min-width: 0; }
+.pos-beside-side {
+    position: sticky; top: calc(var(--pos-sticky-top) + 8px); z-index: var(--pos-z-sticky); order: -1; align-self: start; min-width: 0;
+    display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--pos-surface);
+    border: 1px solid var(--pos-border); border-radius: var(--pos-radius-lg); box-shadow: var(--pos-shadow-soft);
+    --pos-doc-room: 42dvh;
+}
+.pos-beside-side .pos-doc { --pos-doc-h: var(--pos-doc-room) !important; }
+.pos-doc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.pos-doc-pick { flex: 1; min-width: 0; font-size: 0.875rem; color: inherit; background-color: var(--pos-surface); border: 1px solid var(--pos-border); border-radius: 8px; padding: 6px 32px 6px 10px; text-overflow: ellipsis; }
+.pos-doc-pdf { display: block; width: 100%; height: var(--pos-doc-h); border: 0; border-radius: 8px; background: var(--pos-canvas); }
+.pos-doc-picture { position: relative; }
+.pos-doc-tools { position: absolute; top: 8px; right: 8px; z-index: 1; display: flex; gap: 8px; padding: 6px 10px; background: var(--pos-surface); border: 1px solid var(--pos-border); border-radius: 8px; }
+.pos-doc-scroll { height: var(--pos-doc-h); overflow: auto; border-radius: 8px; background: var(--pos-canvas); }
+.pos-doc-sheet img { display: block; width: 100%; height: auto; }
+.pos-doc-sheet.is-turned { aspect-ratio: 1; }
+.pos-doc-sheet.is-turned img { height: 100%; object-fit: contain; }
+.pos-doc-sheet p { padding: 24px; font-size: 0.875rem; }
+.pos-doc-none { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 12rem; font-size: 0.875rem; text-align: center; }
+@media (min-width: 1280px) {
+    .pos-beside.is-open { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; }
+    .pos-beside-side { order: 0; --pos-doc-room: calc(100dvh - var(--pos-sticky-top) - 150px); }
+    .pos-beside.is-open dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

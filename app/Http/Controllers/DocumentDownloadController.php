@@ -31,13 +31,25 @@ class DocumentDownloadController extends Controller
         // Retention deleted the file: the record stays, there is nothing to serve.
         abort_if($document->file_deleted_at !== null, 404);
 
+        // Shown on the page (Documents::previewUrl): only what a browser shows by itself. Anything else is saved to the
+        // person's computer, so it is recorded as the download it is.
+        $withPassword = $documents->opensWithPassword($document, $request->user());
+        $shownAs = $purpose === 'preview' && ! $withPassword ? Documents::shownAs($document) : null;
+        if ($purpose === 'preview' && $shownAs === null) {
+            $purpose = 'download';
+        }
+
         $documents->recordAccess($document, $purpose);
 
         // The employee's own signed letter opens with their password (LetterAcceptance).
-        if ($documents->opensWithPassword($document, $request->user())) {
+        if ($withPassword) {
             $content = $documents->withPassword($document);
 
             return response()->streamDownload(fn () => print ($content), $document->original_name, ['Content-Type' => 'application/pdf']);
+        }
+
+        if ($shownAs !== null) {
+            return Storage::disk($document->disk)->response($document->path, $document->original_name, ['Content-Type' => $shownAs, 'X-Content-Type-Options' => 'nosniff']);
         }
 
         return Storage::disk($document->disk)->download($document->path, $document->original_name);

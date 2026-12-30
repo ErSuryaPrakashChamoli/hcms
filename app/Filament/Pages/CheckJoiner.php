@@ -3,6 +3,8 @@
 namespace App\Filament\Pages;
 
 use App\Domain\Attendance\Models\Shift;
+use App\Domain\Documents\Models\EmployeeDocument;
+use App\Domain\Documents\Services\EmployeeDocumentDownloads;
 use App\Domain\Employment\Actions\ChangeStatutoryIdentityAction;
 use App\Domain\Employment\Actions\CorrectPlannedEmploymentAction;
 use App\Domain\Employment\Exceptions\ProfileChangeRefused;
@@ -48,6 +50,7 @@ use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 use Livewire\Attributes\Locked;
@@ -59,7 +62,8 @@ use UnitEnum;
  * Owner, 2026-12-19: before a joiner from recruitment becomes an employee, HR checks every detail that was handed over and
  * corrects what is wrong here and then. Each section shows what HumIQ has recorded (statutory numbers whole, for those who may
  * see them) with "Correct" — the same form and governed action as on the employee's record — and "Mark as checked"
- * (JoinerChecks). Documents are verified or rejected one by one. "Mark as joined" opens once everything is checked.
+ * (JoinerChecks). Documents are verified or rejected one by one; owner, 2026-12-30: each opens beside the details, so HR
+ * compares them on this page, and "Download all documents" at the top saves them together. "Mark as joined" opens once everything is checked.
  */
 class CheckJoiner extends Page
 {
@@ -86,6 +90,10 @@ class CheckJoiner extends Page
 
     #[Locked]
     public int $joinerId = 0;
+
+    /** The document open beside the details (null = none); only ever one of documents(). */
+    #[Locked]
+    public ?int $viewing = null;
 
     private ?Employee $joiner = null;
 
@@ -158,12 +166,52 @@ class CheckJoiner extends Page
         // The page counts the documents again as it renders.
     }
 
+    /** @return Collection<int, EmployeeDocument> the current documents that have a file, in the order of the list below */
+    public function documents(): Collection
+    {
+        return $this->showsDocuments()
+            ? EmployeeDocumentDownloads::current($this->joiner())->whereNull('file_deleted_at')->with('type')->orderByDesc('id')->get()
+            : new Collection;
+    }
+
+    /** Opens one document beside the details; without one, the first still to verify. */
+    #[On(DocumentsRelationManager::SHOW)]
+    public function showDocument(?int $id = null): void
+    {
+        $documents = $this->documents();
+        $this->viewing = ($id === null ? $documents->firstWhere('status', 'pending') ?? $documents->first() : $documents->firstWhere('id', $id))?->id;
+    }
+
+    public function closeDocument(): void
+    {
+        $this->viewing = null;
+    }
+
+    public function verifyAction(): Action
+    {
+        return DocumentsRelationManager::verifyDocument()->size('sm')->record(fn () => $this->viewed());
+    }
+
+    public function rejectAction(): Action
+    {
+        return DocumentsRelationManager::rejectDocument()->size('sm')->record(fn () => $this->viewed());
+    }
+
+    private function viewed(): ?EmployeeDocument
+    {
+        return $this->viewing === null ? null : $this->documents()->firstWhere('id', $this->viewing);
+    }
+
     protected function getHeaderActions(): array
     {
         return [
             Action::make('markJoined')->label('Mark as joined')->icon(Heroicon::OutlinedCheckBadge)
                 ->visible(fn () => app(JoinerChecks::class)->open($this->joiner()) === [] && (auth()->user()?->can('transition', $this->joiner()) ?? false))
                 ->url(fn () => EmployeeResource::getUrl('view', ['record' => $this->joiner(), 'action' => 'markJoined'])),
+            Action::make('viewDocuments')->label('View documents')->icon(Heroicon::OutlinedEye)
+                ->visible(fn () => $this->viewing === null && $this->documents()->isNotEmpty())
+                ->action(fn () => $this->showDocument()),
+            DocumentsRelationManager::downloadAll(fn () => $this->joiner())->visible(fn () => $this->documents()->isNotEmpty()),
             UpcomingJoinerActions::changeJoiningDate()->record(fn () => $this->joiner())->after(fn () => $this->joiner = null),
             UpcomingJoinerActions::detailsFromRecruitment()->label('As recruitment sent it')->record(fn () => $this->joiner()),
             Action::make('open')->label('Open employee')->icon(Heroicon::OutlinedArrowTopRightOnSquare)->color('gray')
