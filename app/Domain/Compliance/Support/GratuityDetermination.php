@@ -3,6 +3,7 @@
 namespace App\Domain\Compliance\Support;
 
 use App\Domain\Compliance\Models\ComplianceRule;
+use App\Support\Money\IndianNumber;
 
 /**
  * One gratuity determination: whether the employee's establishment is covered, whether the employee qualifies, and the
@@ -93,7 +94,7 @@ final class GratuityDetermination
         return array_values(array_filter([
             'Status: '.($stored['label'] ?? $stored['status']),
             $stored['reason'] ?? null,
-            $amount === null ? null : (isset($stored['amount']) ? 'Amount: ' : 'Provisional amount (not paid automatically): ').number_format((float) $amount, 2).(($stored['capped'] ?? false) ? ' (at the ceiling)' : ''),
+            $amount === null ? null : (isset($stored['amount']) ? 'Amount: ' : 'Provisional amount (not paid automatically): ').IndianNumber::format((float) $amount, 2).(($stored['capped'] ?? false) ? ' (at the ceiling)' : ''),
             isset($stored['coverage']['reason']) ? 'Coverage: '.$stored['coverage']['reason'] : null,
             isset($stored['rule']) ? 'Rule: '.$stored['rule'] : null,
             ...array_map(fn (string $r) => 'Review: '.$r, (array) ($stored['reviews'] ?? [])),

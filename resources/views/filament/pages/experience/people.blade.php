@@ -49,7 +49,7 @@
         </div>
 
         <div class="mt-3 flex flex-wrap items-center gap-2" aria-live="polite">
-            <p class="pos-caption pos-muted">{{ number_format($this->total) }} {{ \Illuminate\Support\Str::plural('person', $this->total) }}</p>
+            <p class="pos-caption pos-muted">{{ \App\Support\Money\IndianNumber::format($this->total) }} {{ \Illuminate\Support\Str::plural('person', $this->total) }}</p>
             @if ($f['manager'])
                 <span class="pos-chip" aria-pressed="true">Reporting to {{ $f['manager'] }}</span>
             @endif

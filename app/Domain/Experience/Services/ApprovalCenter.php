@@ -36,6 +36,7 @@ use App\Filament\Resources\CompensationChanges\CompensationChangeResource;
 use App\Filament\Resources\LeaveRequests\LeaveRequestResource;
 use App\Filament\Resources\Letters\LetterResource;
 use App\Filament\Resources\WorkflowInstances\WorkflowInstanceResource;
+use App\Support\Money\IndianNumber;
 use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -522,7 +523,7 @@ final class ApprovalCenter
                 record: $change,
                 changes: $visible ? array_values(array_filter([
                     ['label' => 'Annual CTC', 'before' => $change->previous_ctc_annual !== null ? $this->money((float) $change->previous_ctc_annual, $change->previous_currency ?? $change->currency) : null, 'after' => $this->money((float) $change->ctc_annual, $change->currency)],
-                    $change->increase_percent !== null ? ['label' => 'Increase', 'before' => null, 'after' => rtrim(rtrim(number_format((float) $change->increase_percent, 2), '0'), '.').'%'] : null,
+                    $change->increase_percent !== null ? ['label' => 'Increase', 'before' => null, 'after' => rtrim(rtrim(IndianNumber::format((float) $change->increase_percent, 2), '0'), '.').'%'] : null,
                 ])) : [],
                 facts: $visible ? [] : ['Amounts are hidden by your compensation access level'],
                 decisionLabels: $labels,
@@ -706,7 +707,7 @@ final class ApprovalCenter
 
     private function money(float $amount, ?string $currency, bool $signed = false): string
     {
-        return ($signed && $amount > 0 ? '+' : '').($currency ? $currency.' ' : '').number_format($amount, 0);
+        return ($signed && $amount > 0 ? '+' : '').($currency ? $currency.' ' : '').IndianNumber::format($amount, 0, $currency);
     }
 
     private function safeUrl(callable $url): ?string

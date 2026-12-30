@@ -5,8 +5,8 @@
     <ol class="pos-run-trend">
         @foreach ($months as $m)
             <li @if ($m['current']) data-current @endif>
-                <span class="pos-run-trend-value">{{ number_format($m['net']) }}</span>
-                <span class="pos-run-trend-bar" style="--h: {{ round(max(0, $m['net']) / $most * 100, 1) }}; --i: {{ $loop->index }}" title="{{ $m['label'] }}: {{ number_format($m['net'], 2) }}"></span>
+                <span class="pos-run-trend-value">{{ \App\Support\Money\IndianNumber::format($m['net']) }}</span>
+                <span class="pos-run-trend-bar" style="--h: {{ round(max(0, $m['net']) / $most * 100, 1) }}; --i: {{ $loop->index }}" title="{{ $m['label'] }}: {{ \App\Support\Money\IndianNumber::format($m['net'], 2) }}"></span>
                 <span class="pos-run-trend-label">{{ $m['label'] }}</span>
             </li>
         @endforeach

@@ -10,6 +10,7 @@ use App\Domain\Performance\Support\PerformanceLabels;
 use App\Filament\Resources\Goals\GoalResource;
 use App\Filament\Support\EmployeeFilters;
 use App\Filament\Support\PerformanceActions;
+use App\Support\Money\IndianNumber;
 use App\Support\Tenancy\ViewerClock;
 use Filament\Actions\Action;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -69,7 +70,7 @@ class LinkedGoalsRelationManager extends RelationManager
                     ->description(fn (GoalAlignment $record) => $record->goal?->keyResults->pluck('title')->take(3)->implode(' · ') ?: null),
                 TextColumn::make('goal.progress')->label('Progress')->suffix('%'),
                 TextColumn::make('final_achievement')->label('Final achievement')->suffix('%')
-                    ->state(fn (GoalAlignment $record) => $record->goal === null ? null : number_format($record->goal->finalAchievement(), 2))
+                    ->state(fn (GoalAlignment $record) => $record->goal === null ? null : IndianNumber::format($record->goal->finalAchievement(), 2))
                     ->visible(fn () => GoalVisibility::overrideEnabled()),
                 TextColumn::make('health')->label('Goal status')->badge()
                     ->state(fn (GoalAlignment $record) => $record->goal?->healthLabel())

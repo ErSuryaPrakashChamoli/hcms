@@ -36,7 +36,7 @@
                             <div><dt>Without salary</dt><dd @class(['is-warning' => $row['without_salary'] > 0])>{{ $row['without_salary'] }}</dd></div>
                             <div><dt>Statutory profile</dt><dd>{{ $row['profile'] ? 'Configured' : 'Defaults (not configured)' }}</dd></div>
                             @if ($row['run'])
-                                <div><dt>Net pay</dt><dd>{{ number_format($row['run']->total('net'), 2) }}</dd></div>
+                                <div><dt>Net pay</dt><dd>{{ \App\Support\Money\IndianNumber::format($row['run']->total('net'), 2) }}</dd></div>
                                 <div><dt>Exceptions</dt><dd @class(['is-warning' => $row['run']->exception_count > 0])>{{ $row['run']->exception_count }}</dd></div>
                             @endif
                         </dl>
@@ -139,7 +139,7 @@
                                                             <tbody>
                                                                 @foreach (array_slice($open['rows'], 0, 200) as $row)
                                                                     <tr>
-                                                                        @foreach (array_keys($open['columns']) as $column)<td>{{ is_float($row[$column] ?? null) ? number_format($row[$column], 2) : ($row[$column] ?? '') }}</td>@endforeach
+                                                                        @foreach (array_keys($open['columns']) as $column)<td>{{ is_float($row[$column] ?? null) ? \App\Support\Money\IndianNumber::format($row[$column], 2) : ($row[$column] ?? '') }}</td>@endforeach
                                                                     </tr>
                                                                 @endforeach
                                                             </tbody>

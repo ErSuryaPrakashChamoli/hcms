@@ -15,6 +15,7 @@ use App\Domain\Experience\Services\RoleSignals;
 use App\Domain\Identity\Models\User;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Onboarding\Models\OnboardingTask;
+use App\Support\Money\IndianNumber;
 
 /**
  * HR Copilot (§94): pending HR work, headcount / attrition questions, and natural-language people search.
@@ -177,7 +178,7 @@ final class HrCopilot implements Assistant
         $keys = array_values(array_filter(['headcount', 'attrition_rate', 'absenteeism_rate', 'people_cost', 'cost_per_head', 'women_share', 'avg_tenure_months', 'joiners_30d', 'exits_30d'], fn ($k) => str_contains($q, explode('_', $k)[0]) || ($k === 'headcount' && str_contains($q, 'how many'))));
         $keys = $keys ?: ['headcount', 'attrition_rate', 'absenteeism_rate'];
         $facts = $this->metrics->all($keys, $user);
-        $lines = collect($facts)->map(fn ($m) => $m['label'].': '.($m['value'] === null ? 'not available yet' : ($m['format'] === 'percent' ? $m['value'].'%' : number_format((float) $m['value'], $m['format'] === 'currency' ? 0 : 1))).($m['hint'] ? " ({$m['hint']})" : ''))->all();
+        $lines = collect($facts)->map(fn ($m) => $m['label'].': '.($m['value'] === null ? 'not available yet' : ($m['format'] === 'percent' ? $m['value'].'%' : IndianNumber::format((float) $m['value'], $m['format'] === 'currency' ? 0 : 1))).($m['hint'] ? " ({$m['hint']})" : ''))->all();
 
         return new AiAnswer(implode("\n", $lines), [['label' => 'Workforce metrics', 'detail' => 'Live workforce figures']], [['label' => 'Workforce Command Centre', 'url' => url('/admin/workforce-command-centre')]], 'metrics', false, ['metrics' => $lines]);
     }

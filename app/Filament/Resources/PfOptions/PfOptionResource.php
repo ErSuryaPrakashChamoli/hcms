@@ -5,6 +5,7 @@ namespace App\Filament\Resources\PfOptions;
 use App\Domain\Compliance\Models\EmployeePfOption;
 use App\Filament\Resources\PfOptions\Pages\ListPfOptions;
 use App\Filament\Support\PayrollRegisters;
+use App\Support\Money\IndianNumber;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -47,8 +48,8 @@ class PfOptionResource extends Resource
                 TextColumn::make('employee.person.display_name')->label('Employee')->searchable(['people.first_name', 'people.last_name'])->description(fn (EmployeePfOption $r) => $r->employee?->employee_code),
                 TextColumn::make('effective_from')->label('From')->date()->sortable(),
                 TextColumn::make('vpf_mode')->label('Voluntary PF')->state(fn (EmployeePfOption $r) => match ($r->vpf_mode) {
-                    'percent' => rtrim(rtrim(number_format((float) $r->vpf_value, 2), '0'), '.').'% of PF wages',
-                    'amount' => number_format((float) $r->vpf_value, 2).' a month',
+                    'percent' => rtrim(rtrim(IndianNumber::format((float) $r->vpf_value, 2), '0'), '.').'% of PF wages',
+                    'amount' => IndianNumber::format((float) $r->vpf_value, 2).' a month',
                     default => 'None',
                 }),
                 TextColumn::make('wage_basis')->label('PF wages')->state(fn (EmployeePfOption $r) => EmployeePfOption::WAGE_BASES[$r->wage_basis] ?? 'Establishment rule'),

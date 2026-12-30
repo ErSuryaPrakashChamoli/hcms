@@ -1,6 +1,6 @@
 {{-- HROne parity PO-2 (matrix 25 §25.2.2 #12, #22, #23): the proposal's breakup for this employee (StructureFormulas::preview),
      the read-only statutory estimate (rule versions in force, drafts marked), the salary checks and the payment mode. Nothing here is saved. --}}
-@php($money = fn ($value) => $value === null ? '—' : number_format((float) $value, 2))
+@php($money = fn ($value) => $value === null ? '—' : \App\Support\Money\IndianNumber::format((float) $value, 2))
 <div class="space-y-4" data-proposal-preview>
     @if ($failure)
         <p class="text-sm text-danger-600 dark:text-danger-400" data-preview-failure>{{ $failure }}</p>

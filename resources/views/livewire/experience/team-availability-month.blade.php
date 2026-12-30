@@ -10,10 +10,10 @@
 <span class="pos-avail-meter" aria-hidden="true">@foreach (array_keys($stack) as $key)@if (($n = $seg($t, $key)) > 0)<span data-seg="{{ $key }}" style="flex-grow: {{ $n }}"></span>@endif @endforeach</span>
 <dl class="pos-avail-split">
     @foreach ($rows as [$key, $name, $n])
-        <div><dt><span class="pos-avail-key" data-seg="{{ $key }}" aria-hidden="true"></span>{{ $name }}</dt><dd class="pos-num">{{ number_format($n) }}<small>{{ $n > 0 && $n / $total < 0.01 ? '<1' : round($n / $total * 100) }}%</small></dd></div>
+        <div><dt><span class="pos-avail-key" data-seg="{{ $key }}" aria-hidden="true"></span>{{ $name }}</dt><dd class="pos-num">{{ \App\Support\Money\IndianNumber::format($n) }}<small>{{ $n > 0 && $n / $total < 0.01 ? '<1' : round($n / $total * 100) }}%</small></dd></div>
     @endforeach
 </dl>
 <dl class="pos-avail-timing">
-    <div><dt>Late coming</dt><dd class="pos-num">{{ number_format($t['late']) }}</dd></div>
-    <div><dt>Early going</dt><dd class="pos-num">{{ number_format($t['early']) }}</dd></div>
+    <div><dt>Late coming</dt><dd class="pos-num">{{ \App\Support\Money\IndianNumber::format($t['late']) }}</dd></div>
+    <div><dt>Early going</dt><dd class="pos-num">{{ \App\Support\Money\IndianNumber::format($t['early']) }}</dd></div>
 </dl>

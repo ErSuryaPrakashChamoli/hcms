@@ -2,6 +2,8 @@
 
 namespace App\Domain\Compensation\Support;
 
+use App\Support\Money\IndianNumber;
+
 /**
  * The salary structure builder's rules: the six plain ways a component is worked out, and their translation
  * to and from the formulas payroll runs (FormulaEngine via SalaryComponent::formulaFor). Pure: no database.
@@ -195,7 +197,7 @@ final class StructureRules
     {
         $value = (float) $value;
 
-        return number_format($value, floor($value) == $value ? 0 : 2);
+        return IndianNumber::format($value, floor($value) == $value ? 0 : 2);
     }
 
     private static function limit(mixed $value): ?float

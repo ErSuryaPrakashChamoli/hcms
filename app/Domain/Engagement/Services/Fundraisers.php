@@ -18,6 +18,7 @@ use App\Domain\Identity\Services\AccessScopes;
 use App\Domain\Identity\Services\CurrentEmployee;
 use App\Domain\Platform\Services\SettingsRepository;
 use App\Support\Csv\SpreadsheetCell;
+use App\Support\Money\IndianNumber;
 use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -105,7 +106,7 @@ final class Fundraisers
     public static function consentText(FundraiserCampaign $campaign, float $amount, string $month): string
     {
         return mb_substr(sprintf('I agree that %s %s is deducted once from my salary in the payroll of %s for the fundraiser "%s". I may cancel it until that payroll is finalized.',
-            number_format($amount, 2), $campaign->currency, FundraiserCampaign::monthLabel($month) ?? $month, $campaign->name), 0, 500);
+            IndianNumber::format($amount, 2), $campaign->currency, FundraiserCampaign::monthLabel($month) ?? $month, $campaign->name), 0, 500);
     }
 
     // --- Campaigns (HR) ------------------------------------------------------------------------------------------------

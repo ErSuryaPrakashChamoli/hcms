@@ -56,7 +56,7 @@
                 @endif
                 @if (! $quick['whole'])
                     <button type="button" class="pos-match-find" data-pick wire:click="pick('{{ $key }}')" aria-expanded="{{ $picking === $key ? 'true' : 'false' }}">
-                        <x-filament::icon icon="heroicon-m-magnifying-glass" />{{ $picking === $key ? 'Close the list' : ($person ? 'Find a person' : 'Pick from '.number_format($quick['total']).' '.\Illuminate\Support\Str::plural($what)) }}
+                        <x-filament::icon icon="heroicon-m-magnifying-glass" />{{ $picking === $key ? 'Close the list' : ($person ? 'Find a person' : 'Pick from '.\App\Support\Money\IndianNumber::format($quick['total']).' '.\Illuminate\Support\Str::plural($what)) }}
                     </button>
                 @endif
                 @if ($this->mayLeaveBlank($entry))

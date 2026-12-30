@@ -3,7 +3,7 @@
         $h = $this->home;
         $tenant = app(\App\Support\Tenancy\TenantContext::class)->has();
         $experienceLabels = \App\Domain\Experience\Services\RoleLens::EXPERIENCE_LABELS;
-        $num = fn ($v) => rtrim(rtrim(number_format((float) $v, 1), '0'), '.');
+        $num = fn ($v) => rtrim(rtrim(\App\Support\Money\IndianNumber::format((float) $v, 1), '0'), '.');
         $kpi = fn (string $key) => collect($h['kpis'] ?? [])->firstWhere('key', $key);
     @endphp
 

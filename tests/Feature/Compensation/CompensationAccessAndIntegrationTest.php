@@ -57,7 +57,7 @@ it('shows employees their own approved compensation only, when the tenant allows
         ->and($access->mayViewChange($user, CompensationChange::query()->where('employee_id', $this->employee->id)->latest('id')->first()))->toBeFalse();
 
     $this->actingAs($user);
-    Livewire::test(MyCompensation::class)->assertOk()->assertSee('600,000.00')->assertDontSee('Confidential reason')->assertDontSee('660,000.00')->assertDontSee('900,000.00');
+    Livewire::test(MyCompensation::class)->assertOk()->assertSee('6,00,000.00')->assertDontSee('Confidential reason')->assertDontSee('6,60,000.00')->assertDontSee('9,00,000.00');
     expect(CompensationChangesRelationManager::canViewForRecord($this->employee, ViewEmployee::class))->toBeFalse()
         ->and(AuditEvent::query()->where('action', 'VIEW')->where('entity_id', (string) $this->employee->id)->where('metadata->scope', 'compensation')->exists())->toBeTrue();
 
@@ -79,7 +79,7 @@ it('lets a line manager with compensation.team see approved compensation of repo
 
     $this->actingAs($this->manager->user);
     Livewire::test(CompensationRelationManager::class, ['ownerRecord' => $this->employee, 'pageClass' => ViewEmployee::class])
-        ->assertOk()->assertSee('600,000.00')->assertDontSee('Propose compensation change');
+        ->assertOk()->assertSee('6,00,000.00')->assertDontSee('Propose compensation change');
     expect(CompensationChangesRelationManager::canViewForRecord($this->employee, ViewEmployee::class))->toBeFalse();
 });
 

@@ -55,7 +55,7 @@ it('renders the payroll pages and the salary tab', function () {
     // Phase 11: the Salary history lists the salary; owner, 2026-11-27: Current salary above it shows the breakup and
     // proposes changes (never writing salary directly).
     Livewire::test(CompensationRelationManager::class, ['ownerRecord' => $this->employee, 'pageClass' => ViewEmployee::class])
-        ->assertOk()->assertSee('600,000.00')->assertSee('Salary history')->assertDontSee('Assign / revise salary');
+        ->assertOk()->assertSee('6,00,000.00')->assertSee('Salary history')->assertDontSee('Assign / revise salary');
     Livewire::test(CurrentSalary::class, ['ownerRecord' => $this->employee, 'pageClass' => ViewEmployee::class])
         ->assertOk()->assertSee('Salary assigned')->assertSee('Revise salary')->assertSee('Breakup a month');
 });

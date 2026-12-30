@@ -6,6 +6,7 @@ use App\Domain\Audit\Concerns\Auditable;
 use App\Domain\Identity\Concerns\ScopedByEmployee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Payroll\Models\SalaryComponent;
+use App\Support\Money\IndianNumber;
 use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -85,6 +86,6 @@ class TransferRequest extends Model
         }
         $names = SalaryComponent::query()->whereIn('id', array_column($rows, 'salary_component_id'))->pluck('name', 'id');
 
-        return collect($rows)->map(fn (array $r) => ($names[$r['salary_component_id']] ?? 'Allowance').' '.number_format((float) $r['amount'], 2))->implode(', ');
+        return collect($rows)->map(fn (array $r) => ($names[$r['salary_component_id']] ?? 'Allowance').' '.IndianNumber::format((float) $r['amount'], 2))->implode(', ');
     }
 }

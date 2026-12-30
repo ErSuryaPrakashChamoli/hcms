@@ -10,7 +10,7 @@
         // detector also joins them into the message, so the list replaces that sentence here).
         $evidence = function (array $f): array {
             $pairs = collect($f['evidence'] ?? [])->except('exceptions')->filter(fn ($v) => is_scalar($v) && $v !== '')
-                ->map(fn ($v, $k) => ['label' => ucfirst(str_replace('_', ' ', (string) $k)), 'value' => is_float($v) ? number_format($v, 2) : (string) $v])->values()->all();
+                ->map(fn ($v, $k) => ['label' => ucfirst(str_replace('_', ' ', (string) $k)), 'value' => is_float($v) ? \App\Support\Money\IndianNumber::format($v, 2) : (string) $v])->values()->all();
             $exceptions = collect($f['evidence']['exceptions'] ?? [])->filter(fn ($x) => is_array($x) && ($x['message'] ?? '') !== '')->values()->all();
 
             return [$pairs, $exceptions];
@@ -27,7 +27,7 @@
                 <div class="pos-audit-run">
                     <p class="pos-ws-eyebrow">Payroll run</p>
                     <h2 id="pos-audit-run" class="pos-section-title">{{ $run->period->label() }} · {{ $run->company->name }}</h2>
-                    <p class="pos-meta">{{ number_format($run->total('employees')) }} employees · net {{ number_format($run->total('net'), 2) }} · {{ config('humiq.payroll.run_statuses.'.$run->status) }}</p>
+                    <p class="pos-meta">{{ \App\Support\Money\IndianNumber::format($run->total('employees')) }} employees · net {{ \App\Support\Money\IndianNumber::format($run->total('net'), 2) }} · {{ config('humiq.payroll.run_statuses.'.$run->status) }}</p>
                 </div>
                 <ul class="pos-audit-counts" aria-label="Findings by severity">
                     @foreach (['high' => 'High', 'medium' => 'Medium', 'low' => 'Low'] as $sev => $label)

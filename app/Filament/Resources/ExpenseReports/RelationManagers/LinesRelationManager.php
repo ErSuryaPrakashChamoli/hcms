@@ -11,6 +11,7 @@ use App\Filament\Resources\ExpenseReceipts\ExpenseReceiptResource;
 use App\Filament\Resources\ExpenseReports\ExpenseReportResource;
 use App\Filament\Support\ExpenseReview;
 use App\Http\Controllers\ParityFileController;
+use App\Support\Money\IndianNumber;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Textarea;
@@ -96,7 +97,7 @@ class LinesRelationManager extends RelationManager
                     ->schema(fn (ExpenseReceipt $record) => [
                         Text::make('Held as suspected'.(($by = User::query()->whereKey($record->suspected_by)->value('name')) ? ' by '.$by : '').': '.$record->suspicion_note),
                         TextInput::make('amount')->label('Approve')->numeric()->minValue(0)->maxValue((float) $record->claimable_amount)->required()
-                            ->helperText('Up to the claimable '.number_format((float) $record->claimable_amount, 2).'; 0 rejects the expense.'),
+                            ->helperText('Up to the claimable '.IndianNumber::format((float) $record->claimable_amount, 2).'; 0 rejects the expense.'),
                         Textarea::make('note')->label('Note')->required()->maxLength(500),
                     ])
                     ->action(fn (ExpenseReceipt $record, array $data) => ExpenseReportResource::run(fn () => app(ExpenseReports::class)->clearSuspicion($record, $data['amount'] ?? null, (string) ($data['note'] ?? '')), 'Suspicion cleared')),

@@ -11,6 +11,7 @@ use App\Domain\Payroll\Models\SalaryComponent;
 use App\Domain\Payroll\Services\BonusRuns;
 use App\Filament\Support\EmployeeFilters;
 use App\Filament\Support\PayrollRegisters;
+use App\Support\Money\IndianNumber;
 use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -222,7 +223,7 @@ class BonusProcessing extends Page implements HasTable
      */
     public function detailRows(BonusRunLine $line): array
     {
-        $money = fn ($v) => $v === null ? '—' : number_format((float) $v, 2);
+        $money = fn ($v) => $v === null ? '—' : IndianNumber::format((float) $v, 2);
         $basis = (array) $line->basis;
         $component = SalaryComponent::query()->where('code', 'BONUS')->first();
 
@@ -234,7 +235,7 @@ class BonusProcessing extends Page implements HasTable
             'Bonus percentage' => BonusRuns::percent((float) $line->bonus_rate),
             'Tax treatment' => ($component?->taxable ?? true) ? 'Taxable (pay component Bonus)' : 'Not taxable (pay component Bonus)',
             'Months' => ($line->from_month ?? '—').' to '.($line->to_month ?? '—').' ('.$line->months.')',
-            'Bonus pay days' => number_format((float) $line->bonus_days, 2),
+            'Bonus pay days' => IndianNumber::format((float) $line->bonus_days, 2),
             'Wages earned (basic + DA)' => $money($line->wages),
             'Pay rate' => $line->pay_rate === null ? '—' : $money($line->pay_rate).($line->pay_rate_override !== null ? ' (changed: '.$line->override_reason.')' : ' (calculation ceiling)'),
             'Minimum wages' => 'Not held by HumIQ (no verified minimum wage): change the pay rate when it is higher than the calculation ceiling',
@@ -365,7 +366,7 @@ class BonusProcessing extends Page implements HasTable
         return Action::make('processBonus')->label('Process bonus')->icon(Heroicon::OutlinedPaperAirplane)
             ->visible(fn () => auth()->user()?->hasPermission('payroll.calculate') && $this->run() !== null)
             ->schema(fn () => $this->payMonthSchema())
-            ->modalDescription(fn () => 'Sends '.number_format($this->toProcessTotal(), 2).' for approval by a second person.')
+            ->modalDescription(fn () => 'Sends '.IndianNumber::format($this->toProcessTotal(), 2).' for approval by a second person.')
             ->action(fn (array $data) => $this->submit(null, (string) $data['pay_month']));
     }
 
@@ -408,7 +409,7 @@ class BonusProcessing extends Page implements HasTable
             ->fillForm(fn (BonusRunLine $record) => ['pay_rate' => $record->pay_rate_override !== null ? (float) $record->pay_rate_override : null])
             ->schema(fn (BonusRunLine $record) => [
                 TextInput::make('pay_rate')->label('Pay rate (a month)')->numeric()->minValue(0)
-                    ->helperText('Blank uses the calculation ceiling of '.number_format((float) $record->pay_rate, 2)),
+                    ->helperText('Blank uses the calculation ceiling of '.IndianNumber::format((float) $record->pay_rate, 2)),
                 Textarea::make('reason')->label('Why')->required()->rows(2)->maxLength(500),
             ])
             ->action(fn (BonusRunLine $record, array $data) => $this->attempt(function () use ($record, $data) {
@@ -551,7 +552,7 @@ class BonusProcessing extends Page implements HasTable
     {
         $waiting = BonusRunLine::query()->where('bonus_run_id', $this->run()?->id ?? 0)->where('status', 'submitted')->get(['bonus_amount', 'ex_gratia']);
 
-        return $waiting->count().' bonus line(s) waiting for approval, '.number_format((float) $waiting->sum(fn (BonusRunLine $l) => $l->total()), 2).' in all. You cannot approve bonus you prepared or sent, or your own.';
+        return $waiting->count().' bonus line(s) waiting for approval, '.IndianNumber::format((float) $waiting->sum(fn (BonusRunLine $l) => $l->total()), 2).' in all. You cannot approve bonus you prepared or sent, or your own.';
     }
 
     /** @param  list<string>  $skipped */

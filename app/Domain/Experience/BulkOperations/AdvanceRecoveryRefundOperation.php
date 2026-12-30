@@ -8,6 +8,7 @@ use App\Domain\Expense\Services\AdvanceRecoveries;
 use App\Domain\Expense\Services\ExpenseAdvances;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Services\OwnRecords;
+use App\Support\Money\IndianNumber;
 use Carbon\CarbonImmutable;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
@@ -110,6 +111,6 @@ final class AdvanceRecoveryRefundOperation extends BaseBulkOperation
         /** @var Employee $record */
         $done = app(AdvanceRecoveries::class)->refundForEmployee($record, null, (string) $input['reference'], (string) $input['on'], (array) $input['details'], $actor);
 
-        return 'Recovered '.number_format(array_sum($done), 2).' ('.implode(', ', array_keys($done)).')';
+        return 'Recovered '.IndianNumber::format(array_sum($done), 2).' ('.implode(', ', array_keys($done)).')';
     }
 }

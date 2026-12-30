@@ -15,6 +15,7 @@ use App\Domain\Organisation\Resolution\ResolutionRefusedException;
 use App\Domain\Organisation\Resolution\ResolutionReport;
 use App\Domain\Organisation\Resolution\ResolutionSession;
 use App\Domain\Organisation\Resolution\ResolutionStatus;
+use App\Support\Money\IndianNumber;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Illuminate\Contracts\View\View;
@@ -799,7 +800,7 @@ class ReferenceReview extends Component
     /** "22 rows". */
     public function rowsOf(array $entry): string
     {
-        return number_format((int) $entry['count']).((int) $entry['count'] === 1 ? ' row' : ' rows');
+        return IndianNumber::format((int) $entry['count']).((int) $entry['count'] === 1 ? ' row' : ' rows');
     }
 
     /** Whether each company has its own records of this kind (departments, locations …) rather than sharing one list. */

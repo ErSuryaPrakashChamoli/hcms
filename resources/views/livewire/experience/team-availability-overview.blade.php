@@ -30,7 +30,7 @@
         </svg>
         <p class="pos-avail-ring-text">
             @if ($live)
-                <span class="pos-avail-hero-value pos-num">{{ number_format($t['present']) }}</span><span class="pos-avail-hero-of">of {{ number_format($headcount) }} present today</span>
+                <span class="pos-avail-hero-value pos-num">{{ \App\Support\Money\IndianNumber::format($t['present']) }}</span><span class="pos-avail-hero-of">of {{ \App\Support\Money\IndianNumber::format($headcount) }} present today</span>
             @else
                 <span class="pos-avail-hero-value pos-num">{{ $t['rate'] === null ? '–' : $t['rate'].'%' }}</span><span class="pos-avail-hero-of">attendance</span>
             @endif
@@ -44,7 +44,7 @@
                     x-on:click="$root.querySelector('[data-avail-people]')?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })" @endif>
                 <span class="pos-avail-tile-icon" aria-hidden="true"><x-filament::icon :icon="'heroicon-o-'.$icon" class="size-5" /></span>
                 <span class="pos-avail-tile-label">{{ $name }}</span>
-                <span class="pos-avail-tile-value pos-num">{{ number_format($t[$key]) }}</span>
+                <span class="pos-avail-tile-value pos-num">{{ \App\Support\Money\IndianNumber::format($t[$key]) }}</span>
                 @if ($shared)<span class="pos-avail-tile-share pos-num">{{ $share($t[$key]) }}</span>@endif
             </{{ $opens ? 'button' : 'div' }}>
         @endforeach

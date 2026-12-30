@@ -4,6 +4,7 @@ namespace App\Filament\Support;
 
 use App\Domain\Compliance\Models\StatutoryReturn;
 use App\Domain\Compliance\Services\Returns\ReturnGenerators;
+use App\Support\Money\IndianNumber;
 use App\Support\Tenancy\ViewerClock;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
@@ -95,7 +96,7 @@ abstract class StatutoryReturnResourceBase extends Resource
                 TextEntry::make('reason')->placeholder('—')->columnSpanFull(),
             ]),
             Section::make('Totals')->collapsible()->schema([
-                TextEntry::make('totals')->hiddenLabel()->state(fn (StatutoryReturn $record) => collect($record->totals ?? [])->map(fn ($v, $k) => "{$k}: ".(is_numeric($v) ? number_format((float) $v, 2) : json_encode($v)))->values()->all())->listWithLineBreaks(),
+                TextEntry::make('totals')->hiddenLabel()->state(fn (StatutoryReturn $record) => collect($record->totals ?? [])->map(fn ($v, $k) => "{$k}: ".(is_numeric($v) ? IndianNumber::format((float) $v, 2) : json_encode($v)))->values()->all())->listWithLineBreaks(),
             ]),
             Section::make('Validation')->collapsible()->schema([
                 TextEntry::make('validation')->hiddenLabel()->placeholder('Not validated yet')

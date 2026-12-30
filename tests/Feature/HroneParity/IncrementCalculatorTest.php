@@ -118,7 +118,7 @@ it('calculates each line from the CTC band × rating grid and skips whom the gri
     expect($result)->toBe(['lines' => 5, 'skipped' => 2])
         ->and((float) $lines[$a->id]->ctc_annual)->toBe(440000.0)->and((float) $lines[$a->id]->increase_percent)->toBe(10.0)->and($lines[$a->id]->performance_label)->toBe('Exceeds')
         ->and((float) $lines[$a->id]->base_ctc_annual)->toBe(400000.0)
-        ->and($lines[$a->id]->reason)->toStartWith('Increments 2027: CTC band 0.00–500,000.00, rating Exceeds, 10.00%')
+        ->and($lines[$a->id]->reason)->toStartWith('Increments 2027: CTC band 0.00–5,00,000.00, rating Exceeds, 10.00%')
         ->and((float) $lines[$b->id]->ctc_annual)->toBe(416000.0)        // band 1, rating 2.0 → 4%
         ->and((float) $lines[$c->id]->ctc_annual)->toBe(648000.0)        // band 2, rating 4.0 → 8%
         ->and((float) $lines[$d->id]->ctc_annual)->toBe(618000.0)        // band 2, no rating → the band's value 3%
@@ -235,7 +235,7 @@ it('gives increments as a percent of fixed pay or a flat amount, by default or b
     expect((float) $lines[$plain->id]->ctc_annual)->toBe(530000.0)->and((float) $lines[$variable->id]->ctc_annual)->toBe(670000.0);
 
     expect(fn () => $cycles->create(($this->data)(['increment_basis' => 'amount', 'rating_increase_percent' => ['bands' => [['ctc_from' => 0, 'value' => 2e11]]]]), $this->planner))
-        ->toThrow(RuntimeException::class, 'below 100,000,000,000')
+        ->toThrow(RuntimeException::class, 'below 1,00,00,00,00,000')
         ->and(fn () => $cycles->create(($this->data)(['increment_basis' => 'bonus']), $this->planner))->toThrow(RuntimeException::class, 'Unknown increment basis');
 });
 
@@ -261,7 +261,7 @@ it('summarises headcount, current and proposed cost, the increase and the budget
         'currency' => 'INR', 'headcount' => 3, 'current_cost' => 1500000.0, 'proposed_cost' => 1650000.0, 'increase' => 150000.0, 'increase_percent' => 10.0, 'average_percent' => 10.0,
         'budget' => 100000.0, 'budget_used_percent' => 150.0, 'budget_left_after' => -50000.0, 'over_budget' => true, 'skipped' => 0,
     ])->and($preview)->toBe($summary)
-        ->and(IncrementCalculatorWizard::summaryHtml($summary))->toContain('Total increment')->toContain('INR 150,000.00')->toContain('approval would be refused');
+        ->and(IncrementCalculatorWizard::summaryHtml($summary))->toContain('Total increment')->toContain('INR 1,50,000.00')->toContain('approval would be refused');
 
     // The summary follows the lines: an adjusted line changes the proposed cost.
     app(CompensationChanges::class)->update(($this->lines)($cycle)[$people[0]->id], ['ctc_annual' => 520000], $this->planner);
@@ -270,7 +270,7 @@ it('summarises headcount, current and proposed cost, the increase and the budget
     // The plan page shows it; the calculator lists the plan with its figures.
     $this->get(CompensationCycleResource::getUrl('view', ['record' => $cycle]))->assertOk()->assertSee('Total increment')->assertSee('Budget used');
     $this->actingAs($this->planner);
-    Livewire::test(IncrementCalculatorPage::class)->assertOk()->assertCanSeeTableRecords([$cycle])->assertSee('120,000.00')->assertSee('100,000.00');
+    Livewire::test(IncrementCalculatorPage::class)->assertOk()->assertCanSeeTableRecords([$cycle])->assertSee('1,20,000.00')->assertSee('1,00,000.00');
 });
 
 it('narrows the population by organisation filters and pasted codes and lists everyone skipped in an audited error file', function () {
@@ -371,7 +371,7 @@ it('shows a manager only their own team\'s lines of a shared plan and takes thei
     expect(fn () => $sharing->accept($p1, $otherPlanner))->toThrow(RuntimeException::class, 'Only the plan\'s preparer');
     $this->actingAs($this->planner);
     Livewire::test(LinesRelationManager::class, ['ownerRecord' => $cycle, 'pageClass' => ViewCompensationCycle::class])
-        ->assertSee('560,000.00')->callTableAction('acceptProposal', $lines[$r1->id]);
+        ->assertSee('5,60,000.00')->callTableAction('acceptProposal', $lines[$r1->id]);
     expect((float) $lines[$r1->id]->refresh()->ctc_annual)->toBe(560000.0)->and($lines[$r1->id]->status)->toBe('draft')->and((float) $lines[$r1->id]->increase_percent)->toBe(12.0)
         ->and($lines[$r1->id]->reason)->toEndWith('manager\'s proposal accepted')
         ->and($p1->refresh()->status)->toBe('accepted')->and((int) $p1->decided_by)->toBe($this->planner->id);

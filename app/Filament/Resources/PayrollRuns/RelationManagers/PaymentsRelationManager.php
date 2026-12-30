@@ -8,6 +8,7 @@ use App\Domain\Payroll\Models\PayrollRun;
 use App\Domain\Payroll\Services\BankFile;
 use App\Domain\Payroll\Services\PayrollPayments;
 use App\Filament\Support\EmployeeFilters;
+use App\Support\Money\IndianNumber;
 use App\Support\Storage\StagedUpload;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -239,7 +240,7 @@ class PaymentsRelationManager extends RelationManager
 
         return $groups === [] ? [] : [
             Select::make('account_id')->label('Paying account')->required()->default((string) array_key_first($groups))
-                ->options(collect($groups)->mapWithKeys(fn (array $g, int $id) => [(string) $id => $g['account']->label().' · '.$g['count'].' transfer(s), '.number_format($g['total'], 2)])->all() + ['all' => 'Every transfer (plain file)']),
+                ->options(collect($groups)->mapWithKeys(fn (array $g, int $id) => [(string) $id => $g['account']->label().' · '.$g['count'].' transfer(s), '.IndianNumber::format($g['total'], 2)])->all() + ['all' => 'Every transfer (plain file)']),
         ];
     }
 

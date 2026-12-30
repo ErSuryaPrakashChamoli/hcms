@@ -8,6 +8,7 @@ use App\Domain\Experience\Enums\RequestStatus;
 use App\Domain\Identity\Models\User;
 use App\Domain\Payroll\Models\SalaryComponent;
 use App\Filament\Resources\ReimbursementClaims\ReimbursementClaimResource;
+use App\Support\Money\IndianNumber;
 use Illuminate\Database\Eloquent\Model;
 
 /** HROne parity RQ-1: reimbursement claim (Reimbursement claims → "Claim a reimbursement"; AC-2 on behalf: "Claim for an employee"). */
@@ -117,7 +118,7 @@ final class ReimbursementClaimRequestType extends BaseRequestType
     {
         /** @var ReimbursementClaim $record */
         return [
-            'title' => $this->join($record->component?->name ?? 'Reimbursement', number_format((float) $record->amount, 2), $record->claim_date?->format('d M Y')),
+            'title' => $this->join($record->component?->name ?? 'Reimbursement', IndianNumber::format((float) $record->amount, 2), $record->claim_date?->format('d M Y')),
             'detail' => $this->short($record->description),
         ];
     }

@@ -6,6 +6,7 @@ use App\Domain\Expense\Models\ExpenseAdvance;
 use App\Domain\Expense\Services\ExpenseAdvances;
 use App\Filament\Resources\ExpenseAdvances\ExpenseAdvanceResource;
 use App\Filament\Support\EmployeeFilters;
+use App\Support\Money\IndianNumber;
 use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -125,7 +126,7 @@ class DispenseAdvances extends Page implements HasTable
                 TextColumn::make('needed_on')->label('Needed on')->date()->placeholder('—'),
                 TextColumn::make('approved_amount')->label('To pay')->numeric(2)
                     ->state(fn (ExpenseAdvance $r) => $r->status === 'approved' ? (float) $r->approved_amount : $r->remainingToDispense())
-                    ->description(fn (ExpenseAdvance $r) => $r->status === 'disbursed' ? number_format((float) $r->dispensed_amount, 2).' of '.number_format((float) $r->approved_amount, 2).' paid out' : null),
+                    ->description(fn (ExpenseAdvance $r) => $r->status === 'disbursed' ? IndianNumber::format((float) $r->dispensed_amount, 2).' of '.IndianNumber::format((float) $r->approved_amount, 2).' paid out' : null),
                 TextColumn::make('employee_outstanding')->label('Employee\'s outstanding')->numeric(2)
                     // HROne parity XO-6 (§26.3.2 #5, "View ledger"): the employee's advance ledger.
                     ->url(fn (ExpenseAdvance $r) => AdvanceLedger::getUrl(['employee' => $r->employee_id])),
@@ -157,8 +158,8 @@ class DispenseAdvances extends Page implements HasTable
                 TextColumn::make('approved_amount')->label('Approved')->numeric(2),
                 TextColumn::make('paid_out')->label('Paid out')->numeric(2)->state(fn (ExpenseAdvance $r) => $r->dispensedAmount())
                     ->description(fn (ExpenseAdvance $r) => match (true) {
-                        $r->remainingToDispense() > 0 => number_format($r->remainingToDispense(), 2).' left to pay out',
-                        $r->lapsedAmount() > 0 => number_format($r->lapsedAmount(), 2).' lapsed',
+                        $r->remainingToDispense() > 0 => IndianNumber::format($r->remainingToDispense(), 2).' left to pay out',
+                        $r->lapsedAmount() > 0 => IndianNumber::format($r->lapsedAmount(), 2).' lapsed',
                         default => null,
                     }),
                 TextColumn::make('outstanding')->numeric(2),

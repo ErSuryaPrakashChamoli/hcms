@@ -8,10 +8,10 @@
     <div class="pos-module-context" role="region" aria-label="What matters in {{ $plural }}">
         @if (count($lenses) > 1)
             <div class="pos-lens-row" role="group" aria-label="Show {{ $plural }}">
-                <button type="button" class="pos-lens-chip" wire:click="setPosLens(null)" aria-pressed="{{ $lens === null ? 'true' : 'false' }}">All <span class="pos-count">{{ number_format($ctx['total']) }}</span></button>
+                <button type="button" class="pos-lens-chip" wire:click="setPosLens(null)" aria-pressed="{{ $lens === null ? 'true' : 'false' }}">All <span class="pos-count">{{ \App\Support\Money\IndianNumber::format($ctx['total']) }}</span></button>
                 @foreach (array_slice($lenses, 0, 6) as $l)
                     <button type="button" class="pos-lens-chip" data-tone="{{ $l['tone'] }}" wire:click="setPosLens(@js($l['key']))" aria-pressed="{{ $lens === $l['key'] ? 'true' : 'false' }}">
-                        <span class="pos-lens-dot" aria-hidden="true"></span>{{ $l['label'] }} <span class="pos-count">{{ number_format($l['count']) }}</span>
+                        <span class="pos-lens-dot" aria-hidden="true"></span>{{ $l['label'] }} <span class="pos-count">{{ \App\Support\Money\IndianNumber::format($l['count']) }}</span>
                     </button>
                 @endforeach
             </div>

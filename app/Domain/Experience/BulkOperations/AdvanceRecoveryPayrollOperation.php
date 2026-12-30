@@ -8,6 +8,7 @@ use App\Domain\Expense\Models\ExpenseAdvanceRecoverySchedule;
 use App\Domain\Expense\Services\AdvanceRecoveries;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Services\OwnRecords;
+use App\Support\Money\IndianNumber;
 use Carbon\CarbonImmutable;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -102,6 +103,6 @@ final class AdvanceRecoveryPayrollOperation extends BaseBulkOperation
         $schedules = $recoveries->scheduleForEmployee($record, (string) $input['month'], $amount, $input['note'] ?? null, $actor);
         $total = round((float) $schedules->sum(fn (ExpenseAdvanceRecoverySchedule $s) => (float) $s->amount), 2);
 
-        return CarbonImmutable::parse($input['month'].'-01')->format('M Y').': '.number_format($total, 2).' ('.$schedules->count().' advance'.($schedules->count() === 1 ? '' : 's').')';
+        return CarbonImmutable::parse($input['month'].'-01')->format('M Y').': '.IndianNumber::format($total, 2).' ('.$schedules->count().' advance'.($schedules->count() === 1 ? '' : 's').')';
     }
 }

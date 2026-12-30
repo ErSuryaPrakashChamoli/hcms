@@ -4,6 +4,7 @@ namespace App\Domain\Entitlements\Support;
 
 use App\Domain\Entitlements\Enums\Capability;
 use App\Domain\Entitlements\Enums\CapabilityType;
+use App\Support\Money\IndianNumber;
 
 /**
  * SaaS.5: one vocabulary for what a plan version says about a capability, used by Platform › Plans, the Entitlements
@@ -47,14 +48,14 @@ final class PlanValues
     public static function amount(Capability $capability, int $value): string
     {
         if ($capability->unit() !== 'bytes') {
-            return number_format($value).' '.$capability->unit();
+            return IndianNumber::format($value).' '.$capability->unit();
         }
         foreach (['TiB' => 1024 ** 4, 'GiB' => 1024 ** 3, 'MiB' => 1024 ** 2, 'KiB' => 1024] as $unit => $size) {
             if ($value >= $size) {
-                return rtrim(rtrim(number_format($value / $size, 2), '0'), '.')." {$unit} (".number_format($value).' bytes)';
+                return rtrim(rtrim(IndianNumber::format($value / $size, 2), '0'), '.')." {$unit} (".IndianNumber::format($value).' bytes)';
             }
         }
 
-        return number_format($value).' bytes';
+        return IndianNumber::format($value).' bytes';
     }
 }

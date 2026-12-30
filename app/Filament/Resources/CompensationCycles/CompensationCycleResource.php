@@ -19,6 +19,7 @@ use App\Filament\Support\Compensation\ArrearsQuestion;
 use App\Filament\Support\CompensationActions;
 use App\Filament\Support\IncrementCalculatorWizard;
 use App\Filament\Support\TalentActions;
+use App\Support\Money\IndianNumber;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
@@ -135,7 +136,7 @@ class CompensationCycleResource extends Resource
             // HROne parity PO-17: the increment calculator's rules and summary.
             Section::make('Increment calculator')->columnSpanFull()->columns(3)->visible(fn (CompensationCycle $record) => ! $record->isUpload())->schema([
                 TextEntry::make('increment_basis')->label('Basis')->formatStateUsing(fn (?string $state) => CompensationCycle::BASES[$state ?? 'ctc_percent'] ?? $state)
-                    ->suffix(fn (CompensationCycle $record) => $record->isAmountBasis() && $record->default_increase_amount !== null ? ' · default '.number_format((float) $record->default_increase_amount, 2) : null),
+                    ->suffix(fn (CompensationCycle $record) => $record->isAmountBasis() && $record->default_increase_amount !== null ? ' · default '.IndianNumber::format((float) $record->default_increase_amount, 2) : null),
                 TextEntry::make('prorate_on_tenure')->label('Tenure proration')->state(fn (CompensationCycle $record) => $record->prorate_on_tenure
                     ? (CompensationCycle::PRORATION_BASES[$record->proration_basis] ?? $record->proration_basis).' up to '.$record->proration_cutoff?->format('j M Y').'; full increment at '.$record->proration_full_months.' months'
                     : 'No'),
@@ -174,7 +175,7 @@ class CompensationCycleResource extends Resource
         $unit = $record->isAmountBasis() ? '' : '%';
         $rows = '';
         foreach ((array) ($record->rating_increase_percent['bands'] ?? []) as $band) {
-            $range = number_format((float) $band['ctc_from'], 2).($band['ctc_to'] !== null ? ' – '.number_format((float) $band['ctc_to'], 2) : ' and above');
+            $range = IndianNumber::format((float) $band['ctc_from'], 2).($band['ctc_to'] !== null ? ' – '.IndianNumber::format((float) $band['ctc_to'], 2) : ' and above');
             $cells = collect($band['ratings'])->map(fn ($r) => 'rating '.$r['from'].'–'.$r['to'].': '.$r['value'].$unit);
             if ($band['value'] !== null) {
                 $cells->push('any other rating: '.$band['value'].$unit);

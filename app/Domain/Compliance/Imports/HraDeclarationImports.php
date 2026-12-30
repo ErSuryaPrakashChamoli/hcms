@@ -8,6 +8,7 @@ use App\Domain\Employment\Imports\EmployeeImport;
 use App\Domain\Employment\Imports\EmployeeImportRow;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
+use App\Support\Money\IndianNumber;
 
 /**
  * Data import DI-4 (Payroll → HRA declaration): the rent an employee pays for the HRA exemption, one employee and year
@@ -105,7 +106,7 @@ final class HraDeclarationImports extends DeclarationRowImports
         $input['items'][self::ITEM] = ['amount' => round($rent * $months, 2), 'details' => $this->details($r, $rent, $months)];
         $declaration = $this->save($user, $employee, $year, $input);
 
-        return ($rent > 0 ? 'Rent of '.number_format($rent * $months, 2).' declared' : 'Rent removed')." ({$declaration->financial_year}, {$declaration->status})";
+        return ($rent > 0 ? 'Rent of '.IndianNumber::format($rent * $months, 2).' declared' : 'Rent removed')." ({$declaration->financial_year}, {$declaration->status})";
     }
 
     private function months(array $r): ?int

@@ -16,6 +16,7 @@ use App\Domain\Payroll\Services\SalaryProposalPreview;
 use App\Domain\Payroll\Services\StructureFormulas;
 use App\Domain\Payroll\Support\FormulaVariables;
 use App\Domain\Payroll\Support\RegularTakeHome;
+use App\Support\Money\IndianNumber;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -238,7 +239,7 @@ final class SalaryRevisions
             $was = $b['some_months'][$key] ?? null;
             $of = $now ?? $was;
             $someMonths[$key] ??= $row($of['label'].' in '.RegularTakeHome::months($of['months']), $b === null ? null : ($was['amount'] ?? 0.0), $now['amount'] ?? 0.0, $key, false,
-                $of['instead_of'] !== null ? 'Instead of '.number_format($of['instead_of'], 2).' in the other months.' : null);
+                $of['instead_of'] !== null ? 'Instead of '.IndianNumber::format($of['instead_of'], 2).' in the other months.' : null);
         }
         if ($someMonths !== []) {
             $sections[] = ['key' => 'some_months', 'title' => RegularTakeHome::SOME_MONTHS, 'rows' => array_values($someMonths)];

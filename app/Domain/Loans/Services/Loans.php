@@ -16,6 +16,7 @@ use App\Domain\Loans\Models\LoanGuarantor;
 use App\Domain\Loans\Models\LoanInstallment;
 use App\Domain\Payroll\Contracts\PaidPayReader;
 use App\Domain\Payroll\Events\PayrollEvent;
+use App\Support\Money\IndianNumber;
 use App\Support\Numbering\NumberSeries;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -63,10 +64,10 @@ final class Loans
         };
         $max = (float) ($policy?->setting('max_amount') ?? 0);
         if ($principal <= 0) {
-            throw new RuntimeException($max > 0 ? 'The amount must be between 1 and '.number_format($max, 2).'.' : 'The amount must be more than zero.');
+            throw new RuntimeException($max > 0 ? 'The amount must be between 1 and '.IndianNumber::format($max, 2).'.' : 'The amount must be more than zero.');
         }
         if ($max > 0 && $principal > $max) {
-            $limit('max_amount', 'The amount must be between 1 and '.number_format($max, 2).'.');
+            $limit('max_amount', 'The amount must be between 1 and '.IndianNumber::format($max, 2).'.');
         }
         $maxInstallments = (int) ($policy?->setting('max_installments') ?? 24);
         if ($installments < 1) {
@@ -406,7 +407,7 @@ final class Loans
         }
         $max = (float) ($policy?->setting('max_amount') ?? 0);
         if (isset($terms['principal']) && ($terms['principal'] <= 0 || ($max > 0 && $terms['principal'] > $max))) {
-            throw new RuntimeException($max > 0 ? 'Approve an amount between 1 and '.number_format($max, 2).'.' : 'Approve an amount above zero.');
+            throw new RuntimeException($max > 0 ? 'Approve an amount between 1 and '.IndianNumber::format($max, 2).'.' : 'Approve an amount above zero.');
         }
         $maxInstallments = (int) ($policy?->setting('max_installments') ?? 24);
         if (isset($terms['installments']) && ($terms['installments'] < 1 || ($maxInstallments > 0 && $terms['installments'] > $maxInstallments))) {
@@ -464,7 +465,7 @@ final class Loans
         $total = round($open + $emi, 2);
         $cap = round($base * $percent / 100, 2);
 
-        return $total > $cap ? 'The monthly recovery with your open loans would be '.number_format($total, 2).', above '.rtrim(rtrim(number_format($percent, 2), '0'), '.').'% of your pay ('.number_format($cap, 2).').' : null;
+        return $total > $cap ? 'The monthly recovery with your open loans would be '.IndianNumber::format($total, 2).', above '.rtrim(rtrim(IndianNumber::format($percent, 2), '0'), '.').'% of your pay ('.IndianNumber::format($cap, 2).').' : null;
     }
 
     private static function yes(mixed $value): bool

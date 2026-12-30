@@ -22,6 +22,7 @@ use App\Domain\Employment\Models\EmployeePosition;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Organisation\Models\Company;
+use App\Support\Money\IndianNumber;
 use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Support\Carbon;
@@ -227,7 +228,7 @@ final class EmploymentRequirementsPreflight
             $settings[$rule === EmploymentRequirements::REQUIRED ? 'required_mode' : "check_{$rule}"] = EmploymentRequirements::BLOCK;
         }
         $run = $this->queues()
-            ? ($this->usableRun($policy, $settings) ?? throw new ConfigurationException('This organisation has more than '.number_format($this->threshold())
+            ? ($this->usableRun($policy, $settings) ?? throw new ConfigurationException('This organisation has more than '.IndianNumber::format($this->threshold())
                 .' people, so its pre-flight runs in the background: run the pre-flight, wait until it has completed, then switch. A pre-flight older than '
                 .$this->evidenceHours().' hours, or from before the policy, the companies it reaches or their own values changed, does not count.'))
             : $this->record($policy, $actor, EmploymentRequirementPreflight::SWITCH, $settings, reason: $reason, queue: false);

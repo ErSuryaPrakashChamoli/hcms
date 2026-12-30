@@ -14,6 +14,7 @@ use App\Filament\Support\PayrollRegisters;
 use App\Filament\Support\RequestChrome;
 use App\Filament\Support\Review\Outcome;
 use App\Filament\Support\TimeOfficeRegisters;
+use App\Support\Money\IndianNumber;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -160,7 +161,7 @@ class ListReimbursementClaims extends PeopleListRecords
                     $claims = app(ReimbursementClaims::class);
                     $for = $employee($get);
 
-                    return $component && $for ? 'Available to claim: '.number_format($claims->balance($for, $component, $claims->financialYear(now())), 2) : null;
+                    return $component && $for ? 'Available to claim: '.IndianNumber::format($claims->balance($for, $component, $claims->financialYear(now())), 2) : null;
                 }),
             DatePicker::make('claim_date')->native(false)->default(today())->maxDate(today())->required(),
             TextInput::make('amount')->numeric()->minValue(0.01)->required(),

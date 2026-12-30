@@ -31,6 +31,7 @@ use App\Domain\Payroll\Contracts\PayrollClosureReader;
 use App\Domain\Payroll\Models\SalaryComponent;
 use App\Domain\Payroll\Support\RegularTakeHome;
 use App\Support\Imports\ReferenceGuide;
+use App\Support\Money\IndianNumber;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -648,8 +649,8 @@ final class SalaryImports
         $grossBefore = (float) ($headline['gross_before'] ?? 0.0);
         $netAfter = (float) $headline['net_monthly'];
         $netBefore = $headline['net'] !== null && $headline['net'] > -100 ? round($netAfter / (1 + $headline['net'] / 100), 2) : null;
-        $pct = fn (?float $p) => $p === null ? '' : ' ('.($p >= 0 ? '+' : '').rtrim(rtrim(number_format($p, 2), '0'), '.').'%)';
-        $money = fn (float $v) => number_format($v, 2);
+        $pct = fn (?float $p) => $p === null ? '' : ' ('.($p >= 0 ? '+' : '').rtrim(rtrim(IndianNumber::format($p, 2), '0'), '.').'%)';
+        $money = fn (float $v) => IndianNumber::format($v, 2);
 
         return [
             'note' => 'Impact: CTC '.$money($ctcBefore).' → '.$money($ctcAfter).$pct(SalaryRevisions::percent($ctcBefore, $ctcAfter))
@@ -678,7 +679,7 @@ final class SalaryImports
         $resolved = app(SalaryRevisions::class)->resolve($employee, $state);
         $data = app(SalaryAssignments::class)->proposal($employee, $resolved['input']);
         $note = $given === 'hike_percent'
-            ? 'Hike '.($value >= 0 ? '+' : '').$value.'% on '.(['ctc' => 'the CTC', 'gross' => 'gross pay', 'net' => 'the '.RegularTakeHome::WORDS][$hikeOn] ?? 'the CTC').' → annual CTC '.(is_numeric($data['ctc_annual']) ? number_format((float) $data['ctc_annual'], 2) : '—').'.'
+            ? 'Hike '.($value >= 0 ? '+' : '').$value.'% on '.(['ctc' => 'the CTC', 'gross' => 'gross pay', 'net' => 'the '.RegularTakeHome::WORDS][$hikeOn] ?? 'the CTC').' → annual CTC '.(is_numeric($data['ctc_annual']) ? IndianNumber::format((float) $data['ctc_annual'], 2) : '—').'.'
             : null;
 
         return [array_intersect_key($data, array_flip(['change_type', 'effective_from', 'salary_structure_id', 'ctc_annual', 'variable_target_annual', 'currency', 'component_values', 'reason']))

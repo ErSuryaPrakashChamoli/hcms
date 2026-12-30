@@ -6,6 +6,7 @@ use App\Domain\Compliance\Support\StateLevies;
 use App\Domain\Payroll\Models\SalaryComponent;
 use App\Domain\Payroll\Services\StructureFormulas;
 use App\Domain\Payroll\Support\FormulaVariables;
+use App\Support\Money\IndianNumber;
 use App\Support\Tenancy\TenantContext;
 use Closure;
 use Filament\Actions\Action;
@@ -45,7 +46,7 @@ final class SalaryFormulaUi
     /** The guide as a standalone HTML page to keep, share or print to PDF. */
     public static function guideDocument(): string
     {
-        return view('filament.payroll.formula-guide-document', self::guideData() + ['tenant' => app(TenantContext::class)->current()?->name])->render();
+        return IndianNumber::forDownload(fn () => view('filament.payroll.formula-guide-document', self::guideData() + ['tenant' => app(TenantContext::class)->current()?->name])->render());
     }
 
     /** @return array<string, mixed> */

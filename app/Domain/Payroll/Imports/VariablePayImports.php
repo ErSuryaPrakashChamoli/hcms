@@ -14,6 +14,7 @@ use App\Domain\Payroll\Models\VariablePayRequest;
 use App\Domain\Payroll\Services\VariablePay;
 use App\Domain\Payroll\Services\VariablePayPlans;
 use App\Support\Imports\ReferenceGuide;
+use App\Support\Money\IndianNumber;
 
 /**
  * Data import DI-4 (Payroll → Variable pay): variable pay for a payroll month, one employee, pay item and month per row,
@@ -128,7 +129,7 @@ final class VariablePayImports extends RowImports
             ? app(VariablePayPlans::class)->enterPayout($this->plan($employee->id, $r['plan']), $month, $amount, trim($r['reason']), $user)
             : app(VariablePay::class)->request($employee, $component, $amount, $month, trim($r['reason']), $user);
 
-        return "{$component->name} of ".number_format((float) $request->amount, 2)." for {$month} sent for approval";
+        return "{$component->name} of ".IndianNumber::format((float) $request->amount, 2)." for {$month} sent for approval";
     }
 
     /** The pay item is read by name (names first) or by code, as before: a name becomes the pay item's code. */

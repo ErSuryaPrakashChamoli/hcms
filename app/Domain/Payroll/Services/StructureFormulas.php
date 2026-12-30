@@ -11,6 +11,7 @@ use App\Domain\Payroll\Support\BonusBasis;
 use App\Domain\Payroll\Support\CodeWages;
 use App\Domain\Payroll\Support\FormulaVariables;
 use App\Domain\Payroll\Support\WholeRupees;
+use App\Support\Money\IndianNumber;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use RuntimeException;
@@ -410,7 +411,7 @@ final class StructureFormulas
                     'source' => null, 'formula' => null, 'monthly' => null, 'annual' => null, 'error' => null, 'note' => null];
                 if ($component->isInput() && ! $component->is_statutory) {
                     $rows[] = ['source' => 'input', 'note' => 'Each employee’s own '.$component->variableName().', never paid'
-                        .(array_key_exists($component->code, $values) ? ' (sample '.number_format($values[$component->code], 2).')' : '')] + $row;
+                        .(array_key_exists($component->code, $values) ? ' (sample '.IndianNumber::format($values[$component->code], 2).')' : '')] + $row;
 
                     continue;
                 }
@@ -433,20 +434,20 @@ final class StructureFormulas
                     $amount = 0.0;
                 }
                 if ($amount < 0) {
-                    $warnings[] = "{$component->code} works out to ".number_format($amount, 2).' and is paid as 0: payroll never pays a negative component. Wrap the formula in max(0, …) if that is intended.';
+                    $warnings[] = "{$component->code} works out to ".IndianNumber::format($amount, 2).' and is paid as 0: payroll never pays a negative component. Wrap the formula in max(0, …) if that is intended.';
                 }
                 // Owner, 2026-12-11: a whole rupee, never negative (WholeRupees), before later formulas read it.
                 $amount = WholeRupees::component($amount);
                 if ($component->code === $balancing && $gratuity > 0 && $formula !== null && array_intersect(['gratuity_ctc', 'gross_monthly'], $this->safeVariables($formula)) === []) {
                     $amount = WholeRupees::component($amount - $gratuity);
-                    $row['note'] = 'Less the gratuity provision of '.number_format($gratuity, 2).' a month: gratuity is part of CTC for this company.';
+                    $row['note'] = 'Less the gratuity provision of '.IndianNumber::format($gratuity, 2).' a month: gratuity is part of CTC for this company.';
                 }
                 if ($component->code === $gives && $formula !== null) {
                     $off = $this->employerCostsOff($formula, ['employer_in_ctc' => $comesOff, 'pf_employer' => $pfEmployer, 'pf_charges' => $pfCharges, 'esi_employer' => $esiEmployer, 'lwf_employer' => $taken['lwf'], 'bonus_set_aside' => $bonus]);
                     if ($off !== []) {
                         $amount = WholeRupees::component($amount - array_sum($off));
                         $row['note'] = trim($row['note'].' Less what the company pays by law, part of CTC: '
-                            .collect($off)->map(fn (float $cost, string $name) => self::EMPLOYER_COSTS[$name].' '.number_format($cost, 2))->implode(', ').' a month.');
+                            .collect($off)->map(fn (float $cost, string $name) => self::EMPLOYER_COSTS[$name].' '.IndianNumber::format($cost, 2))->implode(', ').' a month.');
                     }
                 }
                 $full[$component->variableName()] = $amount;
@@ -590,8 +591,8 @@ final class StructureFormulas
 
         if ($ctcMonthly > 0 && abs($difference) >= 1) {
             $warnings[] = $difference > 0
-                ? 'The breakup comes to '.number_format($breakup, 2).' a month, '.number_format($difference, 2).' less than monthly CTC ('.number_format($ctcMonthly, 2).'). Add a balancing component last, e.g. max(0, ctc_monthly - basic - hra - … - pf_employer), or change the formulas.'
-                : 'The breakup comes to '.number_format($breakup, 2).' a month, '.number_format(-$difference, 2).' more than monthly CTC ('.number_format($ctcMonthly, 2).'). Reduce a component, cap it with min(…), or check the balancing component.';
+                ? 'The breakup comes to '.IndianNumber::format($breakup, 2).' a month, '.IndianNumber::format($difference, 2).' less than monthly CTC ('.IndianNumber::format($ctcMonthly, 2).'). Add a balancing component last, e.g. max(0, ctc_monthly - basic - hra - … - pf_employer), or change the formulas.'
+                : 'The breakup comes to '.IndianNumber::format($breakup, 2).' a month, '.IndianNumber::format(-$difference, 2).' more than monthly CTC ('.IndianNumber::format($ctcMonthly, 2).'). Reduce a component, cap it with min(…), or check the balancing component.';
         }
         // 2026-12-10: over the CTC because an earning took what was left of ctc_monthly before employer PF, ESI and gratuity
         // came out of it (e.g. HRA = min(0.5*basic, ctc_monthly - basic) when basic has a minimum): name it.

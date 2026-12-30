@@ -10,6 +10,7 @@ use App\Domain\Employment\Imports\EmployeeImportRow;
 use App\Domain\Employment\Imports\RowImports;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
+use App\Support\Money\IndianNumber;
 
 /** HROne parity HP-3 (PY-30): perquisites for the year from a file, each recorded for TDS. */
 final class PerquisiteImports extends RowImports
@@ -66,7 +67,7 @@ final class PerquisiteImports extends RowImports
     {
         $entry = app(TaxIncomeEntries::class)->recordPerquisite(Employee::query()->findOrFail($row->employee_id), $r['financial_year'], $this->type($r), $r['description'], (float) $r['value'], (float) ($r['recovered'] ?? 0), $user, $r['reference'] ?? $this->label()." #{$import->getKey()}");
 
-        return 'Taxable value '.number_format((float) $entry->taxable_amount, 2);
+        return 'Taxable value '.IndianNumber::format((float) $entry->taxable_amount, 2);
     }
 
     /** The type key, given as the key or its label. */

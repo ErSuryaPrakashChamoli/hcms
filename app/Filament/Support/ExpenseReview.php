@@ -13,6 +13,7 @@ use App\Domain\Identity\Models\User;
 use App\Filament\Resources\ExpenseReceipts\ExpenseReceiptResource;
 use App\Filament\Resources\TravelRequests\TravelRequestResource;
 use App\Http\Controllers\ParityFileController;
+use App\Support\Money\IndianNumber;
 use Closure;
 use Filament\Forms\Components\DatePicker;
 use Filament\Tables\Columns\TextColumn;
@@ -142,12 +143,12 @@ final class ExpenseReview
 
     public static function fieldValue(string $key, ExpenseReceipt $r): ?string
     {
-        $money = fn ($v) => $v === null ? null : number_format((float) $v, 2);
+        $money = fn ($v) => $v === null ? null : IndianNumber::format((float) $v, 2);
 
         return match ($key) {
             'location' => implode(', ', array_filter([$r->location_city, $r->location_state])) ?: null,
             'participants' => implode(', ', (array) $r->participants) ?: null,
-            'receipt_amount' => $r->currency.' '.number_format((float) $r->amount, 2),
+            'receipt_amount' => $r->currency.' '.IndianNumber::format((float) $r->amount, 2, $r->currency),
             'limit_amount' => $money($r->limit_amount),
             'over_limit_amount' => (float) $r->over_limit_amount > 0 ? $money($r->over_limit_amount) : null,
             'reimbursable' => $r->reimbursable ? 'Yes' : 'No',

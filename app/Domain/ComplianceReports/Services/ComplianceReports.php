@@ -23,6 +23,7 @@ use App\Domain\Identity\Services\AccessScopes;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\Establishment;
 use App\Domain\Organisation\Models\LegalEntity;
+use App\Support\Money\IndianNumber;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -660,7 +661,7 @@ final class ComplianceReports
                 state: $target['type'] === 'state' ? $target['id'] : null,
                 unmasked: $unmasked,
             );
-            foreach ($builder->build($context) as $sheet) {
+            foreach (IndianNumber::forDownload(fn () => $builder->build($context)) as $sheet) {
                 $sheets[] = $multiple ? $sheet->withSheetName($this->shortPeriod($period).' '.($sheet->sheetName ?: $definition->title)) : $sheet;
             }
         }

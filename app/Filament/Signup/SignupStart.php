@@ -5,6 +5,7 @@ namespace App\Filament\Signup;
 use App\Domain\Signup\Services\SignupApplications;
 use App\Domain\Signup\Services\SignupCatalogue;
 use App\Domain\Signup\Support\SignupRefused;
+use App\Support\Money\IndianNumber;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use DanHarrin\LivewireRateLimiting\WithRateLimiting;
 use Filament\Actions\Action;
@@ -152,7 +153,7 @@ class SignupStart extends SimplePage
         foreach ($offer['prices'] as $price) {
             $parts[] = "{$price['amount']} {$price['basis']}, {$price['interval']}";
         }
-        $parts[] = $offer['employee_limit'] === null ? 'no employee limit' : 'up to '.number_format($offer['employee_limit']).' employees';
+        $parts[] = $offer['employee_limit'] === null ? 'no employee limit' : 'up to '.IndianNumber::format($offer['employee_limit']).' employees';
         if (filled($offer['description'])) {
             array_unshift($parts, (string) $offer['description']);
         }

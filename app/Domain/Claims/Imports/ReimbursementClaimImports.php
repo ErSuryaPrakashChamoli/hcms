@@ -16,6 +16,7 @@ use App\Domain\Payroll\Imports\PayrollImportCells;
 use App\Domain\Payroll\Models\SalaryComponent;
 use App\Domain\Platform\Services\SettingsRepository;
 use App\Support\Imports\ReferenceGuide;
+use App\Support\Money\IndianNumber;
 use Illuminate\Support\Carbon;
 
 /**
@@ -128,7 +129,7 @@ final class ReimbursementClaimImports extends RowImports
         $claim = app(ReimbursementClaims::class)->claim(Employee::query()->findOrFail($row->employee_id), $component, (float) $this->money($r['amount']), $this->date($r['claim_date']),
             trim($r['description']), $bills, [], $user, billsHeldByPayroll: true);
 
-        return "{$component->name} claim of ".number_format((float) $claim->amount, 2).' sent for approval';
+        return "{$component->name} claim of ".IndianNumber::format((float) $claim->amount, 2).' sent for approval';
     }
 
     /** The claim screen's rules, before anything is written (the service checks them again when the row runs). */
@@ -155,7 +156,7 @@ final class ReimbursementClaimImports extends RowImports
             return 'Bills are not taken under the new tax regime.';
         }
         if ($component->claim_limit_per_claim !== null && (float) $component->claim_limit_per_claim > 0 && $amount > (float) $component->claim_limit_per_claim) {
-            return "{$component->name} can be claimed up to ".number_format((float) $component->claim_limit_per_claim, 2).' at a time.';
+            return "{$component->name} can be claimed up to ".IndianNumber::format((float) $component->claim_limit_per_claim, 2).' at a time.';
         }
         if ($component->claim_window_days && Carbon::parse($date)->lt(now()->startOfDay()->subDays($component->claim_window_days))) {
             return "Bills for {$component->name} must be from the last {$component->claim_window_days} day(s).";
@@ -168,7 +169,7 @@ final class ReimbursementClaimImports extends RowImports
         }
         $available = $claims->balance($employee, $component, $year) - ($context['claimed'][$key] ?? 0);
         if (! (bool) $settings->get('payroll.claims.allow_beyond_balance', false) && $amount > $available + 0.001) {
-            return 'Up to '.number_format(max(0, $available), 2)." of {$component->name} can be claimed now.";
+            return 'Up to '.IndianNumber::format(max(0, $available), 2)." of {$component->name} can be claimed now.";
         }
 
         return null;

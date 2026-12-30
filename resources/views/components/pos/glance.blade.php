@@ -28,7 +28,7 @@
                         <span class="pos-glance-label">{{ $row['label'] }}</span>
                         @if ($row['meta'] ?? null)<span class="pos-glance-meta">{{ $row['meta'] }}</span>@endif
                     </span>
-                    <span class="pos-glance-value">{{ is_int($row['value']) ? number_format($row['value']) : $row['value'] }}</span>
+                    <span class="pos-glance-value">{{ is_int($row['value']) ? \App\Support\Money\IndianNumber::format($row['value']) : $row['value'] }}</span>
                 </{{ $row['tag'] }}>
             </li>
         @endforeach

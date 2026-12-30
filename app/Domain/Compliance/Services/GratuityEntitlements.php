@@ -14,6 +14,7 @@ use App\Domain\Organisation\Models\Establishment;
 use App\Domain\Organisation\Models\Location;
 use App\Domain\Organisation\Services\EstablishmentAssignments;
 use App\Domain\Payroll\Support\CodeWages;
+use App\Support\Money\IndianNumber;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
@@ -213,8 +214,8 @@ final class GratuityEntitlements
         $alternative = round($deemed * (float) $rule->param('rate') * 12 * $years, 2);
         $alternative = $ceiling !== null ? min($alternative, (float) $ceiling) : $alternative;
 
-        return 'Basic + DA ('.number_format($wages, 2).') is under '.$share.'% of remuneration ('.number_format($remuneration, 2).'): under the Code on Social Security s.2(88) wages would be at least '
-            .number_format($deemed, 2).', giving '.number_format($alternative, 2).'. Which allowances count is owner decision C6.';
+        return 'Basic + DA ('.IndianNumber::format($wages, 2).') is under '.$share.'% of remuneration ('.IndianNumber::format($remuneration, 2).'): under the Code on Social Security s.2(88) wages would be at least '
+            .IndianNumber::format($deemed, 2).', giving '.IndianNumber::format($alternative, 2).'. Which allowances count is owner decision C6.';
     }
 
     /** @return array{0: int, 1: int} the most employees on one day in the twelve months to $day, and on any day up to $day */

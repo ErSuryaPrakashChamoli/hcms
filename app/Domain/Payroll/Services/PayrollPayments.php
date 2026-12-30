@@ -13,6 +13,7 @@ use App\Domain\Payroll\Models\PayrollEntry;
 use App\Domain\Payroll\Models\PayrollPaymentLine;
 use App\Domain\Payroll\Models\PayrollRun;
 use App\Domain\Platform\Services\SettingsRepository;
+use App\Support\Money\IndianNumber;
 use Carbon\CarbonInterface;
 use DateTimeImmutable;
 use Illuminate\Support\Carbon;
@@ -490,7 +491,7 @@ final class PayrollPayments
             [$outcome, $note] = match (true) {
                 count($statuses) > 1 => ['conflict', 'Rows for this payment say different things.'],
                 $statuses[0] === 'pending' => ['pending', null],
-                abs($sum - (float) $line->amount) >= 0.005 => ['mismatch', 'File '.number_format($sum, 2).', HumIQ '.number_format((float) $line->amount, 2).'.'],
+                abs($sum - (float) $line->amount) >= 0.005 => ['mismatch', 'File '.IndianNumber::format($sum, 2).', HumIQ '.IndianNumber::format((float) $line->amount, 2).'.'],
                 $line->status === $statuses[0] => ['no_change', null],
                 ($why = $this->blocked($line, $statuses[0])) !== null => ['refused', $why],
                 default => ['apply', null],

@@ -8,7 +8,7 @@
         $locked = $this->locked();
         $structure = $this->structure();
         $english = ($this->data['input_mode'] ?? 'list') === 'english';
-        $money = fn ($value) => $value === null ? '—' : number_format((float) $value, 0);
+        $money = fn ($value) => $value === null ? '—' : \App\Support\Money\IndianNumber::format((float) $value, 0);
     @endphp
     <div class="grid gap-6 lg:grid-cols-5">
         <nav aria-label="Salary structure steps">
@@ -108,7 +108,7 @@
                                 @endif
                                 @php
                                     // 2026-12-07: employee PF and ESI as payroll deducts them.
-                                    $esiRate = fn (?float $rate) => rtrim(rtrim(number_format(((float) $rate) * 100, 2), '0'), '.').'%';
+                                    $esiRate = fn (?float $rate) => rtrim(rtrim(\App\Support\Money\IndianNumber::format(((float) $rate) * 100, 2), '0'), '.').'%';
                                     $takeHome = round($t['gross'] - $t['deductions'] - $t['pf_employee'] - $t['esi_employee'], 2);
                                     // 2026-12-22: employer PF and its charges each inside the CTC or over it, as the structure has them.
                                     $charges = $t['pf_charges'] > 0 ? [['PF administration and insurance (EDLI)', $t['pf_charges']]] : [];

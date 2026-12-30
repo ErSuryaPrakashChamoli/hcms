@@ -9,6 +9,7 @@ use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Identity\Models\User;
 use App\Support\Csv\SpreadsheetCell;
+use App\Support\Money\IndianNumber;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use League\Csv\Writer;
@@ -41,7 +42,7 @@ final class ReportExports
         $run = ReportRun::create(['report_id' => $report->id, 'report_schedule_id' => $schedule?->id, 'run_by' => $user?->id, 'format' => 'csv', 'status' => 'running', 'started_at' => now()]);
 
         try {
-            $result = $this->runner->run($report, $user);
+            $result = IndianNumber::forDownload(fn () => $this->runner->run($report, $user));
             $disk = config('humiq.documents.disk', 'local');
             $path = "tenants/{$report->tenant_id}/reports/".Str::slug($report->name).'-'.now()->format('Ymd-His').'-'.$run->id.'.csv';
             Storage::disk($disk)->put($path, $this->csv($result));

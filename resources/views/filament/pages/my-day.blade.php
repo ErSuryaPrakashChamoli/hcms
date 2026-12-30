@@ -33,7 +33,7 @@
                 <div class="text-xl font-semibold">{{ $payslip->get('period.label') }}</div>
                 {{-- HROne parity MS-9: no figure here while the organisation asks for the password before pay pages. --}}
                 @unless (\App\Filament\Support\PayPasswordGate::required())
-                    <div class="text-xs text-gray-500">Net {{ number_format((float) $payslip->get('totals.net'), 2) }}</div>
+                    <div class="text-xs text-gray-500">Net {{ \App\Support\Money\IndianNumber::format((float) $payslip->get('totals.net'), 2) }}</div>
                 @endunless
                 <div class="mt-3"><x-filament::link :href="\App\Filament\Resources\Payslips\PayslipResource::getUrl('view', ['record' => $payslip])" size="sm">Open</x-filament::link></div>
             @else

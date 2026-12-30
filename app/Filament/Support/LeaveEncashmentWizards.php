@@ -13,6 +13,7 @@ use App\Domain\Leave\Support\PayMonth;
 use App\Filament\Resources\LeaveEncashmentBatches\LeaveEncashmentBatchResource;
 use App\Filament\Resources\LeaveEncashments\LeaveEncashmentResource;
 use App\Filament\Support\Review\Outcome;
+use App\Support\Money\IndianNumber;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Radio;
@@ -338,7 +339,7 @@ final class LeaveEncashmentWizards
             ]);
         if ($lines !== []) {
             $outcome->table('Days per employee', ['Employee', 'Days', 'Note'],
-                array_map(fn (array $l) => [$l['label'], rtrim(rtrim(number_format((float) $l['days'], 2), '0'), '.'), (string) ($l['note'] ?? '')], array_slice($lines, 0, 50)),
+                array_map(fn (array $l) => [$l['label'], rtrim(rtrim(IndianNumber::format((float) $l['days'], 2), '0'), '.'), (string) ($l['note'] ?? '')], array_slice($lines, 0, 50)),
                 max(0, $count - 50), [1]);
         }
         if ($skipped !== []) {

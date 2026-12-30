@@ -8,6 +8,7 @@ use App\Domain\Employment\Models\EmploymentChangeRequest;
 use App\Domain\Employment\Models\WorkforceReason;
 use App\Domain\Employment\Services\EmploymentChanges;
 use App\Filament\Support\Review\Outcome;
+use App\Support\Money\IndianNumber;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Radio;
@@ -162,7 +163,7 @@ final class EmploymentChangeActions
         if ($kind === 'promotion') {
             $outcome->fact('Pay', match ($get('pay_mode')) {
                 'percent' => filled($get('increase_percent')) ? '+'.$get('increase_percent').'%' : null,
-                'amount' => filled($get('ctc_annual')) ? number_format((float) $get('ctc_annual'), 2).' a year' : null,
+                'amount' => filled($get('ctc_annual')) ? IndianNumber::format((float) $get('ctc_annual'), 2).' a year' : null,
                 default => 'No change',
             });
         }

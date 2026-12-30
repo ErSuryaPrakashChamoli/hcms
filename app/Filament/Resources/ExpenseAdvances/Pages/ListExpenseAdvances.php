@@ -16,6 +16,7 @@ use App\Filament\Support\Pages\Concerns\HasRegisterTools;
 use App\Filament\Support\Pages\PeopleListRecords;
 use App\Filament\Support\RequestChrome;
 use App\Filament\Support\Review\Outcome;
+use App\Support\Money\IndianNumber;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
@@ -78,7 +79,7 @@ class ListExpenseAdvances extends PeopleListRecords
             ...(ExpenseAdvanceResource::oversees() ? $this->registerToolActions() : []),
             Action::make('requestAdvance')->label('Request an advance')->icon(Heroicon::OutlinedPlus)
                 ->visible(fn () => auth()->user()->can('expense.claim') && ExpenseReceiptForm::ownEmployee() !== null)
-                ->modalDescription(fn () => $rules()?->refusal() ?? ($rules()?->maxAmount !== null ? 'Your policy allows up to '.number_format($rules()->maxAmount, 2).' per advance.' : null))
+                ->modalDescription(fn () => $rules()?->refusal() ?? ($rules()?->maxAmount !== null ? 'Your policy allows up to '.IndianNumber::format($rules()->maxAmount, 2).' per advance.' : null))
                 ->schema([
                     // HROne parity RQ-2: whose request it is.
                     RequestChrome::header(fn () => ExpenseReceiptForm::ownEmployee()),
@@ -123,7 +124,7 @@ class ListExpenseAdvances extends PeopleListRecords
                     ExpenseOnBehalf::employeeSelect(),
                     RequestChrome::header($employee),
                     Text::make(fn (Get $get) => ($r = $rules($get)) === null ? '' : ($r->refusal() ?? ($r->maxAmount !== null
-                        ? 'Their policy allows up to '.number_format($r->maxAmount, 2).' per advance.' : 'Their policy sets no largest advance.')))
+                        ? 'Their policy allows up to '.IndianNumber::format($r->maxAmount, 2).' per advance.' : 'Their policy sets no largest advance.')))
                         ->visible(fn (Get $get) => $employee($get) !== null),
                 ]),
                 Step::make('Advance')->schema([
@@ -165,7 +166,7 @@ class ListExpenseAdvances extends PeopleListRecords
         if (($refusal = $rules?->refusal()) !== null) {
             $outcome->status('blocked', 'Cannot be requested')->problems('blocked', 'Not allowed for this employee', [$refusal]);
         } elseif ($rules !== null) {
-            $outcome->fact('Their policy allows', $rules->maxAmount !== null ? 'Up to '.number_format($rules->maxAmount, 2).' per advance' : 'Any amount: it sets no largest advance');
+            $outcome->fact('Their policy allows', $rules->maxAmount !== null ? 'Up to '.IndianNumber::format($rules->maxAmount, 2).' per advance' : 'Any amount: it sets no largest advance');
         }
 
         return $outcome

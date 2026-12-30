@@ -45,7 +45,7 @@
                                 <td class="pe-4 font-mono text-xs">{{ $e->file }}:{{ $e->line }}</td>
                                 <td class="pe-4">{{ $e->last_source }}<div class="text-xs text-gray-500">{{ \Illuminate\Support\Str::limit((string) $e->last_context, 60) }}</div></td>
                                 <td class="pe-4">{{ $e->last_tenant_id ? ($tenants[$e->last_tenant_id] ?? '#'.$e->last_tenant_id) : '—' }}</td>
-                                <td class="pe-4">{{ number_format($e->occurrences) }}</td>
+                                <td class="pe-4">{{ \App\Support\Money\IndianNumber::format($e->occurrences) }}</td>
                                 <td class="pe-4">{{ \App\Support\Tenancy\ViewerClock::at($e->first_seen_at)?->format('Y-m-d H:i') }}</td>
                                 <td class="pe-4">{{ \App\Support\Tenancy\ViewerClock::at($e->last_seen_at)?->format('Y-m-d H:i') }}</td>
                                 <td><x-filament::badge size="sm" :color="$e->status === 'open' ? 'danger' : 'success'">{{ ucfirst($e->status) }}</x-filament::badge></td>
@@ -66,7 +66,7 @@
                 <dt class="text-gray-500">Message</dt><dd class="break-words">{{ $selected->message }}</dd>
                 <dt class="text-gray-500">Class</dt><dd class="font-mono text-xs">{{ $selected->exception_class }}</dd>
                 <dt class="text-gray-500">Where</dt><dd class="font-mono text-xs">{{ $selected->file }}:{{ $selected->line }}</dd>
-                <dt class="text-gray-500">Count</dt><dd>{{ number_format($selected->occurrences) }}</dd>
+                <dt class="text-gray-500">Count</dt><dd>{{ \App\Support\Money\IndianNumber::format($selected->occurrences) }}</dd>
                 <dt class="text-gray-500">First / last seen</dt><dd>{{ \App\Support\Tenancy\ViewerClock::at($selected->first_seen_at)?->format('Y-m-d H:i:s') }} · {{ \App\Support\Tenancy\ViewerClock::at($selected->last_seen_at)?->format('Y-m-d H:i:s') }}</dd>
                 <dt class="text-gray-500">Environment</dt><dd>{{ $selected->environment }}</dd>
                 <dt class="text-gray-500">Last source</dt><dd>{{ $selected->last_source }}{{ $selected->last_context ? ' · '.$selected->last_context : '' }}</dd>

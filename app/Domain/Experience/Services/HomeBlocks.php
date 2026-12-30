@@ -29,6 +29,7 @@ use App\Filament\Resources\OnboardingPlans\OnboardingPlanResource;
 use App\Filament\Resources\OneOnOnes\OneOnOneResource;
 use App\Filament\Resources\Tickets\TicketResource;
 use App\Filament\Resources\TrainingSessions\TrainingSessionResource;
+use App\Support\Money\IndianNumber;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Tenancy\ViewerClock;
 use Illuminate\Support\Str;
@@ -60,7 +61,7 @@ final class HomeBlocks
             if ($value === null) {
                 return;
             }
-            $tiles[] = array_filter(compact('key', 'label', 'tone', 'icon', 'url', 'ring') + ['value' => is_float($value) ? rtrim(rtrim(number_format($value, 1), '0'), '.') : (string) $value], fn ($v) => $v !== null);
+            $tiles[] = array_filter(compact('key', 'label', 'tone', 'icon', 'url', 'ring') + ['value' => is_float($value) ? rtrim(rtrim(IndianNumber::format($value, 1), '0'), '.') : (string) $value], fn ($v) => $v !== null);
         };
         $u = fn (callable $f) => rescue($f, null, false);
         $attention = $work['needs_attention']->count();
@@ -122,7 +123,7 @@ final class HomeBlocks
         // The leave ring: the person's main leave type, as available / entitlement this year.
         if ($balances !== null && $balances !== [] && in_array($lens, [RoleLens::EMPLOYEE, RoleLens::MANAGER], true)) {
             $main = collect($balances)->sortByDesc('total')->first();
-            $tiles[] = ['key' => 'balance', 'label' => $main['name'], 'value' => rtrim(rtrim(number_format($main['available'], ($main['unit'] ?? null) === 'h' ? 2 : 1), '0'), '.').(($main['unit'] ?? null) === 'h' ? ' h' : ''),
+            $tiles[] = ['key' => 'balance', 'label' => $main['name'], 'value' => rtrim(rtrim(IndianNumber::format($main['available'], ($main['unit'] ?? null) === 'h' ? 2 : 1), '0'), '.').(($main['unit'] ?? null) === 'h' ? ' h' : ''),
                 'tone' => 'indigo', 'icon' => 'heroicon-o-sun', 'url' => null, 'ring' => ['value' => (float) $main['available'], 'total' => max(0.0, (float) $main['total'])]];
         }
 
@@ -276,7 +277,7 @@ final class HomeBlocks
         $out = [];
         try {
             if ($user->hasPermission('employee.view') || $user->hasPermission('analytics.view')) {
-                $out[] = ['label' => 'People', 'value' => number_format(app(WorkforceMetrics::class)->headcount())];
+                $out[] = ['label' => 'People', 'value' => IndianNumber::format(app(WorkforceMetrics::class)->headcount())];
             }
             if ($user->hasPermission('organisation.view') || $user->hasPermission('employee.view')) {
                 $out[] = ['label' => 'Locations', 'value' => (string) Location::query()->count()];

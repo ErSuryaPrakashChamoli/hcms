@@ -11,6 +11,7 @@ use App\Domain\Workflow\Enums\TaskStatus;
 use App\Domain\Workflow\Events\WorkflowTaskAssigned;
 use App\Domain\Workflow\Models\WorkflowAction;
 use App\Domain\Workflow\Models\WorkflowTask;
+use App\Support\Money\IndianNumber;
 
 /**
  * Escalation (§46): per node, steps [{after_hours, action: remind|escalate_to_manager|escalate_to_role|auto_decide,
@@ -89,7 +90,7 @@ final class EscalationEngine
             return;
         }
         $hours = (float) ($step['after_hours'] ?? 0);
-        app(WorkflowEngine::class)->autoDecide($task, $decision, 'Decided automatically: no decision within '.rtrim(rtrim(number_format($hours, 1), '0'), '.').' hour(s) at "'.($node['name'] ?? $task->node_id).'".');
+        app(WorkflowEngine::class)->autoDecide($task, $decision, 'Decided automatically: no decision within '.rtrim(rtrim(IndianNumber::format($hours, 1), '0'), '.').' hour(s) at "'.($node['name'] ?? $task->node_id).'".');
         $task->refresh();
     }
 

@@ -10,6 +10,7 @@ use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Payroll\Contracts\PaidPayReader;
 use App\Domain\Payroll\Contracts\SalaryHoldReader;
 use App\Domain\Platform\Services\SettingsRepository;
+use App\Support\Money\IndianNumber;
 
 /**
  * HROne parity WO-11 (§23.6.1 #14, "Review relieving details"): what HR checks before relieving someone, on the exit case.
@@ -65,7 +66,7 @@ final class RelievingReview
     public function lines(ExitCase $case, User $viewer): array
     {
         $r = $this->for($case, $viewer);
-        $money = fn (?float $amount) => $amount !== null ? ' · net '.number_format($amount, 2) : '';
+        $money = fn (?float $amount) => $amount !== null ? ' · net '.IndianNumber::format($amount, 2) : '';
         $lines = ['Last payroll processed: '.($r['last_payroll'] ?? 'none yet').$money($r['last_net'])];
         $lines[] = $r['holds'] === [] ? 'Salary on hold: none'
             : 'Salary on hold: '.implode('; ', array_map(fn (array $h) => $h['pay_month'].' since '.($h['held_on'] ?? '—').$money($h['net']), $r['holds']));

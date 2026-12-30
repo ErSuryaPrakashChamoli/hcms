@@ -9,7 +9,7 @@
                     <span class="pos-stream-icon" aria-hidden="true"><x-filament::icon icon="heroicon-o-heart" class="size-4" /></span>
                     <span class="pos-stream-body">
                         <a class="pos-stream-title" href="{{ $c['url'] }}" aria-label="See more about {{ $c['name'] }}">{{ $c['name'] }}</a>
-                        <span class="pos-stream-meta">Collected {{ number_format($c['collected'], 2) }} · Target amount {{ number_format($c['target'], 2) }} {{ $c['currency'] }} · until {{ $c['ends_on'] }}</span>
+                        <span class="pos-stream-meta">Collected {{ \App\Support\Money\IndianNumber::format($c['collected'], 2, $c['currency']) }} · Target amount {{ \App\Support\Money\IndianNumber::format($c['target'], 2, $c['currency']) }} {{ $c['currency'] }} · until {{ $c['ends_on'] }}</span>
                     </span>
                     <button type="button" class="pos-btn pos-btn-secondary pos-btn-sm" wire:click="mountAction('donate', @js(['campaign' => $c['id']]))" data-pos-action="donate">Donate now</button>
                 </div>

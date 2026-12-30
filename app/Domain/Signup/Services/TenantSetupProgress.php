@@ -29,6 +29,7 @@ use App\Filament\Resources\Locations\LocationResource;
 use App\Filament\Resources\Policies\PolicyResource;
 use App\Filament\Resources\Roles\RoleResource;
 use App\Filament\Resources\Users\UserResource;
+use App\Support\Money\IndianNumber;
 use App\Support\Tenancy\TenantContext;
 use Throwable;
 
@@ -92,7 +93,7 @@ final class TenantSetupProgress
         $plan = $period->planVersion?->loadMissing('plan')->plan?->name ?? 'your plan';
         $limit = PlanEntitlement::query()->where('plan_version_id', $period->plan_version_id)->where('capability', Capability::ActiveEmployeesMax->value)->value('value_int');
         $employees = Employee::query()->count();
-        $limitText = $limit === null ? '' : ' It covers up to '.number_format((int) $limit).' active employees (you have '.number_format($employees).').';
+        $limitText = $limit === null ? '' : ' It covers up to '.IndianNumber::format((int) $limit).' active employees (you have '.IndianNumber::format($employees).').';
 
         return match ($period->status->value) {
             'trial' => ['label' => 'Subscription', 'state' => 'Trial', 'tone' => 'info', 'detail' => "{$plan} trial until {$period->ends_on?->toDateString()}.{$limitText} No payment is taken during the trial."],

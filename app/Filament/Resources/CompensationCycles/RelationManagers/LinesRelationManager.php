@@ -9,6 +9,7 @@ use App\Domain\Compensation\Services\CompensationChanges;
 use App\Domain\Compensation\Services\CompensationCycles;
 use App\Domain\Compensation\Services\IncrementPlanSharing;
 use App\Filament\Support\CompensationActions;
+use App\Support\Money\IndianNumber;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Forms\Components\Textarea;
@@ -59,7 +60,7 @@ class LinesRelationManager extends RelationManager
                     ->schema([TextInput::make('ctc_annual')->label('Proposed annual CTC')->numeric()->minValue(1)->required()])
                     ->action(fn (CompensationChange $record, array $data) => CompensationActions::run(fn () => app(CompensationChanges::class)->update($record, ['ctc_annual' => $data['ctc_annual']], auth()->user()), 'Line adjusted')),
                 Action::make('acceptProposal')->label('Accept proposal')->icon('heroicon-m-check')->color('success')->requiresConfirmation()
-                    ->modalDescription(fn (CompensationChange $record) => 'The line becomes '.number_format((float) $this->proposalFor($record)?->ctc_annual, 2).' a year and still needs approval.')
+                    ->modalDescription(fn (CompensationChange $record) => 'The line becomes '.IndianNumber::format((float) $this->proposalFor($record)?->ctc_annual, 2).' a year and still needs approval.')
                     ->visible(fn (CompensationChange $record) => $this->decidable($record) && (int) $this->getOwnerRecord()->prepared_by === (int) auth()->id())
                     ->action(function (CompensationChange $record) {
                         $proposal = $this->proposalFor($record);

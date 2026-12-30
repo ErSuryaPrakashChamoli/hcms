@@ -11,7 +11,7 @@
                 return ['same as last month', null];
             }
 
-            return [($d > 0 ? '+' : '−').rtrim(rtrim(number_format(abs($d), 1), '0'), '.').' vs last month', $risingIsBad === null ? null : (($d > 0) === $risingIsBad ? 'bad' : 'good')];
+            return [($d > 0 ? '+' : '−').rtrim(rtrim(\App\Support\Money\IndianNumber::format(abs($d), 1), '0'), '.').' vs last month', $risingIsBad === null ? null : (($d > 0) === $risingIsBad ? 'bad' : 'good')];
         };
         $drill = fn (string $key) => "\$dispatch('pos-drawer-open', { type: 'pulse', id: '{$key}' })";
         $headcountSeries = array_values($pulse['size']['series']['series'] ?? [])[0] ?? [];
@@ -44,7 +44,7 @@
                     <div class="pos-panel pos-panel-pad grid gap-4">
                         @php([$hcText, $hcMeaning] = $delta($pulse['size']['headcount'], $pulse['size']['last'], null))
                         <div class="pos-figures">
-                            <x-pos.figure :value="number_format($pulse['size']['headcount'])" label="Headcount today" :delta="$hcText" />
+                            <x-pos.figure :value="\App\Support\Money\IndianNumber::format($pulse['size']['headcount'])" label="Headcount today" :delta="$hcText" />
                             @if (isset($m['avg_tenure_months']))<x-pos.figure :value="$fmt($m['avg_tenure_months'])" label="Average tenure, months" />@endif
                             @if (isset($m['attrition_rate']))<x-pos.figure :value="$fmt($m['attrition_rate'])" label="Attrition, 12 months" />@endif
                         </div>

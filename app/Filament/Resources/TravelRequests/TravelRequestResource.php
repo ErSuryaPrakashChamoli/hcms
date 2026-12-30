@@ -14,6 +14,7 @@ use App\Filament\Resources\TravelRequests\RelationManagers\LegsRelationManager;
 use App\Filament\Resources\TravelRequests\RelationManagers\PartsRelationManager;
 use App\Filament\Support\EmployeeFilters;
 use App\Filament\Support\ExpenseRegisters;
+use App\Support\Money\IndianNumber;
 use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Closure;
@@ -100,15 +101,15 @@ class TravelRequestResource extends Resource
                 TextEntry::make('start_date')->label('Starts on')->date(),
                 TextEntry::make('end_date')->label('Ends on')->date(),
                 IconEntry::make('is_international')->label('International')->boolean(),
-                TextEntry::make('estimated_cost')->label('Estimated cost')->formatStateUsing(fn (TravelRequest $r) => $r->estimated_cost !== null ? $r->currency.' '.number_format((float) $r->estimated_cost, 2) : '—')->placeholder('—'),
-                TextEntry::make('estimated_cost_base')->label('Estimated cost (base)')->money($base)->placeholder('—'),
+                TextEntry::make('estimated_cost')->label('Estimated cost')->formatStateUsing(fn (TravelRequest $r) => $r->estimated_cost !== null ? $r->currency.' '.IndianNumber::format((float) $r->estimated_cost, 2, $r->currency) : '—')->placeholder('—'),
+                TextEntry::make('estimated_cost_base')->label('Estimated cost (base)')->money($base, locale: fn () => IndianNumber::locale($base()))->placeholder('—'),
                 TextEntry::make('advance.number')->label('Advance')->formatStateUsing(fn (TravelRequest $r) => $r->advance ? $r->advance->number.' · '.(ExpenseAdvance::STATUSES[$r->advance->status] ?? $r->advance->status) : '—')->placeholder('—')
                     // HROne parity XO-5: the advance's page, for whoever may open it.
                     ->url(fn (TravelRequest $r) => $r->advance !== null && auth()->user()?->can('view', $r->advance) ? ExpenseAdvanceResource::getUrl('view', ['record' => $r->advance]) : null),
                 // HROne parity XO-5 (matrix 26 §26.2.2 #8): the advance's amount (as asked, and as approved once decided) and the day it is needed.
                 TextEntry::make('advance_amount_asked')->label('Advance amount')->visible(fn (TravelRequest $r) => $r->advance !== null)
-                    ->state(fn (TravelRequest $r) => $r->advance === null ? null : $r->advance->currency.' '.number_format((float) $r->advance->amount, 2)
-                        .($r->advance->approved_amount !== null ? ' · approved '.$base().' '.number_format((float) $r->advance->approved_amount, 2) : '')),
+                    ->state(fn (TravelRequest $r) => $r->advance === null ? null : $r->advance->currency.' '.IndianNumber::format((float) $r->advance->amount, 2, $r->advance->currency)
+                        .($r->advance->approved_amount !== null ? ' · approved '.$base().' '.IndianNumber::format((float) $r->advance->approved_amount, 2, $base()) : '')),
                 TextEntry::make('advance.needed_on')->label('Advance needed on')->date()->placeholder('—')->visible(fn (TravelRequest $r) => $r->advance !== null),
                 TextEntry::make('visa_number')->label('Visa number')->formatStateUsing(fn (?string $state) => $masked($state))->placeholder('—')->visible(fn (TravelRequest $r) => (bool) $r->is_international),
                 TextEntry::make('passport_number')->label('Passport number')->formatStateUsing(fn (?string $state) => $masked($state))->placeholder('—')->visible(fn (TravelRequest $r) => (bool) $r->is_international),

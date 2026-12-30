@@ -6,6 +6,7 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Signup\Enums\SignupStatus;
 use App\Domain\Signup\Models\SignupApplication;
 use App\Domain\Signup\Support\SignupRefused;
+use App\Support\Money\IndianNumber;
 
 /**
  * SaaS.10: whether an application may proceed, and whether a person must review it first. Decided on the server from
@@ -49,7 +50,7 @@ final class SignupEligibility
     {
         $limit = $offer['employee_limit'];
         if ($limit !== null && $intendedEmployees > $limit) {
-            throw new SignupRefused(self::OVER_PLAN_LIMIT, 'The '.$offer['name'].' plan covers up to '.number_format($limit).' employees. Choose a larger plan, or contact Markedge.');
+            throw new SignupRefused(self::OVER_PLAN_LIMIT, 'The '.$offer['name'].' plan covers up to '.IndianNumber::format($limit).' employees. Choose a larger plan, or contact Markedge.');
         }
     }
 

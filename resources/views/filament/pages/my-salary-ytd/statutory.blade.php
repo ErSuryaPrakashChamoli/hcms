@@ -2,7 +2,7 @@
 @php
     $st = $ytd['statutory'];
     $pf = $this->pfOption();
-    $ceiling = fn ($c) => $c === null ? 'No verified rule' : number_format($c['value'], 2).' ('.$c['rule'].')';
+    $ceiling = fn ($c) => $c === null ? 'No verified rule' : \App\Support\Money\IndianNumber::format($c['value'], 2).' ('.$c['rule'].')';
     $table = function (array $scheme, array $columns) use ($months) {
         return ['rows' => collect($scheme['months'])->map(fn ($m, $key) => ['month' => $months[$key] ?? $key] + collect($columns)->mapWithKeys(fn ($label, $field) => [$field => $m[$field] ?? null])->all())->values()->all(), 'columns' => $columns];
     };
@@ -69,11 +69,11 @@
                 @foreach ($ytd['overtime']['months'] as $key => $m)
                     <tr class="border-t border-gray-200 dark:border-gray-700">
                         <td class="py-1">{{ $months[$key] ?? $key }}</td>
-                        <td class="text-right tabular-nums">{{ number_format($m['minutes'] / 60, 2) }}</td>
+                        <td class="text-right tabular-nums">{{ \App\Support\Money\IndianNumber::format($m['minutes'] / 60, 2) }}</td>
                         <td class="text-right tabular-nums">{{ $money($m['amount']) }}</td>
                     </tr>
                 @endforeach
-                <tr class="border-t border-gray-200 font-semibold dark:border-gray-700"><td class="py-1">Total</td><td class="text-right tabular-nums">{{ number_format($ytd['overtime']['minutes'] / 60, 2) }}</td><td class="text-right tabular-nums">{{ $money($ytd['overtime']['amount']) }}</td></tr>
+                <tr class="border-t border-gray-200 font-semibold dark:border-gray-700"><td class="py-1">Total</td><td class="text-right tabular-nums">{{ \App\Support\Money\IndianNumber::format($ytd['overtime']['minutes'] / 60, 2) }}</td><td class="text-right tabular-nums">{{ $money($ytd['overtime']['amount']) }}</td></tr>
             </tbody>
         </table>
     @endif

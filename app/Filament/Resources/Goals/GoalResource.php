@@ -27,6 +27,7 @@ use App\Filament\Resources\Goals\Pages\EditGoal;
 use App\Filament\Resources\Goals\Pages\ListGoals;
 use App\Filament\Resources\Goals\RelationManagers\LinkedGoalsRelationManager;
 use App\Filament\Support\PerformanceActions;
+use App\Support\Money\IndianNumber;
 use BackedEnum;
 use Closure;
 use Filament\Actions\EditAction;
@@ -337,8 +338,8 @@ class GoalResource extends Resource
                 TextColumn::make('progress')->suffix('%')->color(fn ($state) => $state >= 70 ? 'success' : ($state >= 40 ? 'warning' : 'danger')),
                 // GO-4 (D-GO7): the final achievement next to the system's, while overriding is switched on.
                 TextColumn::make('final_achievement')->label('Final achievement')->suffix('%')->toggleable()
-                    ->state(fn (Goal $record) => number_format($record->finalAchievement(), 2))
-                    ->description(fn (Goal $record) => $record->achievementOverridden() ? 'System: '.number_format($record->systemAchievement(), 2).' %' : null)
+                    ->state(fn (Goal $record) => IndianNumber::format($record->finalAchievement(), 2))
+                    ->description(fn (Goal $record) => $record->achievementOverridden() ? 'System: '.IndianNumber::format($record->systemAchievement(), 2).' %' : null)
                     ->visible(fn () => GoalVisibility::overrideEnabled()),
                 TextColumn::make('health')->label('Goal status')->badge()->toggleable()
                     ->state(fn (Goal $record) => $record->healthLabel())

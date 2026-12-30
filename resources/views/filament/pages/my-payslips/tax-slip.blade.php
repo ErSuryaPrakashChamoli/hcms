@@ -10,7 +10,7 @@
                     @foreach ($part['rows'] as $row)
                         <div class="flex justify-between border-t border-gray-200 py-1 dark:border-gray-700">
                             <dt class="text-gray-500">{{ $row['label'] }}</dt>
-                            <dd class="tabular-nums">{{ $row['money'] ? number_format((float) $row['value'], 2) : $row['value'] }}</dd>
+                            <dd class="tabular-nums">{{ $row['money'] ? \App\Support\Money\IndianNumber::format((float) $row['value'], 2) : $row['value'] }}</dd>
                         </div>
                     @endforeach
                 </dl>

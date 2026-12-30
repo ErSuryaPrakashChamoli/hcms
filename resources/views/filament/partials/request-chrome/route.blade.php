@@ -27,7 +27,7 @@
             $levels[] = 'Level '.($i + 1).': '.implode(', ', $step['approvers'])
                 .(($modes[$step['mode']] ?? null) ? ' ('.$modes[$step['mode']].')' : '')
                 .($step['conditional'] ? ' · only in some cases' : '')
-                .($step['hours'] ? ' · usually within '.rtrim(rtrim(number_format($step['hours'], 1), '0'), '.').' hours' : '');
+                .($step['hours'] ? ' · usually within '.rtrim(rtrim(\App\Support\Money\IndianNumber::format($step['hours'], 1), '0'), '.').' hours' : '');
         }
         $outcome->problems($route['conditional'] ? 'pending' : 'idle',
             ($route['conditional'] ? 'May go to the workflow' : 'Approval workflow').' “'.$route['workflow'].'”',

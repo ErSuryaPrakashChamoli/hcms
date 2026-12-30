@@ -5,6 +5,7 @@ namespace App\Filament\Support;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Services\JoiningDateCorrections;
 use App\Filament\Support\Review\Outcome;
+use App\Support\Money\IndianNumber;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -102,7 +103,7 @@ final class JoiningDateActions
         }
         foreach ($p['leave'] as $l) {
             if (! $l['check'] || abs($l['days']) >= 0.005) {
-                $outcome->fact($l['name'], ($l['days'] > 0 ? '+' : '').rtrim(rtrim(number_format($l['days'], 2), '0'), '.').' days');
+                $outcome->fact($l['name'], ($l['days'] > 0 ? '+' : '').rtrim(rtrim(IndianNumber::format($l['days'], 2), '0'), '.').' days');
             }
         }
         if ($p['salary'] !== null) {

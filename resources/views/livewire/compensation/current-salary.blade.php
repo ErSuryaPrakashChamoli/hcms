@@ -140,7 +140,7 @@
                                 <span class="pos-paysplit-dot" aria-hidden="true"></span>
                                 <span class="pos-paysplit-name">{{ $part['label'] }}</span>
                                 <strong>{{ $money($part['amount']) }}</strong>
-                                <span class="pos-paysplit-share">{{ rtrim(rtrim(number_format($part['share'], 1), '0'), '.') }}%</span>
+                                <span class="pos-paysplit-share">{{ rtrim(rtrim(\App\Support\Money\IndianNumber::format($part['share'], 1), '0'), '.') }}%</span>
                             </li>
                         @endforeach
                     </ul>

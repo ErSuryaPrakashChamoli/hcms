@@ -7,6 +7,7 @@ use App\Domain\Compensation\Models\CompensationCycle;
 use App\Domain\Compensation\Models\CompensationCycleShare;
 use App\Filament\Resources\CompensationCycles\CompensationCycleResource;
 use App\Filament\Support\IncrementCalculatorWizard;
+use App\Support\Money\IndianNumber;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
@@ -72,7 +73,7 @@ class IncrementCalculator extends Page implements HasTable
                 TextColumn::make('effective_from')->label('Effective from')->date()->sortable(),
                 TextColumn::make('employee_count')->label('Increments')->numeric(),
                 TextColumn::make('average_increment')->label('Average increment')->state(fn (CompensationCycle $r) => $this->figure($r, 'average'))
-                    ->formatStateUsing(fn ($state) => $state === null ? '—' : number_format((float) $state, 2).'%')->placeholder('—'),
+                    ->formatStateUsing(fn ($state) => $state === null ? '—' : IndianNumber::format((float) $state, 2).'%')->placeholder('—'),
                 TextColumn::make('total_increment')->label('Total increment')->state(fn (CompensationCycle $r) => $this->figure($r, 'increase'))->numeric(2)->placeholder('—'),
                 TextColumn::make('budget.amount')->label('Total budget')->numeric(2)->placeholder('No budget'),
                 TextColumn::make('shared')->label('Shared with')->state(fn (CompensationCycle $r) => (int) ($this->figure($r, 'shared') ?? 0))

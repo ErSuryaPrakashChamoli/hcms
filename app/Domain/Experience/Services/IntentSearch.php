@@ -25,6 +25,7 @@ use App\Filament\Resources\LearningCertificates\LearningCertificateResource;
 use App\Filament\Resources\LearningEnrolments\LearningEnrolmentResource;
 use App\Filament\Resources\OnboardingPlans\OnboardingPlanResource;
 use App\Filament\Resources\Tickets\TicketResource;
+use App\Support\Money\IndianNumber;
 use Illuminate\Database\Eloquent\Builder;
 use Throwable;
 
@@ -241,7 +242,7 @@ final class IntentSearch
         }
         $m = $metrics->metric('headcount', $u);
 
-        return ['title' => 'Headcount today', 'answer' => number_format((int) $m['value']).' people', 'rows' => [],
+        return ['title' => 'Headcount today', 'answer' => IndianNumber::format((int) $m['value']).' people', 'rows' => [],
             'url' => WorkforceCommandCentre::canAccess() ? WorkforceCommandCentre::getUrl() : null];
     }
 

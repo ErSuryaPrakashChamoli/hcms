@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Domain\Analytics\Models\Dashboard;
 use App\Domain\Analytics\Services\Dashboards;
 use App\Domain\Analytics\Services\DashboardViews;
+use App\Support\Money\IndianNumber;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -92,9 +93,9 @@ class DashboardViewer extends Page
         }
 
         return match ($format) {
-            'percent' => number_format((float) $value, 1).'%',
-            'currency' => number_format((float) $value, 0),
-            default => is_float($value) && fmod($value, 1) != 0 ? number_format($value, 1) : number_format((float) $value, 0),
+            'percent' => IndianNumber::format((float) $value, 1).'%',
+            'currency' => IndianNumber::format((float) $value, 0),
+            default => is_float($value) && fmod($value, 1) != 0 ? IndianNumber::format($value, 1) : IndianNumber::format((float) $value, 0),
         };
     }
 }

@@ -10,6 +10,7 @@ use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Establishment;
 use App\Domain\Payroll\Models\PayrollEntryLine;
 use App\Domain\Payroll\Models\PayrollRun;
+use App\Support\Money\IndianNumber;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -235,7 +236,7 @@ final class StatutoryProfileCorrections
         $month = Carbon::parse($affected['period_end'])->format('M Y');
 
         return $affected['before']
-            ? "{$affected['statute']} {$month}: ".number_format($affected['amount'], 2)." was deducted or contributed under a statute now said not to apply. Settle refunds and the {$affected['statute']} return (decision C12-D1)."
+            ? "{$affected['statute']} {$month}: ".IndianNumber::format($affected['amount'], 2)." was deducted or contributed under a statute now said not to apply. Settle refunds and the {$affected['statute']} return (decision C12-D1)."
             : "{$affected['statute']} {$month}: payroll did not apply {$affected['statute']}. Work out the liability and settle contributions and the {$affected['statute']} return (decision C12-D1).";
     }
 

@@ -428,6 +428,7 @@ use App\Support\Http\DnsHostResolver;
 use App\Support\Http\HostResolver;
 use App\Support\Mail\HumiqMailManager;
 use App\Support\Mail\MailFailures;
+use App\Support\Money\IndianNumber;
 use App\Support\Observability\ErrorTracker;
 use App\Support\Observability\QueueHeartbeat;
 use App\Support\Observability\SuppressUndeliverableMail;
@@ -435,7 +436,9 @@ use App\Support\Tenancy\TenantContext;
 use App\Support\Tenancy\ViewerClock;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TimePicker;
+use Filament\Schemas\Schema as FilamentSchema;
 use Filament\Support\Facades\FilamentTimezone;
+use Filament\Tables\Table;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Events\PasswordReset;
@@ -463,6 +466,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Number;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Reverb\ApplicationManagerServiceProvider;
@@ -591,6 +595,10 @@ class AppServiceProvider extends ServiceProvider
         // typed punches and regularisation times stay on the server clock (set on each picker): attendance is worked out on
         // that clock while a location has no time zone (AttendanceTimezone), so the two must move together.
         FilamentTimezone::set(fn () => ViewerClock::zone());
+        // Owner, 2026-12-30: every Filament number and money column, entry and page count reads in lakhs and crores (11,30,386.00).
+        Number::useLocale(IndianNumber::LOCALE);
+        Table::configureUsing(fn (Table $table) => $table->defaultNumberLocale(IndianNumber::LOCALE));
+        FilamentSchema::configureUsing(fn (FilamentSchema $schema) => $schema->defaultNumberLocale(IndianNumber::LOCALE));
         foreach ([Location::class, Company::class, Shift::class, EmployeePosition::class, Tenant::class, ShiftOverride::class, WorkScheduleAssignment::class] as $model) {
             $forget = fn () => $this->app->resolved(AttendanceTimezone::class) ? $this->app->make(AttendanceTimezone::class)->forget() : null;
             $model::saved($forget);

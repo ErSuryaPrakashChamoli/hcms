@@ -68,7 +68,7 @@
                     <span class="pos-mw-next-icon" aria-hidden="true"><x-filament::icon icon="heroicon-m-bolt" class="size-5" /></span>
                     <div class="pos-mw-next-body">
                         <p class="pos-mw-next-eyebrow">Do this next</p>
-                        <h2 id="pos-next-title" class="pos-mw-next-title">@if (($next['count'] ?? 0) > 0)<span class="pos-mw-next-count">{{ number_format($next['count']) }}</span> @endif{{ $next['title'] }}</h2>
+                        <h2 id="pos-next-title" class="pos-mw-next-title">@if (($next['count'] ?? 0) > 0)<span class="pos-mw-next-count">{{ \App\Support\Money\IndianNumber::format($next['count']) }}</span> @endif{{ $next['title'] }}</h2>
                         <p class="pos-mw-next-meta">
                             @if ($next['subject'] ?? null)<x-pos.person :id="$next['subject_id']" :name="$next['subject']" size="sm" /><span aria-hidden="true">·</span>@endif
                             <span>{{ $next['domain'] }}@if (($next['subject'] ?? null) && ($next['reason'] ?? null)) · {{ $next['reason'] }}@elseif ($next['detail']) · {{ $next['detail'] }}@endif</span>

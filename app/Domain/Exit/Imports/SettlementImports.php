@@ -13,6 +13,7 @@ use App\Domain\Exit\Services\FinalSettlements;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Services\AccessScopes;
 use App\Domain\Payroll\Imports\PayrollImportCells;
+use App\Support\Money\IndianNumber;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -118,7 +119,7 @@ final class SettlementImports extends RowImports
             }
             $line = $service->addLine($settlement, $type, $name, (float) $this->money($r['amount']), trim(($r['note'] ?? '').' ('.$this->label()." #{$import->getKey()})"));
 
-            return ($old !== null ? 'Replaced' : 'Added')." {$line->type} {$line->name} of ".number_format((float) $line->amount, 2)." on exit {$case->number}";
+            return ($old !== null ? 'Replaced' : 'Added')." {$line->type} {$line->name} of ".IndianNumber::format((float) $line->amount, 2)." on exit {$case->number}";
         });
     }
 

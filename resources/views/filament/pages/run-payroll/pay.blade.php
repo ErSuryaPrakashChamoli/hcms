@@ -14,7 +14,7 @@
             <template x-if="party"><div class="pos-run-confetti" aria-hidden="true"><template x-for="n in 28"><i x-bind:style="`--n: ${n}`"></i></template></div></template>
             <span class="pos-run-finale-icon" aria-hidden="true"><x-filament::icon icon="heroicon-m-check" class="pos-run-finale-svg" /></span>
             <p class="pos-run-finale-title">{{ $this->monthLabel() }} is paid</p>
-            <p class="pos-run-finale-sub">{{ number_format((float) $run->total('net'), 2) }} to {{ number_format((int) $run->total('employees')) }} {{ \Illuminate\Support\Str::plural('employee', (int) $run->total('employees')) }}{{ $run->paid_at ? ' on '.$run->paid_at->format('j M Y') : '' }}</p>
+            <p class="pos-run-finale-sub">{{ \App\Support\Money\IndianNumber::format((float) $run->total('net'), 2) }} to {{ \App\Support\Money\IndianNumber::format((int) $run->total('employees')) }} {{ \Illuminate\Support\Str::plural('employee', (int) $run->total('employees')) }}{{ $run->paid_at ? ' on '.$run->paid_at->format('j M Y') : '' }}</p>
             @unless ($run->payslips_published_at)
                 <x-filament::button color="gray" wire:click="goTo('publish')">Publish payslips</x-filament::button>
             @endunless

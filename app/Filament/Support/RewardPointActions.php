@@ -7,6 +7,7 @@ use App\Domain\Experience\Services\RoleLens;
 use App\Domain\Platform\Services\SettingsRepository;
 use App\Domain\Recognition\Models\RewardPointEntry;
 use App\Domain\Recognition\Services\RewardPoints;
+use App\Support\Money\IndianNumber;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -60,7 +61,7 @@ final class RewardPointActions
                 self::attempt(function () use ($data) {
                     $entry = app(RewardPoints::class)->redeem(self::me(), (int) $data['points'], auth()->user());
 
-                    return 'Redeemed: '.number_format((float) $entry->amount, 2).' '.$entry->currency.' comes with your next salary';
+                    return 'Redeemed: '.IndianNumber::format((float) $entry->amount, 2, $entry->currency).' '.$entry->currency.' comes with your next salary';
                 }, 'Could not redeem', $after);
             });
     }
@@ -148,7 +149,7 @@ final class RewardPointActions
         $balance = $employee === null ? 0 : $points->earnedBalance($employee);
         $value = $points->valuePerPoint();
 
-        return "You have {$balance} points".($value !== null ? ' (worth '.number_format($balance * $value, 2).' '.$points->currency().')' : '').'. The amount is paid with your next salary as a taxable earning.';
+        return "You have {$balance} points".($value !== null ? ' (worth '.IndianNumber::format($balance * $value, 2, $points->currency()).' '.$points->currency().')' : '').'. The amount is paid with your next salary as a taxable earning.';
     }
 
     private static function me(): ?Employee

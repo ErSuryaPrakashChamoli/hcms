@@ -2,6 +2,8 @@
 
 namespace App\Domain\Compliance\Support;
 
+use App\Support\Money\IndianNumber;
+
 /**
  * Owner, 2026-11-29 ("what if the law changes — how can I modify it"): a statutory rule version's parameters in plain
  * words, so a platform administrator changes them in a normal form instead of JSON. One place says, for every parameter
@@ -420,7 +422,7 @@ final class RuleParameters
 
     private static function number(float $value): string
     {
-        return floor($value) == $value ? number_format($value) : rtrim(rtrim(number_format($value, 4), '0'), '.');
+        return floor($value) == $value ? IndianNumber::format($value) : rtrim(rtrim(IndianNumber::format($value, 4), '0'), '.');
     }
 
     private static function monthList(array $months): string

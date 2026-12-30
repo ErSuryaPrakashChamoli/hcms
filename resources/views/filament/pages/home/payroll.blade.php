@@ -38,10 +38,10 @@
                 @endif
 
                 <div class="pos-home-tiles">
-                    @include('filament.pages.home.tile', ['f' => ['value' => number_format($run['employees']), 'label' => 'Employees in the run', 'icon' => 'heroicon-o-users', 'hue' => 'iris']])
-                    @include('filament.pages.home.tile', ['f' => ['value' => (float) ($run['net'] ?? 0) > 0 ? number_format((float) $run['net'], 2) : '—', 'label' => 'Net pay',
+                    @include('filament.pages.home.tile', ['f' => ['value' => \App\Support\Money\IndianNumber::format($run['employees']), 'label' => 'Employees in the run', 'icon' => 'heroicon-o-users', 'hue' => 'iris']])
+                    @include('filament.pages.home.tile', ['f' => ['value' => (float) ($run['net'] ?? 0) > 0 ? \App\Support\Money\IndianNumber::format((float) $run['net'], 2) : '—', 'label' => 'Net pay',
                         'note' => (float) ($run['net'] ?? 0) > 0 ? null : 'Shown once the run is calculated', 'icon' => 'heroicon-o-banknotes', 'hue' => 'green']])
-                    @include('filament.pages.home.tile', ['f' => ['value' => number_format($run['exceptions']), 'label' => 'Exceptions', 'icon' => 'heroicon-o-exclamation-triangle', 'hue' => $run['exceptions'] > 0 ? 'coral' : 'slate',
+                    @include('filament.pages.home.tile', ['f' => ['value' => \App\Support\Money\IndianNumber::format($run['exceptions']), 'label' => 'Exceptions', 'icon' => 'heroicon-o-exclamation-triangle', 'hue' => $run['exceptions'] > 0 ? 'coral' : 'slate',
                         'meaning' => $run['exceptions'] > 0 ? 'bad' : null, 'note' => $run['exceptions'] > 0 ? 'Resolve before sign-off' : null]])
                 </div>
             @else

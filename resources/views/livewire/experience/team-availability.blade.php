@@ -70,7 +70,7 @@
         <div class="pos-avail-block">
             <div class="pos-avail-head">
                 <h3 class="pos-avail-title">{{ $label }}</h3>
-                @if (! $alone && $headcount > 0)<span class="pos-meta"><span class="pos-num">{{ number_format($headcount) }}</span> {{ $current === 'team' ? 'in your team' : ($headcount === 1 ? 'employee' : 'employees') }}</span>@endif
+                @if (! $alone && $headcount > 0)<span class="pos-meta"><span class="pos-num">{{ \App\Support\Money\IndianNumber::format($headcount) }}</span> {{ $current === 'team' ? 'in your team' : ($headcount === 1 ? 'employee' : 'employees') }}</span>@endif
             </div>
             @if ($headcount === 0)
                 <x-pos.state variant="empty" size="inline" title="Nobody to show for these dates." />
@@ -119,7 +119,7 @@
                     @else
                         <div x-show="! table">
                             <div class="pos-avail-graph">
-                            <div class="pos-avail-axis pos-num" aria-hidden="true"><span>{{ number_format($top) }}</span><span>{{ number_format($top / 2) }}</span><span>0</span></div>
+                            <div class="pos-avail-axis pos-num" aria-hidden="true"><span>{{ \App\Support\Money\IndianNumber::format($top) }}</span><span>{{ \App\Support\Money\IndianNumber::format($top / 2) }}</span><span>0</span></div>
                             <div class="pos-avail-chart" data-many="{{ count($days) > 10 ? 'true' : 'false' }}" role="group" aria-label="People by attendance, day by day">
                                 @foreach ($days as $date => $c)
                                     @php($day = \Illuminate\Support\Carbon::parse($date))
@@ -187,9 +187,9 @@
                         @php($facts = array_filter($live ? ['not in yet' => $c['not_in'], 'on duty' => $c['duty'], 'on leave' => $c['leave'], 'day off' => $c['off'], 'late' => $c['late']] : ['absent' => $c['absent'], 'half day' => $c['half_day'], 'on leave' => $c['leave'], 'late' => $c['late'], 'left early' => $c['early'], 'not in yet' => $c['not_in'], 'not processed' => $c['not_processed']]))
                         <li>
                             <span class="pos-avail-co-name">{{ $c['name'] }}</span>
-                            <span class="pos-avail-co-value pos-num">@if ($live){{ number_format($c['present']) }}<small> of {{ number_format($c['headcount']) }} present</small>@else{{ $c['rate'] === null ? '–' : $c['rate'].'%' }}<small> attendance</small>@endif</span>
+                            <span class="pos-avail-co-value pos-num">@if ($live){{ \App\Support\Money\IndianNumber::format($c['present']) }}<small> of {{ \App\Support\Money\IndianNumber::format($c['headcount']) }} present</small>@else{{ $c['rate'] === null ? '–' : $c['rate'].'%' }}<small> attendance</small>@endif</span>
                             <span class="pos-avail-meter" aria-hidden="true">@foreach (array_keys($stack) as $key)@if (($n = $seg($c, $key)) > 0)<span data-seg="{{ $key }}" style="flex-grow: {{ $n }}"></span>@endif @endforeach</span>
-                            <span class="pos-avail-co-facts">{{ collect($facts)->map(fn ($n, $name) => number_format($n).' '.$name)->implode(' · ') }}</span>
+                            <span class="pos-avail-co-facts">{{ collect($facts)->map(fn ($n, $name) => \App\Support\Money\IndianNumber::format($n).' '.$name)->implode(' · ') }}</span>
                         </li>
                     @endforeach
                 </ul>
@@ -205,7 +205,7 @@
                 <div class="pos-chips" role="group" aria-label="Show">
                     @foreach (['present', 'duty', 'not_in', 'missed', 'half_day', 'absent', 'leave', 'late', 'early', 'off', 'not_processed'] as $key)
                         @if ($focus[$key] > 0 || $show === $key)
-                            <button type="button" class="pos-chip" wire:key="show-{{ $key }}" wire:click="filterPeople('{{ $key }}')" aria-pressed="{{ $show === $key ? 'true' : 'false' }}">{{ ['late' => 'Late coming', 'early' => 'Early going'][$key] ?? $states[$key] }}@if ($single)&nbsp;<span class="pos-num">{{ number_format($focus[$key]) }}</span>@endif</button>
+                            <button type="button" class="pos-chip" wire:key="show-{{ $key }}" wire:click="filterPeople('{{ $key }}')" aria-pressed="{{ $show === $key ? 'true' : 'false' }}">{{ ['late' => 'Late coming', 'early' => 'Early going'][$key] ?? $states[$key] }}@if ($single)&nbsp;<span class="pos-num">{{ \App\Support\Money\IndianNumber::format($focus[$key]) }}</span>@endif</button>
                         @endif
                     @endforeach
                 </div>
@@ -239,7 +239,7 @@
                         </table>
                     </div>
                     @if ($matching > count($people))
-                        <button type="button" class="pos-btn pos-btn-ghost pos-btn-sm justify-self-start" wire:click="more">Show more ({{ number_format($matching - count($people)) }})</button>
+                        <button type="button" class="pos-btn pos-btn-ghost pos-btn-sm justify-self-start" wire:click="more">Show more ({{ \App\Support\Money\IndianNumber::format($matching - count($people)) }})</button>
                     @endif
                 @endif
             </div>

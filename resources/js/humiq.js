@@ -50,7 +50,7 @@ const go = (url) => {
 const components = {};
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const rupees = (value) => Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const rupees = (value) => Number(value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /* A figure that counts from the one last shown under the same name to the new one. */
 const counted = {};

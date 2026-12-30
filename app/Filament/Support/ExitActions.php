@@ -20,6 +20,7 @@ use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Letters\Models\LetterTemplate;
 use App\Domain\Letters\Services\Letters;
 use App\Domain\Platform\Services\SettingsRepository;
+use App\Support\Money\IndianNumber;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
@@ -193,7 +194,7 @@ final class ExitActions
         return [
             Action::make('calculate')->label(fn (FinalSettlement $record) => $record->status === 'draft' ? 'Calculate' : 'Recalculate')->icon(Heroicon::OutlinedCalculator)->color('primary')
                 ->visible(fn (FinalSettlement $record) => $record->isEditable() && $settle())
-                ->action(fn (FinalSettlement $record) => ServiceDeskActions::run(fn () => app(FinalSettlements::class)->calculate($record->exitCase, auth()->user()), fn ($s) => 'Calculated: net '.number_format((float) $s->net_amount, 2))),
+                ->action(fn (FinalSettlement $record) => ServiceDeskActions::run(fn () => app(FinalSettlements::class)->calculate($record->exitCase, auth()->user()), fn ($s) => 'Calculated: net '.IndianNumber::format((float) $s->net_amount, 2))),
             Action::make('addLine')->label('Add line')->icon(Heroicon::OutlinedPlus)->color('gray')
                 ->visible(fn (FinalSettlement $record) => $record->isEditable() && $settle())
                 ->schema([

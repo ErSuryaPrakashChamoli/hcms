@@ -9,6 +9,7 @@ use App\Domain\People\Models\PersonFamilyMember;
 use App\Domain\People\Models\PersonNomination;
 use App\Filament\Support\AuditReasonField;
 use App\Filament\Support\ProfileChangeActions;
+use App\Support\Money\IndianNumber;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -59,7 +60,7 @@ class NominationsRelationManager extends PersonSatelliteRelationManager
     {
         $labels = app(OptionLists::class);
         $off = collect(ChangeNominationsAction::totals($this->getOwnerRecord()))->filter(fn (float $total) => abs($total - 100) > 0.001)
-            ->map(fn (float $total, string $benefit) => $labels->label('nomination_benefits', $benefit).' ('.rtrim(rtrim(number_format($total, 2), '0'), '.').'%)');
+            ->map(fn (float $total, string $benefit) => $labels->label('nomination_benefits', $benefit).' ('.rtrim(rtrim(IndianNumber::format($total, 2), '0'), '.').'%)');
 
         return $off->isEmpty() ? null : 'Shares do not total 100% for: '.$off->implode(', ').'.';
     }

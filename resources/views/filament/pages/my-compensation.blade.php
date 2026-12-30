@@ -13,13 +13,13 @@
     <x-filament::section heading="In force today">
         @if ($current)
             <dl class="grid gap-4 text-sm md:grid-cols-4">
-                <div><dt class="text-gray-500">Annual CTC</dt><dd class="text-lg font-semibold">{{ number_format($current->ctcAnnual, 2) }} {{ $current->currency }}</dd></div>
-                <div><dt class="text-gray-500">Monthly</dt><dd>{{ number_format($current->monthlyCtc(), 2) }}</dd></div>
-                <div><dt class="text-gray-500">Variable target (annual)</dt><dd>{{ $current->variableTargetAnnual === null ? '—' : number_format($current->variableTargetAnnual, 2) }}</dd></div>
+                <div><dt class="text-gray-500">Annual CTC</dt><dd class="text-lg font-semibold">{{ \App\Support\Money\IndianNumber::format($current->ctcAnnual, 2, $current->currency) }} {{ $current->currency }}</dd></div>
+                <div><dt class="text-gray-500">Monthly</dt><dd>{{ \App\Support\Money\IndianNumber::format($current->monthlyCtc(), 2) }}</dd></div>
+                <div><dt class="text-gray-500">Variable target (annual)</dt><dd>{{ $current->variableTargetAnnual === null ? '—' : \App\Support\Money\IndianNumber::format($current->variableTargetAnnual, 2) }}</dd></div>
                 <div><dt class="text-gray-500">Since</dt><dd>{{ $current->effectiveFrom->toDateString() }}</dd></div>
             </dl>
             @if ($paid = $this->paidValues($current))
-                <p class="mt-3 text-sm text-gray-600">Fixed monthly components: {{ collect($paid)->map(fn ($v, $k) => $k.' '.number_format($v, 2))->implode(', ') }}</p>
+                <p class="mt-3 text-sm text-gray-600">Fixed monthly components: {{ collect($paid)->map(fn ($v, $k) => $k.' '.\App\Support\Money\IndianNumber::format($v, 2))->implode(', ') }}</p>
             @endif
         @else
             <p class="text-sm text-gray-500">No approved compensation is in force today.</p>
@@ -39,7 +39,7 @@
                                 <td class="py-1">{{ $row['scheme'] }}</td>
                                 <td>{{ $row['applies'] }}</td>
                                 <td>{{ $row['detail'] ?? '—' }}</td>
-                                <td>{{ $row['latest'] === null ? '—' : number_format($row['latest'], 2) }}</td>
+                                <td>{{ $row['latest'] === null ? '—' : \App\Support\Money\IndianNumber::format($row['latest'], 2) }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -61,12 +61,12 @@
         <x-filament::section heading="Latest pay ({{ $pay['period'] }})">
             <dl class="grid gap-4 text-sm md:grid-cols-4">
                 @if ($this->shows('net_take_home'))
-                    <div><dt class="text-gray-500">Net pay on this payslip</dt><dd class="text-lg font-semibold">{{ number_format($pay['net'], 2) }}</dd></div>
-                    <div><dt class="text-gray-500">Gross</dt><dd>{{ number_format($pay['gross'], 2) }}</dd></div>
+                    <div><dt class="text-gray-500">Net pay on this payslip</dt><dd class="text-lg font-semibold">{{ \App\Support\Money\IndianNumber::format($pay['net'], 2) }}</dd></div>
+                    <div><dt class="text-gray-500">Gross</dt><dd>{{ \App\Support\Money\IndianNumber::format($pay['gross'], 2) }}</dd></div>
                 @endif
                 @if ($this->shows('wage_split'))
-                    <div><dt class="text-gray-500">Wages (basic + DA)</dt><dd>{{ number_format($pay['wages'], 2) }} ({{ $pay['wage_share'] }}%)</dd></div>
-                    <div><dt class="text-gray-500">Exclusions (allowances)</dt><dd>{{ number_format($pay['exclusions'], 2) }}</dd></div>
+                    <div><dt class="text-gray-500">Wages (basic + DA)</dt><dd>{{ \App\Support\Money\IndianNumber::format($pay['wages'], 2) }} ({{ $pay['wage_share'] }}%)</dd></div>
+                    <div><dt class="text-gray-500">Exclusions (allowances)</dt><dd>{{ \App\Support\Money\IndianNumber::format($pay['exclusions'], 2) }}</dd></div>
                 @endif
             </dl>
         </x-filament::section>
@@ -75,7 +75,7 @@
         <x-filament::section heading="Perquisites this year">
             <ul class="text-sm">
                 @foreach ($perqs as $perq)
-                    <li>{{ $perq->typeLabel() }} · {{ $perq->description }}: taxable value {{ number_format((float) $perq->taxable_amount, 2) }}</li>
+                    <li>{{ $perq->typeLabel() }} · {{ $perq->description }}: taxable value {{ \App\Support\Money\IndianNumber::format((float) $perq->taxable_amount, 2) }}</li>
                 @endforeach
             </ul>
         </x-filament::section>
@@ -91,8 +91,8 @@
                         @foreach ($plan['months'] as $row)
                             <tr class="border-t border-gray-200 dark:border-gray-700">
                                 <td class="py-1">{{ $row['month'] }}</td>
-                                <td>{{ number_format($row['target'], 2) }}</td>
-                                <td>{{ $row['amount'] === null ? '—' : number_format($row['amount'], 2).' ('.(\App\Domain\Payroll\Models\VariablePayRequest::STATUSES[$row['status']] ?? $row['status']).')' }}</td>
+                                <td>{{ \App\Support\Money\IndianNumber::format($row['target'], 2) }}</td>
+                                <td>{{ $row['amount'] === null ? '—' : \App\Support\Money\IndianNumber::format($row['amount'], 2).' ('.(\App\Domain\Payroll\Models\VariablePayRequest::STATUSES[$row['status']] ?? $row['status']).')' }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -110,7 +110,7 @@
                     <tr class="border-t border-gray-200 dark:border-gray-700">
                         <td class="py-1">{{ $row->effectiveFrom->toDateString() }}@if ($row->effectiveFrom->isFuture()) <span class="text-xs text-primary-600">(scheduled)</span>@endif</td>
                         <td>{{ $row->effectiveTo?->toDateString() ?? 'Open' }}</td>
-                        <td>{{ number_format($row->ctcAnnual, 2) }} {{ $row->currency }}</td>
+                        <td>{{ \App\Support\Money\IndianNumber::format($row->ctcAnnual, 2, $row->currency) }} {{ $row->currency }}</td>
                         <td>{{ config('humiq.compensation.change_types.'.$row->changeType, $row->changeType) }}@if (isset($insight[$row->effectiveFrom->toDateString()])) <span class="text-xs text-gray-500">({{ $insight[$row->effectiveFrom->toDateString()] > 0 ? '+' : '' }}{{ $insight[$row->effectiveFrom->toDateString()] }}%)</span>@endif</td>
                     </tr>
                 @empty

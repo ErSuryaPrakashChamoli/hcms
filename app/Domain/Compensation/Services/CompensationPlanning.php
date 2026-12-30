@@ -12,6 +12,7 @@ use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Workforce\Models\Position;
 use App\Domain\Workforce\Models\WorkforcePlanLine;
 use App\Domain\Workforce\Models\WorkforcePlanVersion;
+use App\Support\Money\IndianNumber;
 
 /**
  * Phase 11 §9 / §17: compensation planning against Phase 10 positions and workforce plans — read-only.
@@ -98,7 +99,7 @@ final class CompensationPlanning
             'component_values' => $current?->component_values ?? [],
             'from_grade_id' => $held?->grade_id, 'to_grade_id' => $definition->grade_id,
             'from_position_id' => $held?->position_id, 'to_position_id' => $position->id,
-            'reason' => 'Proposed from position '.$position->code.' (range '.$range->currency.' '.number_format((float) $range->annual('minimum')).'–'.number_format((float) $range->annual('maximum')).')',
+            'reason' => 'Proposed from position '.$position->code.' (range '.$range->currency.' '.IndianNumber::format((float) $range->annual('minimum'), currency: $range->currency).'–'.IndianNumber::format((float) $range->annual('maximum'), currency: $range->currency).')',
         ], $actor, 'position');
     }
 }

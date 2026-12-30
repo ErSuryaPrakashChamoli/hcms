@@ -4,7 +4,7 @@
 @else
     <div class="space-y-4 text-sm" data-how="{{ $row['key'] }}">
         <dl class="grid gap-4 md:grid-cols-3">
-            <div><dt class="text-gray-500">Total paid this year</dt><dd class="font-semibold tabular-nums">{{ number_format($row['total'], 2) }}</dd></div>
+            <div><dt class="text-gray-500">Total paid this year</dt><dd class="font-semibold tabular-nums">{{ \App\Support\Money\IndianNumber::format($row['total'], 2) }}</dd></div>
             @if ($s = $row['settings'])
                 <div><dt class="text-gray-500">Component type</dt><dd>{{ ['formula' => 'Formula', 'fixed' => 'Fixed amount', 'input' => 'Monthly input', 'statutory' => 'Statutory'][$s['method']] ?? ucfirst($s['method']) }}</dd></div>
                 @if ($s['formula'])
@@ -26,10 +26,10 @@
                     @foreach ($row['detail'] as $key => $d)
                         <tr class="border-t border-gray-200 dark:border-gray-700">
                             <td class="py-1">{{ $months[$key] ?? $key }}</td>
-                            <td class="text-right tabular-nums">{{ $d['full_month'] === null ? '—' : number_format($d['full_month'], 2) }}</td>
-                            <td class="text-right tabular-nums">{{ rtrim(rtrim(number_format($d['paid_days'], 2), '0'), '.') }} / {{ $d['days_in_period'] }}</td>
+                            <td class="text-right tabular-nums">{{ $d['full_month'] === null ? '—' : \App\Support\Money\IndianNumber::format($d['full_month'], 2) }}</td>
+                            <td class="text-right tabular-nums">{{ rtrim(rtrim(\App\Support\Money\IndianNumber::format($d['paid_days'], 2), '0'), '.') }} / {{ $d['days_in_period'] }}</td>
                             <td class="text-right tabular-nums">{{ $d['prorated'] && $d['divisor'] ? $d['divisor'] : '—' }}</td>
-                            <td class="text-right tabular-nums">{{ number_format($row['months'][$key] ?? 0, 2) }}</td>
+                            <td class="text-right tabular-nums">{{ \App\Support\Money\IndianNumber::format($row['months'][$key] ?? 0, 2) }}</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -41,7 +41,7 @@
                 <table class="mt-1 w-full">
                     <tbody>
                         @foreach ($row['arrears'] as $a)
-                            <tr class="border-t border-gray-200 dark:border-gray-700"><td class="py-1">{{ $months[$a['month']] ?? $a['month'] }}</td><td>{{ $a['name'] }}</td><td class="text-right tabular-nums">{{ number_format($a['amount'], 2) }}</td></tr>
+                            <tr class="border-t border-gray-200 dark:border-gray-700"><td class="py-1">{{ $months[$a['month']] ?? $a['month'] }}</td><td>{{ $a['name'] }}</td><td class="text-right tabular-nums">{{ \App\Support\Money\IndianNumber::format($a['amount'], 2) }}</td></tr>
                         @endforeach
                     </tbody>
                 </table>

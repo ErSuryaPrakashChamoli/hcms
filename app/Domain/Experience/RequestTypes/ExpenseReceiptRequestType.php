@@ -7,6 +7,7 @@ use App\Domain\Expense\Models\ExpenseReceipt;
 use App\Domain\Experience\Enums\RequestStatus;
 use App\Domain\Identity\Models\User;
 use App\Filament\Resources\ExpenseReceipts\ExpenseReceiptResource;
+use App\Support\Money\IndianNumber;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -119,7 +120,7 @@ final class ExpenseReceiptRequestType extends BaseRequestType
     {
         /** @var ExpenseReceipt $record */
         return [
-            'title' => $this->join($record->number, $record->category?->name, trim(($record->currency ?? '').' '.number_format((float) $record->amount, 2))),
+            'title' => $this->join($record->number, $record->category?->name, trim(($record->currency ?? '').' '.IndianNumber::format((float) $record->amount, 2, $record->currency))),
             'detail' => $this->join($record->expense_date?->format('d M Y'), $this->short($record->merchant ?: $record->description)),
         ];
     }

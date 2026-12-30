@@ -4,6 +4,7 @@ namespace App\Domain\Leave\Models;
 
 use App\Domain\Audit\Concerns\Auditable;
 use App\Domain\Organisation\Enums\ActiveStatus;
+use App\Support\Money\IndianNumber;
 use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -48,7 +49,7 @@ class LeaveType extends Model
     /** A quantity of hours as screens show it: "2.5 h". */
     public static function hoursLabel(float|string|null $hours): string
     {
-        return (rtrim(rtrim(number_format((float) $hours, 2), '0'), '.') ?: '0').' h';
+        return (rtrim(rtrim(IndianNumber::format((float) $hours, 2), '0'), '.') ?: '0').' h';
     }
 
     public function auditModule(): string

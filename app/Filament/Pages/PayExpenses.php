@@ -16,6 +16,7 @@ use App\Filament\Support\ExpenseReview;
 use App\Filament\Support\Pages\Concerns\HasRegisterTools;
 use App\Filament\Support\Pages\RegisterTablePage;
 use App\Support\Csv\SpreadsheetCell;
+use App\Support\Money\IndianNumber;
 use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -224,7 +225,7 @@ class PayExpenses extends RegisterTablePage
             ->recordActions([
                 Action::make('payWithPayroll')->label('Pay with payroll')->icon('heroicon-m-calendar-days')->color('gray')
                     ->modalHeading('Pay with payroll')
-                    ->modalDescription(fn (ExpenseReport $record) => 'Adds '.$record->currency.' '.number_format((float) $record->net_payable, 2).' to that month\'s payroll, non-taxable.')
+                    ->modalDescription(fn (ExpenseReport $record) => 'Adds '.$record->currency.' '.IndianNumber::format((float) $record->net_payable, 2, $record->currency).' to that month\'s payroll, non-taxable.')
                     ->schema(fn (ExpenseReport $record) => $this->scheduleFields($this->monthsFor((int) $record->employee_id)))
                     ->visible(fn (ExpenseReport $r) => ! $r->isScheduledForPayroll() && auth()->user()->can('pay', $r))
                     ->action(function (ExpenseReport $record, array $data) {

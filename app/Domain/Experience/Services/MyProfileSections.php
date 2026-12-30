@@ -43,6 +43,7 @@ use App\Domain\Skills\Services\SkillProfiles;
 use App\Domain\Skills\Support\SkillProficiencies;
 use App\Domain\Workforce\Models\Position;
 use App\Http\Controllers\ParityFileController;
+use App\Support\Money\IndianNumber;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Throwable;
@@ -146,7 +147,7 @@ final class MyProfileSections
 
         return ['sensitive' => $sensitive, 'policies' => InsuranceRecords::policiesOf($employee)->map(fn (InsurancePolicy $p) => [
             'id' => $p->id, 'insurer' => $p->insurer_name, 'code' => $p->insurer_code, 'number' => $p->policy_number,
-            'sum_assured' => $p->sum_assured === null ? null : number_format((float) $p->sum_assured, 2), 'issued' => $date($p->issued_on), 'valid_until' => $date($p->valid_until),
+            'sum_assured' => $p->sum_assured === null ? null : IndianNumber::format((float) $p->sum_assured, 2), 'issued' => $date($p->issued_on), 'valid_until' => $date($p->valid_until),
             'expired' => $p->valid_until !== null && $p->valid_until->lt(today()),
             'ecard' => $p->hasEcard() ? $this->safe(fn () => ParityFileController::url('insurance-ecard', $p, 0)) : null,
             'members' => $p->members->map(function (InsuredMember $m) use ($sensitive, $revealed, $date) {
@@ -415,7 +416,7 @@ final class MyProfileSections
         if ($declaration === null || ((float) $declaration->previous_employer_income <= 0 && (float) $declaration->previous_employer_tds <= 0 && blank($declaration->previous_employer))) {
             return ['year' => $year, 'declared' => false, 'facts' => []];
         }
-        $money = fn ($v) => $v === null || $v === '' ? null : number_format((float) $v, 2);
+        $money = fn ($v) => $v === null || $v === '' ? null : IndianNumber::format((float) $v, 2);
         $date = fn ($v) => blank($v) ? null : Carbon::parse($v)->format('j M Y');
 
         // HROne parity MS-4: gratuity / leave-encashment exemptions used there — shown, and counted only through a verified rule.

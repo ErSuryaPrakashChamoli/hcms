@@ -7,6 +7,7 @@ use App\Domain\Payroll\Contracts\PayrollInputSource;
 use App\Domain\Payroll\Models\PayrollRun;
 use App\Domain\Payroll\Services\PayrollComputation;
 use App\Domain\Platform\Services\SettingsRepository;
+use App\Support\Money\IndianNumber;
 
 /**
  * HROne parity PY-11: approved leave encashments are paid in the next payroll as a taxable earning, at a day's pay
@@ -44,7 +45,7 @@ final class LeaveEncashmentInput implements PayrollInputSource
         }
 
         return $due->map(fn (LeaveEncashment $e) => [
-            'code' => 'LEAVE_ENC', 'name' => ($e->leaveType?->name ?? 'Leave').' encashment ('.rtrim(rtrim(number_format((float) $e->days, 2), '0'), '.').' days)'
+            'code' => 'LEAVE_ENC', 'name' => ($e->leaveType?->name ?? 'Leave').' encashment ('.rtrim(rtrim(IndianNumber::format((float) $e->days, 2), '0'), '.').' days)'
                 .($e->pay_month !== null && $e->pay_month < $month ? ' for '.$e->pay_month : ''),
             'type' => 'earning', 'amount' => round((float) $e->days * $perDay, 2), 'ids' => [$e->id], 'taxable' => true, 'classification' => 'leave_encashment',
             'basis' => ['days' => (float) $e->days, 'per_day' => $perDay, 'pay_basis' => $basis, 'encashment_id' => $e->id] + ($e->pay_month !== null ? ['pay_month' => $e->pay_month] : []),

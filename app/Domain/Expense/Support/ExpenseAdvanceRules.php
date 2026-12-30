@@ -3,6 +3,7 @@
 namespace App\Domain\Expense\Support;
 
 use App\Domain\Configuration\Models\PolicyVersion;
+use App\Support\Money\IndianNumber;
 
 /**
  * An employee's expense advance policy on a date (policy type `expense_advance`), with HROne's defaults for unanswered
@@ -71,6 +72,6 @@ final class ExpenseAdvanceRules
             return 'An advance must be more than 0.';
         }
 
-        return $this->maxAmount !== null && $amount > $this->maxAmount ? 'Your expense advance policy allows at most '.number_format($this->maxAmount, 2).' per advance.' : null;
+        return $this->maxAmount !== null && $amount > $this->maxAmount ? 'Your expense advance policy allows at most '.IndianNumber::format($this->maxAmount, 2).' per advance.' : null;
     }
 }

@@ -8,10 +8,10 @@
         @foreach ($challan['fields'] as $label => $value)
             <div><dt class="text-gray-500">{{ $label }}</dt><dd class="font-medium">{{ $value }}</dd></div>
         @endforeach
-        <div><dt class="text-gray-500">Amount</dt><dd class="font-medium tabular-nums">{{ number_format($challan['amount'], 2) }}</dd></div>
-        <div><dt class="text-gray-500">Interest paid</dt><dd class="font-medium tabular-nums">{{ number_format($challan['interest'], 2) }}</dd></div>
-        <div><dt class="text-gray-500">Penalty paid</dt><dd class="font-medium tabular-nums">{{ number_format($challan['penalty'], 2) }}</dd></div>
-        <div><dt class="text-gray-500">Total paid</dt><dd class="font-semibold tabular-nums">{{ number_format($challan['total'], 2) }}</dd></div>
+        <div><dt class="text-gray-500">Amount</dt><dd class="font-medium tabular-nums">{{ \App\Support\Money\IndianNumber::format($challan['amount'], 2) }}</dd></div>
+        <div><dt class="text-gray-500">Interest paid</dt><dd class="font-medium tabular-nums">{{ \App\Support\Money\IndianNumber::format($challan['interest'], 2) }}</dd></div>
+        <div><dt class="text-gray-500">Penalty paid</dt><dd class="font-medium tabular-nums">{{ \App\Support\Money\IndianNumber::format($challan['penalty'], 2) }}</dd></div>
+        <div><dt class="text-gray-500">Total paid</dt><dd class="font-semibold tabular-nums">{{ \App\Support\Money\IndianNumber::format($challan['total'], 2) }}</dd></div>
         <div><dt class="text-gray-500">Status</dt><dd class="font-medium">{{ $challan['status'] }}</dd></div>
         <div><dt class="text-gray-500">Submitted by / on</dt><dd class="font-medium">{{ $challan['recorded'] }}</dd></div>
         @if ($challan['verified'])
@@ -44,8 +44,8 @@
                             <td class="py-1 pe-3">{{ $row['code'] }}</td>
                             <td class="py-1 pe-3">{{ $row['name'] }}</td>
                             <td class="py-1 pe-3">{{ $row['pan'] }}</td>
-                            <td class="py-1 pe-3 text-right tabular-nums">{{ number_format($row['deducted'], 2) }}</td>
-                            <td class="py-1 pe-3 text-right tabular-nums">{{ number_format($row['amount'], 2) }}</td>
+                            <td class="py-1 pe-3 text-right tabular-nums">{{ \App\Support\Money\IndianNumber::format($row['deducted'], 2) }}</td>
+                            <td class="py-1 pe-3 text-right tabular-nums">{{ \App\Support\Money\IndianNumber::format($row['amount'], 2) }}</td>
                         </tr>
                     @endforeach
                 </tbody>

@@ -13,6 +13,7 @@ use App\Domain\Organisation\Models\EmploymentType;
 use App\Domain\Performance\Models\PerformanceCycle;
 use App\Filament\Resources\CompensationCycles\CompensationCycleResource;
 use App\Filament\Support\Review\Outcome;
+use App\Support\Money\IndianNumber;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
@@ -249,7 +250,7 @@ final class IncrementCalculatorWizard
                     ? new HtmlString('<span class="text-sm text-warning-600">The cloned rating-label matrix ('.e(collect((array) $get('legacy_matrix'))->map(fn ($v, $k) => "{$k}: {$v}")->implode(', ')).') is kept unless you add bands.</span>') : '')
                     ->visible(fn (Get $get) => filled($get('legacy_matrix'))),
                 Repeater::make('bands')->label('Annual CTC bands')->addActionLabel('+ Add another band')->defaultItems(0)->reorderable(false)->collapsible()
-                    ->itemLabel(fn (array $state) => filled($state['ctc_from'] ?? null) ? number_format((float) $state['ctc_from'], 0).(filled($state['ctc_to'] ?? null) ? ' – '.number_format((float) $state['ctc_to'], 0) : ' and above') : 'New band')
+                    ->itemLabel(fn (array $state) => filled($state['ctc_from'] ?? null) ? IndianNumber::format((float) $state['ctc_from'], 0).(filled($state['ctc_to'] ?? null) ? ' – '.IndianNumber::format((float) $state['ctc_to'], 0) : ' and above') : 'New band')
                     ->schema([
                         Grid::make(['default' => 1, 'md' => 3])->schema([
                             TextInput::make('ctc_from')->label('CTC from')->numeric()->minValue(0)->required(),
@@ -372,8 +373,8 @@ final class IncrementCalculatorWizard
      */
     private static function summarised(Outcome $outcome, array $s, array $errors = [], array $excluded = []): Outcome
     {
-        $money = fn (?float $v) => $v === null ? '—' : $s['currency'].' '.number_format($v, 2);
-        $pct = fn (?float $v) => $v === null ? '—' : number_format($v, 2).'%';
+        $money = fn (?float $v) => $v === null ? '—' : $s['currency'].' '.IndianNumber::format($v, 2, $s['currency']);
+        $pct = fn (?float $v) => $v === null ? '—' : IndianNumber::format($v, 2).'%';
 
         if ($s['over_budget']) {
             $outcome->problems('warning', 'The budget is not enough', ['The plan would spend more than is left in its budget; approval would be refused.']);

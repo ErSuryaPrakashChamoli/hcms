@@ -7,6 +7,7 @@ use App\Domain\Exit\Models\FinalSettlement;
 use App\Domain\Exit\Services\FinalSettlements;
 use App\Filament\Support\ExitActions;
 use App\Filament\Support\ServiceDeskActions;
+use App\Support\Money\IndianNumber;
 use Filament\Actions\Action;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
@@ -49,7 +50,7 @@ class SettlementRelationManager extends RelationManager
             ->headerActions([
                 Action::make('start')->label('Start settlement')->icon('heroicon-m-plus')
                     ->visible(fn () => $this->getOwnerRecord()->settlement()->doesntExist() && auth()->user()->can('exit.settle'))
-                    ->action(fn () => ServiceDeskActions::run(fn () => app(FinalSettlements::class)->calculate($this->getOwnerRecord(), auth()->user()), fn ($s) => 'Calculated: net '.number_format((float) $s->net_amount, 2))),
+                    ->action(fn () => ServiceDeskActions::run(fn () => app(FinalSettlements::class)->calculate($this->getOwnerRecord(), auth()->user()), fn ($s) => 'Calculated: net '.IndianNumber::format((float) $s->net_amount, 2))),
             ])
             ->recordActions([
                 Action::make('breakdown')->label('Breakdown')->icon('heroicon-m-eye')->modalSubmitAction(false)->modalCancelActionLabel('Close')

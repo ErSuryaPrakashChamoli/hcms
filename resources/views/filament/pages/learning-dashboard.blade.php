@@ -85,7 +85,7 @@
                 @endforeach
                 @if ($s['costs'] !== null)
                     @foreach ($s['costs'] as $cost)
-                        <li>{{ $cost['type'] }}: {{ number_format($cost['total'], 2) }} {{ $cost['currency'] }}</li>
+                        <li>{{ $cost['type'] }}: {{ \App\Support\Money\IndianNumber::format($cost['total'], 2, $cost['currency']) }} {{ $cost['currency'] }}</li>
                     @endforeach
                 @else
                     <li class="text-gray-500">Costs need {{ \App\Domain\Identity\Support\PermissionName::phrase('learning.costs') }}.</li>

@@ -19,6 +19,7 @@ use App\Domain\Payroll\Models\VariablePayRequest;
 use App\Domain\Payroll\Services\VariablePay;
 use App\Domain\Workflow\Support\RequestWorkflows;
 use App\Filament\Resources\Loans\LoanResource;
+use App\Support\Money\IndianNumber;
 use Illuminate\Auth\Access\AuthorizationException;
 use Throwable;
 
@@ -56,7 +57,7 @@ final class PayrollRequestsApprovalSource implements ApprovalSource, DescribesAp
         app(AccessScopes::class)->primeEmployeeIds($user, $variable->pluck('employee_id'));
         $variableItems = $variable->filter(fn (VariablePayRequest $r) => $user->can('approve', $r))->map(fn (VariablePayRequest $r) => new ApprovalItem(
             id: 'variable_pay:'.$r->id, type: 'variable_pay', typeLabel: 'Payroll',
-            title: ($r->component?->name ?? 'Variable pay').' · '.number_format((float) $r->amount, 2).' for '.$r->pay_month, subject: $r->employee?->display_name, subjectEmployeeId: $r->employee_id,
+            title: ($r->component?->name ?? 'Variable pay').' · '.IndianNumber::format((float) $r->amount, 2).' for '.$r->pay_month, subject: $r->employee?->display_name, subjectEmployeeId: $r->employee_id,
             reason: $r->reason, impact: 'Paid with the '.$r->pay_month.' payroll', effectiveOn: null, dueAt: $r->created_at?->copy()->addDays(3), requestedAt: $r->created_at,
             requestedBy: $r->requester?->name, risk: 'normal', riskReason: null, decisions: ['approve', 'reject'], url: null, record: $r,
         ))->values()->all();
@@ -67,7 +68,7 @@ final class PayrollRequestsApprovalSource implements ApprovalSource, DescribesAp
         app(AccessScopes::class)->primeEmployeeIds($user, $claims->pluck('employee_id'));
         $claimItems = $claims->filter(fn (ReimbursementClaim $c) => $user->can('approve', $c))->map(fn (ReimbursementClaim $c) => new ApprovalItem(
             id: 'reimbursement_claim:'.$c->id, type: 'reimbursement_claim', typeLabel: 'Payroll',
-            title: ($c->component?->name ?? 'Reimbursement').' claim · '.number_format((float) $c->amount, 2), subject: $c->employee?->display_name, subjectEmployeeId: $c->employee_id,
+            title: ($c->component?->name ?? 'Reimbursement').' claim · '.IndianNumber::format((float) $c->amount, 2), subject: $c->employee?->display_name, subjectEmployeeId: $c->employee_id,
             reason: $c->description, impact: 'Paid, not taxed, in the next payroll', effectiveOn: null, dueAt: $c->created_at?->copy()->addDays(3), requestedAt: $c->created_at,
             requestedBy: $c->requester?->name, risk: 'normal', riskReason: null, decisions: ['approve', 'reject'], url: null, record: $c,
         ))->values()->all();
@@ -79,13 +80,13 @@ final class PayrollRequestsApprovalSource implements ApprovalSource, DescribesAp
 
         return [...$guarantees, ...$claimItems, ...$variableItems, ...$loans->filter(fn (Loan $l) => $user->can('approve', $l))->map(fn (Loan $l) => new ApprovalItem(
             id: 'loan:'.$l->id, type: 'loan', typeLabel: 'Payroll',
-            title: $l->typeLabel().' · '.number_format((float) $l->principal, 2).' in '.$l->installments.' instalment(s)', subject: $l->employee?->display_name, subjectEmployeeId: $l->employee_id,
-            reason: $l->reason, impact: 'About '.number_format((float) $l->emi, 2).' a month recovered from '.$l->first_due_month.($l->disbursed_through === 'payroll' ? '; paid out in the next payroll' : '; paid by bank'),
+            title: $l->typeLabel().' · '.IndianNumber::format((float) $l->principal, 2).' in '.$l->installments.' instalment(s)', subject: $l->employee?->display_name, subjectEmployeeId: $l->employee_id,
+            reason: $l->reason, impact: 'About '.IndianNumber::format((float) $l->emi, 2).' a month recovered from '.$l->first_due_month.($l->disbursed_through === 'payroll' ? '; paid out in the next payroll' : '; paid by bank'),
             // HROne setup parity BP-9: a request the policy let through beyond its limits is flagged for the approver.
             effectiveOn: null, dueAt: $l->created_at?->copy()->addDays(3), requestedAt: $l->created_at, requestedBy: $l->requester?->name,
             risk: $l->exceptionSummary() !== null ? 'high' : 'normal', riskReason: $l->exceptionSummary() !== null ? 'Beyond the loan policy: '.$l->exceptionSummary() : null,
             decisions: ['approve', 'reject'], url: $this->url(), record: $l,
-            changes: [['label' => 'Monthly recovery', 'before' => null, 'after' => number_format((float) $l->emi, 2)]],
+            changes: [['label' => 'Monthly recovery', 'before' => null, 'after' => IndianNumber::format((float) $l->emi, 2)]],
         ))->values()->all()];
     }
 
@@ -119,8 +120,8 @@ final class PayrollRequestsApprovalSource implements ApprovalSource, DescribesAp
             ->orderBy('id')->limit(50)->get()
             ->map(fn (LoanGuarantor $g) => new ApprovalItem(
                 id: 'loan_guarantee:'.$g->id, type: 'loan_guarantee', typeLabel: 'Payroll',
-                title: 'Stand guarantor: '.$g->loan->typeLabel().' · '.number_format((float) $g->loan->principal, 2), subject: $g->loan->employee?->display_name, subjectEmployeeId: $g->loan->employee_id,
-                reason: $g->loan->reason, impact: 'If you accept, you stand guarantor for loan '.$g->loan->number.' ('.$g->loan->installments.' instalment(s) of about '.number_format((float) $g->loan->emi, 2).').',
+                title: 'Stand guarantor: '.$g->loan->typeLabel().' · '.IndianNumber::format((float) $g->loan->principal, 2), subject: $g->loan->employee?->display_name, subjectEmployeeId: $g->loan->employee_id,
+                reason: $g->loan->reason, impact: 'If you accept, you stand guarantor for loan '.$g->loan->number.' ('.$g->loan->installments.' instalment(s) of about '.IndianNumber::format((float) $g->loan->emi, 2).').',
                 effectiveOn: null, dueAt: $g->created_at?->copy()->addDays(3), requestedAt: $g->created_at, requestedBy: $g->loan->employee?->display_name, risk: 'normal', riskReason: null,
                 decisions: ['approve', 'reject'], url: null, record: $g, decisionLabels: ['approve' => 'Accept', 'reject' => 'Decline'],
             ))->values()->all();

@@ -80,7 +80,7 @@
                 <span class="pos-di-hero-icon" aria-hidden="true"><x-filament::icon icon="heroicon-o-folder-arrow-down" class="size-6" /></span>
                 <div class="pos-di-hero-body">
                     <span class="pos-di-eyebrow">Employee documents upload #{{ $batch->id }}</span>
-                    <h2 class="pos-di-title">{{ number_format($batch->file_count) }} {{ \Illuminate\Support\Str::plural('file', $batch->file_count) }} from {{ $batch->zip_count }} {{ \Illuminate\Support\Str::plural('zip', $batch->zip_count) }}</h2>
+                    <h2 class="pos-di-title">{{ \App\Support\Money\IndianNumber::format($batch->file_count) }} {{ \Illuminate\Support\Str::plural('file', $batch->file_count) }} from {{ $batch->zip_count }} {{ \Illuminate\Support\Str::plural('zip', $batch->zip_count) }}</h2>
                     <p class="pos-di-sub">{{ $batch->zipNames() }} · uploaded by {{ $batch->creator?->name ?? '—' }}, {{ \App\Support\Tenancy\ViewerClock::at($batch->created_at)?->format('d M Y, H:i') }} · {{ \App\Domain\Documents\Models\DocumentUploadBatch::EXISTING[$batch->option('existing', 'version')][0] ?? '' }} when one is on file</p>
                 </div>
                 <div class="pos-di-hero-side">
@@ -105,12 +105,12 @@
                 @elseif ($batch->isActive())
                     @php($todo = $batch->ready + $batch->uploaded + $batch->failed)
                     @php($pct = $todo > 0 ? (int) floor(100 * ($batch->uploaded + $batch->failed) / $todo) : 0)
-                    <x-pos.step-banner tone="pending" title="Uploading" sub="{{ number_format($batch->uploaded + $batch->failed) }} of {{ number_format($todo) }} files done. You can leave this page.">
+                    <x-pos.step-banner tone="pending" title="Uploading" sub="{{ \App\Support\Money\IndianNumber::format($batch->uploaded + $batch->failed) }} of {{ \App\Support\Money\IndianNumber::format($todo) }} files done. You can leave this page.">
                         <span class="pos-step-meter" style="--pct: {{ $pct }}; --tone: var(--pos-primary)" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $pct }}" aria-label="Upload progress"><span></span></span>
                     </x-pos.step-banner>
                 @elseif ($batch->status === 'completed')
                     <x-pos.step-banner :tone="$batch->failed > 0 ? 'warning' : 'clear'"
-                        :title="number_format($batch->uploaded).' document(s) uploaded'.($batch->failed > 0 ? ', '.number_format($batch->failed).' failed' : '')"
+                        :title="\App\Support\Money\IndianNumber::format($batch->uploaded).' document(s) uploaded'.($batch->failed > 0 ? ', '.\App\Support\Money\IndianNumber::format($batch->failed).' failed' : '')"
                         :sub="$batch->failed > 0 ? 'Fix the failed files and upload them in a new zip.' : 'Waiting for verification.'" />
                 @elseif ($batch->status === 'failed')
                     <x-pos.step-banner tone="blocked" title="The upload stopped" :sub="$batch->error" />
@@ -119,16 +119,16 @@
                 @endif
 
                 <dl class="pos-step-stats">
-                    <div class="pos-step-stat"><dt>Employees</dt><dd>{{ number_format($batch->employee_count) }}</dd></div>
+                    <div class="pos-step-stat"><dt>Employees</dt><dd>{{ \App\Support\Money\IndianNumber::format($batch->employee_count) }}</dd></div>
                     @if ($batch->inReview() || $batch->status === 'discarded')
-                        <div class="pos-step-stat" data-tone="clear"><dt>Ready</dt><dd>{{ number_format($batch->ready) }}</dd></div>
-                        <div class="pos-step-stat" data-tone="{{ $batch->needs_type > 0 ? 'warning' : 'clear' }}"><dt>Need a type</dt><dd>{{ number_format($batch->needs_type) }}</dd></div>
+                        <div class="pos-step-stat" data-tone="clear"><dt>Ready</dt><dd>{{ \App\Support\Money\IndianNumber::format($batch->ready) }}</dd></div>
+                        <div class="pos-step-stat" data-tone="{{ $batch->needs_type > 0 ? 'warning' : 'clear' }}"><dt>Need a type</dt><dd>{{ \App\Support\Money\IndianNumber::format($batch->needs_type) }}</dd></div>
                     @else
-                        <div class="pos-step-stat" data-tone="clear"><dt>Uploaded</dt><dd>{{ number_format($batch->uploaded) }}</dd></div>
-                        <div class="pos-step-stat" data-tone="{{ $batch->failed > 0 ? 'blocked' : 'clear' }}"><dt>Failed</dt><dd>{{ number_format($batch->failed) }}</dd></div>
+                        <div class="pos-step-stat" data-tone="clear"><dt>Uploaded</dt><dd>{{ \App\Support\Money\IndianNumber::format($batch->uploaded) }}</dd></div>
+                        <div class="pos-step-stat" data-tone="{{ $batch->failed > 0 ? 'blocked' : 'clear' }}"><dt>Failed</dt><dd>{{ \App\Support\Money\IndianNumber::format($batch->failed) }}</dd></div>
                     @endif
-                    <div class="pos-step-stat"><dt>Skipped</dt><dd>{{ number_format($batch->skipped) }}</dd></div>
-                    <div class="pos-step-stat" data-tone="{{ $batch->blocked > 0 ? 'blocked' : 'clear' }}"><dt>Cannot upload</dt><dd>{{ number_format($batch->blocked) }}</dd></div>
+                    <div class="pos-step-stat"><dt>Skipped</dt><dd>{{ \App\Support\Money\IndianNumber::format($batch->skipped) }}</dd></div>
+                    <div class="pos-step-stat" data-tone="{{ $batch->blocked > 0 ? 'blocked' : 'clear' }}"><dt>Cannot upload</dt><dd>{{ \App\Support\Money\IndianNumber::format($batch->blocked) }}</dd></div>
                 </dl>
 
                 @if ($batch->inReview() && $r['no_expiry'] > 0)
@@ -155,7 +155,7 @@
                                 <div class="pos-di-actions-end">
                                     <x-filament::button size="lg" color="success" icon="heroicon-m-arrow-up-tray" wire:click="startUpload" wire:target="startUpload"
                                         wire:confirm="Upload {{ $batch->ready }} document(s)? Each goes to its employee, waiting for verification.{{ $batch->needs_type > 0 ? ' '.$batch->needs_type.' file(s) without a document type are left out.' : '' }}">
-                                        Upload {{ number_format($batch->ready) }} document(s)
+                                        Upload {{ \App\Support\Money\IndianNumber::format($batch->ready) }} document(s)
                                     </x-filament::button>
                                 </div>
                             @endif

@@ -10,6 +10,7 @@ use App\Domain\Employment\Imports\RowImports;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Leave\Models\LeaveType;
+use App\Support\Money\IndianNumber;
 
 /**
  * Data import DI-35 ("Compensatory off", HROne Import → Time Office; matrix 24 §24.9 #13): comp-off earned for days worked,
@@ -109,7 +110,7 @@ final class CompOffImports extends RowImports
             ['from_date' => $this->date($r['worked_on']), 'days' => (float) ($r['days'] ?? 1), 'expires_on' => isset($r['expires_on']) ? $this->date($r['expires_on']) : null],
             $r['reason'] ?? $this->label()." #{$import->getKey()}", $user);
 
-        return sprintf('%s day(s) of comp-off credited for %s%s', rtrim(rtrim(number_format((float) $claim->days, 2), '0'), '.'), $claim->from_date->format('d M Y'),
+        return sprintf('%s day(s) of comp-off credited for %s%s', rtrim(rtrim(IndianNumber::format((float) $claim->days, 2), '0'), '.'), $claim->from_date->format('d M Y'),
             $claim->expires_on ? ', expires '.$claim->expires_on->format('d M Y') : ', never expires');
     }
 

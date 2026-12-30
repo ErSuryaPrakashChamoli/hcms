@@ -7,6 +7,7 @@ use App\Domain\Employment\Models\Employee;
 use App\Domain\Exit\Models\FinalSettlement;
 use App\Domain\Identity\Concerns\ScopedByEmployee;
 use App\Domain\Identity\Models\User;
+use App\Support\Money\IndianNumber;
 use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -100,6 +101,6 @@ class AssetLiability extends Model
         $asset = $this->relationLoaded('asset') ? $this->asset : $this->asset()->first();
         $what = $asset !== null ? "{$asset->name} [{$asset->asset_tag}]" : 'Asset';
 
-        return $what.' '.strtolower(self::KINDS[$this->kind] ?? $this->kind).(($this->getAttributes()['amount'] ?? null) !== null ? ', '.number_format((float) $this->amount, 2) : ', to assess');
+        return $what.' '.strtolower(self::KINDS[$this->kind] ?? $this->kind).(($this->getAttributes()['amount'] ?? null) !== null ? ', '.IndianNumber::format((float) $this->amount, 2) : ', to assess');
     }
 }

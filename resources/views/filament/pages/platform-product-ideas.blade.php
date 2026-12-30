@@ -78,7 +78,7 @@
                 <dt class="text-gray-500">How it is managed today</dt><dd class="whitespace-pre-line [overflow-wrap:anywhere]">{{ $selected->current_workaround ?? '—' }}</dd>
                 <dt class="text-gray-500">The ideal solution</dt><dd class="whitespace-pre-line [overflow-wrap:anywhere]">{{ $selected->ideal_solution }}</dd>
                 <dt class="text-gray-500">How much it affects the work</dt><dd>{{ $selected->priorityLabel() ?? '—' }}</dd>
-                <dt class="text-gray-500">People affected (about)</dt><dd>{{ $selected->impact_people !== null ? number_format($selected->impact_people) : '—' }}</dd>
+                <dt class="text-gray-500">People affected (about)</dt><dd>{{ $selected->impact_people !== null ? \App\Support\Money\IndianNumber::format($selected->impact_people) : '—' }}</dd>
                 <dt class="text-gray-500">Files</dt>
                 <dd>@forelse ($selected->attachmentNames() as $i => $name)<div>{{ $name }} {{ ($this->downloadAttachmentAction)(['index' => $i]) }}</div>@empty — @endforelse</dd>
                 <dt class="text-gray-500">Markedge's response</dt><dd class="whitespace-pre-line [overflow-wrap:anywhere]">{{ $selected->platform_response ?? '—' }}</dd>

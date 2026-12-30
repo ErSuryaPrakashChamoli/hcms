@@ -5,7 +5,7 @@
     $done = in_array($import->status, ['imported'], true);
     $failed = $import->status === 'failed';
     $checking = $r['checking'];
-    $rows = number_format((int) $import->row_count).((int) $import->row_count === 1 ? ' row' : ' rows');
+    $rows = \App\Support\Money\IndianNumber::format((int) $import->row_count).((int) $import->row_count === 1 ? ' row' : ' rows');
     $steps = [
         ['Upload', $import->original_name, 'heroicon-m-arrow-up-tray'],
         ['Match names', match (true) {
@@ -17,7 +17,7 @@
         ['Check rows', match (true) {
             $at < 3 => null,
             $at === 3 && $checking => 'Checking…',
-            (int) $import->error_count > 0 && $at === 3 => number_format((int) $import->error_count).' of '.$rows.' to fix',
+            (int) $import->error_count > 0 && $at === 3 => \App\Support\Money\IndianNumber::format((int) $import->error_count).' of '.$rows.' to fix',
             default => $rows,
         }, 'heroicon-m-clipboard-document-check'],
         ['Import', match (true) {

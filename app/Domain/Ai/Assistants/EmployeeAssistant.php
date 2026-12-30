@@ -18,6 +18,7 @@ use App\Domain\Leave\Services\LeaveYear;
 use App\Domain\Payroll\Models\Payslip;
 use App\Domain\Performance\Models\Goal;
 use App\Domain\ServiceDesk\Models\Ticket;
+use App\Support\Money\IndianNumber;
 
 /** Employee Assistant (§94): leave balance, attendance, payslip, requests, goals, learning, assets, holidays. */
 final class EmployeeAssistant implements Assistant
@@ -110,7 +111,7 @@ final class EmployeeAssistant implements Assistant
             return AiAnswer::text('No payslip has been issued to you yet. Payslips appear here once payroll for a month is finalized.', 'payslip');
         }
         $t = $payslip->get('totals');
-        $answer = sprintf('Your latest payslip is for %s: gross %s, deductions %s, net pay %s. Paid days %s, LOP %s.', $payslip->get('period.label'), number_format($t['gross'], 2), number_format($t['deductions'], 2), number_format($t['net'], 2), $payslip->get('days.paid'), $payslip->get('days.lop'));
+        $answer = sprintf('Your latest payslip is for %s: gross %s, deductions %s, net pay %s. Paid days %s, LOP %s.', $payslip->get('period.label'), IndianNumber::format($t['gross'], 2), IndianNumber::format($t['deductions'], 2), IndianNumber::format($t['net'], 2), $payslip->get('days.paid'), $payslip->get('days.lop'));
 
         return new AiAnswer($answer, [['label' => 'Payslip '.$payslip->number]], [['label' => 'Open payslip', 'url' => url('/admin/payslips/'.$payslip->id)]], 'payslip', false, ['period' => $payslip->get('period.label'), 'totals' => $t]);
     }

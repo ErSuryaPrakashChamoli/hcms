@@ -13,6 +13,7 @@ use App\Filament\Support\EmployeeFilters;
 use App\Filament\Support\SendBackActions;
 use App\Filament\Support\TimeOfficeDetailEntries;
 use App\Filament\Support\TimeOfficeRegisters;
+use App\Support\Money\IndianNumber;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
@@ -110,7 +111,7 @@ class TimeOfficeRequestResource extends Resource
                     'shift_change' => $r->shift?->name,
                     'restricted_holiday' => $r->holiday?->name,
                     'overtime' => $r->minutes.' min',
-                    'comp_off' => rtrim(rtrim(number_format((float) $r->days, 2), '0'), '.').' day(s)'.($r->expires_on ? ' · expires '.$r->expires_on->format('d M') : ''),
+                    'comp_off' => rtrim(rtrim(IndianNumber::format((float) $r->days, 2), '0'), '.').' day(s)'.($r->expires_on ? ' · expires '.$r->expires_on->format('d M') : ''),
                     'short_leave' => $r->minutes.' min',
                     // HROne parity TX-1 (§24.2.2 #8): the weekly off worked and the day taken off instead.
                     'week_off_change' => trim(($r->shift?->name ? $r->shift->name.' · ' : '').($r->swap_date ? 'off on '.$r->swap_date->format('d M Y') : '')) ?: null,
@@ -242,7 +243,7 @@ class TimeOfficeRequestResource extends Resource
             return null;
         }
 
-        return $entries->map(fn (LeaveLedgerEntry $e) => sprintf('%s %s day(s)%s', $e->leaveType?->name ?? 'Leave', rtrim(rtrim(number_format(abs((float) $e->days), 2), '0'), '.'), (float) $e->days > 0 ? ' given back' : ''))->implode(' · ');
+        return $entries->map(fn (LeaveLedgerEntry $e) => sprintf('%s %s day(s)%s', $e->leaveType?->name ?? 'Leave', rtrim(rtrim(IndianNumber::format(abs((float) $e->days), 2), '0'), '.'), (float) $e->days > 0 ? ' given back' : ''))->implode(' · ');
     }
 
     public static function getPages(): array

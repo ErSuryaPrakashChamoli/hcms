@@ -7,6 +7,7 @@ use App\Domain\Ai\Services\PayrollAnomalyDetector;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Payroll\Models\PayrollRun;
+use App\Support\Money\IndianNumber;
 
 /** Payroll Auditor (§94): explains anomalies in the latest (or a named) run. Never changes payroll. */
 final class PayrollAuditorAssistant implements Assistant
@@ -34,7 +35,7 @@ final class PayrollAuditorAssistant implements Assistant
         $filtered = collect($findings)->filter(fn ($f) => ! str_contains($q, 'duplicate') || $f['type'] === 'duplicate_bank')->filter(fn ($f) => ! str_contains($q, 'deduction') || in_array($f['type'], ['deduction_share', 'tds_jump', 'negative_net'], true))->values();
 
         if ($filtered->isEmpty()) {
-            return new AiAnswer("I audited {$run->period->label()} for {$run->company->name} ({$run->total('employees')} employees, net ".number_format($run->total('net'), 2).') and found nothing unusual against the configured thresholds.', [['label' => 'Payroll run '.$run->period->label()]], [['label' => 'Open run', 'url' => url('/admin/payroll-runs/'.$run->id)]], 'audit_clean', true, ['run' => $run->period->label()]);
+            return new AiAnswer("I audited {$run->period->label()} for {$run->company->name} ({$run->total('employees')} employees, net ".IndianNumber::format($run->total('net'), 2).') and found nothing unusual against the configured thresholds.', [['label' => 'Payroll run '.$run->period->label()]], [['label' => 'Open run', 'url' => url('/admin/payroll-runs/'.$run->id)]], 'audit_clean', true, ['run' => $run->period->label()]);
         }
         $bySeverity = $filtered->groupBy('severity');
         $lines = $filtered->take(12)->map(fn ($f) => strtoupper($f['severity']).' · '.$f['employee'].': '.$f['message'])->all();

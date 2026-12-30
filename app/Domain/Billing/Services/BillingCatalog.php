@@ -107,7 +107,7 @@ final class BillingCatalog
     {
         OperatorChange::assert($actor, $reason, 'prices');
         if ($minimumQuantity < 0 || $minimumQuantity > 1000000) {
-            throw new RuntimeException('The minimum quantity is 0 (none) to 1,000,000 employees.');
+            throw new RuntimeException('The minimum quantity is 0 (none) to 10,00,000 employees.');
         }
         if ($minimumQuantity > 0 && $price->basis !== PricingBasis::PerActiveEmployee) {
             throw new RuntimeException('A minimum quantity applies only to a per-employee price.');

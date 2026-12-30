@@ -4,7 +4,7 @@
     salary (or the salary in force) shows its amounts only. Rises in pay read as good news, rises in deductions do not.
 --}}
 @php
-    $money = fn (?float $value) => $value === null ? '—' : number_format($value, 2);
+    $money = fn (?float $value) => $value === null ? '—' : \App\Support\Money\IndianNumber::format($value, 2);
     $first = (bool) ($compare['first'] ?? true);
     $caption ??= null;
     // Rises in pay read as good news (up / down); changes in deductions and employer contributions stay neutral.
@@ -46,7 +46,7 @@
                                 @if ($row['percent'] === null)
                                     <span class="pos-sal-pct">{{ $row['before'] !== null && $row['before'] == 0.0 && ($row['after'] ?? 0) > 0 ? 'New' : '—' }}</span>
                                 @else
-                                    <span class="pos-sal-pct" @if ($row['tone']) data-tone="{{ $row['tone'] }}" @endif>{{ $row['percent'] > 0 ? '+' : '' }}{{ number_format($row['percent'], 2) }}%</span>
+                                    <span class="pos-sal-pct" @if ($row['tone']) data-tone="{{ $row['tone'] }}" @endif>{{ $row['percent'] > 0 ? '+' : '' }}{{ \App\Support\Money\IndianNumber::format($row['percent'], 2) }}%</span>
                                 @endif
                             </td>
                         @endunless

@@ -27,6 +27,7 @@ use App\Domain\Payroll\Support\RegularTakeHome;
 use App\Filament\Resources\CompensationChanges\CompensationChangeResource;
 use App\Filament\Resources\EmployeePaymentModes\EmployeePaymentModeResource;
 use App\Filament\Support\Review\Outcome;
+use App\Support\Money\IndianNumber;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\KeyValue;
@@ -666,7 +667,7 @@ final class SalaryChangeWizard
         $structure = SalaryStructure::query()->find($proposal['salary_structure_id']);
         $change = (string) config("humiq.compensation.change_types.{$proposal['change_type']}", $proposal['change_type']);
         $from = Carbon::parse($proposal['effective_from'])->format('j M Y');
-        $ctc = $proposal['currency'].' '.number_format((float) $proposal['ctc_annual'], 2);
+        $ctc = $proposal['currency'].' '.IndianNumber::format((float) $proposal['ctc_annual'], 2, $proposal['currency']);
         $submit = (bool) ($state['submit'] ?? true);
         $solved = $resolved['solved'];
 
@@ -681,14 +682,14 @@ final class SalaryChangeWizard
             $outcome->fact('Salary structure', $structure?->name ?? '—');
         }
         if ($current !== null) {
-            $outcome->change('Annual CTC', $current->currency.' '.number_format($current->ctcAnnual, 2), $ctc,
+            $outcome->change('Annual CTC', $current->currency.' '.IndianNumber::format($current->ctcAnnual, 2, $current->currency), $ctc,
                 $proposal['increase_percent'] !== null ? ($proposal['increase_percent'] >= 0 ? '+' : '').$proposal['increase_percent'].'% on the CTC in force' : null);
         } else {
             $outcome->fact('Annual CTC', $ctc);
         }
         if ($solved !== null) {
-            $outcome->fact('Given on', $solved['label'].': '.$solved['currency'].' '.number_format($solved['target'], 2).($solved['basis'] === 'ctc' ? ' a year' : ' a month'),
-                'The structure gives '.number_format($solved['achieved'], 2).($solved['difference'] != 0.0 ? ' ('.($solved['difference'] > 0 ? '+' : '').number_format($solved['difference'], 2).': the nearest its formulas come)' : '').'.');
+            $outcome->fact('Given on', $solved['label'].': '.$solved['currency'].' '.IndianNumber::format($solved['target'], 2, $solved['currency']).($solved['basis'] === 'ctc' ? ' a year' : ' a month'),
+                'The structure gives '.IndianNumber::format($solved['achieved'], 2, $solved['currency']).($solved['difference'] != 0.0 ? ' ('.($solved['difference'] > 0 ? '+' : '').IndianNumber::format($solved['difference'], 2, $solved['currency']).': the nearest its formulas come)' : '').'.');
         }
 
         if (($arrears = self::arrears($employee, $proposal, null)) !== null) {

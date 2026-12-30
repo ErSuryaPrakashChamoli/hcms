@@ -6,10 +6,10 @@
 @if ($net !== null)
     <dl class="pos-run-net">
         <dt>Net pay</dt>
-        <dd wire:key="net-{{ $run->id }}-{{ $net }}"><span x-data="posCount('net-{{ $run->id }}', {{ $net }})" x-text="text">{{ number_format($net, 2) }}</span></dd>
+        <dd wire:key="net-{{ $run->id }}-{{ $net }}"><span x-data="posCount('net-{{ $run->id }}', {{ $net }})" x-text="text">{{ \App\Support\Money\IndianNumber::format($net, 2) }}</span></dd>
         <dd class="pos-run-net-meta">
-            {{ number_format((int) $run->total('employees')) }} {{ \Illuminate\Support\Str::plural('employee', (int) $run->total('employees')) }}
-            @if ($delta !== null) · <strong>{{ $delta > 0 ? '+' : '' }}{{ number_format($delta, 1) }}%</strong> on {{ $review['previous']['label'] }}@endif
+            {{ \App\Support\Money\IndianNumber::format((int) $run->total('employees')) }} {{ \Illuminate\Support\Str::plural('employee', (int) $run->total('employees')) }}
+            @if ($delta !== null) · <strong>{{ $delta > 0 ? '+' : '' }}{{ \App\Support\Money\IndianNumber::format($delta, 1) }}%</strong> on {{ $review['previous']['label'] }}@endif
         </dd>
     </dl>
 @endif

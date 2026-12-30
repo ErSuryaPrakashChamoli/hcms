@@ -26,6 +26,7 @@ use App\Domain\Payroll\Models\SalaryHold;
 use App\Domain\Payroll\Models\VariablePayRequest;
 use App\Domain\Platform\Services\SettingsRepository;
 use App\Support\Csv\SpreadsheetCell;
+use App\Support\Money\IndianNumber;
 use Carbon\CarbonInterface;
 use Illuminate\Bus\UniqueLock;
 use Illuminate\Contracts\Cache\Repository as Cache;
@@ -325,7 +326,7 @@ final class PayrollRunCockpit
 
             return $report->file($run, $report->layout('full', $run), 'csv', $actor, $employeeIds, $selection);
         }
-        $result = $this->table($run, $table, $employeeIds);
+        $result = IndianNumber::forDownload(fn () => $this->table($run, $table, $employeeIds));
         $out = fopen('php://temp', 'w+');
         fputcsv($out, array_values($result['columns']));
         foreach ($result['rows'] as $row) {

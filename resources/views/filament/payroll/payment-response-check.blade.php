@@ -35,8 +35,8 @@
                         <td class="py-1 pe-3 tabular-nums">{{ $row['row'] }}</td>
                         <td class="py-1 pe-3">{{ $row['employee'] ?? ($row['code'] ?? $row['account'] ?? '—') }}</td>
                         <td class="py-1 pe-3">{{ $row['status'] ? $statuses[$row['status']] : ($row['status_text'] !== '' ? $row['status_text'] : '—') }}</td>
-                        <td class="py-1 pe-3 text-right tabular-nums">{{ $row['amount'] !== null ? number_format((float) $row['amount'], 2) : '—' }}</td>
-                        <td class="py-1 pe-3 text-right tabular-nums">{{ $row['expected'] !== null ? number_format((float) $row['expected'], 2) : '—' }}</td>
+                        <td class="py-1 pe-3 text-right tabular-nums">{{ $row['amount'] !== null ? \App\Support\Money\IndianNumber::format((float) $row['amount'], 2) : '—' }}</td>
+                        <td class="py-1 pe-3 text-right tabular-nums">{{ $row['expected'] !== null ? \App\Support\Money\IndianNumber::format((float) $row['expected'], 2) : '—' }}</td>
                         <td class="py-1 pe-3">{{ $row['reference'] ?? '—' }}</td>
                         <td class="py-1 pe-3">
                             <x-filament::badge :color="$tone($row['outcome'])">{{ $outcomes[$row['outcome']] }}</x-filament::badge>

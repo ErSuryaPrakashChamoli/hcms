@@ -8,6 +8,7 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Leave\Models\LeaveRequest;
 use App\Filament\Pages\Home;
 use App\Filament\Resources\LeaveRequests\LeaveRequestResource;
+use App\Support\Money\IndianNumber;
 use Illuminate\Database\Eloquent\Model;
 
 /** HROne parity RQ-1: leave (Home "Request leave"; on behalf: Leave requests → "Apply on behalf"). */
@@ -126,7 +127,7 @@ final class LeaveRequestType extends BaseRequestType
         /** @var LeaveRequest $record */
         return [
             'title' => $this->join($record->leaveType?->name ?? 'Leave', $this->span($record->from_date, $record->to_date)),
-            'detail' => $this->join($record->days !== null ? ($record->isHourly() ? $record->quantityLabel() : rtrim(rtrim(number_format((float) $record->days, 1), '0'), '.').' day(s)') : null, $this->short($record->reason)),
+            'detail' => $this->join($record->days !== null ? ($record->isHourly() ? $record->quantityLabel() : rtrim(rtrim(IndianNumber::format((float) $record->days, 1), '0'), '.').' day(s)') : null, $this->short($record->reason)),
         ];
     }
 

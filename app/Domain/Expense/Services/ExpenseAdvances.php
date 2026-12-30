@@ -22,6 +22,7 @@ use App\Domain\Expense\Support\ExpenseSettings;
 use App\Domain\Experience\Services\SelfServiceLock;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Support\Money\IndianNumber;
 use App\Support\Numbering\NumberSeries;
 use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -132,7 +133,7 @@ final class ExpenseAdvances
                 // HROne parity XO-5: a partly dispensed advance still counts what may be paid out of it.
                 $exposure = round((float) $open->sum(fn (ExpenseAdvance $a) => $a->status === 'disbursed' ? (float) $a->outstanding + $a->remainingToDispense() : $a->baseAmount()), 2);
                 if ($exposure + $amountBase > $rules->maxOutstandingTotal + 0.004) {
-                    throw new ExpenseRuleViolation('Your expense advance policy allows at most '.number_format($rules->maxOutstandingTotal, 2).' across open advances; '.number_format($exposure, 2).' is already open.');
+                    throw new ExpenseRuleViolation('Your expense advance policy allows at most '.IndianNumber::format($rules->maxOutstandingTotal, 2).' across open advances; '.IndianNumber::format($exposure, 2).' is already open.');
                 }
             }
             $advance = new ExpenseAdvance([
@@ -158,7 +159,7 @@ final class ExpenseAdvances
             [$locked, $actor] = $this->decidable($advance, $actor, 'requested', 'approve');
             $approved = round($amount ?? (float) $locked->amount_base, 2);
             if ($approved <= 0 || $approved > (float) $locked->amount_base + 0.004) {
-                throw new ExpenseRuleViolation('Approve between 0.01 and the amount asked for ('.number_format((float) $locked->amount_base, 2).').');
+                throw new ExpenseRuleViolation('Approve between 0.01 and the amount asked for ('.IndianNumber::format((float) $locked->amount_base, 2).').');
             }
             $locked->withAuditReason($note)->update(['status' => 'approved', 'approved_amount' => $approved, 'decided_by' => $actor->id, 'decided_at' => now(), 'decision_note' => self::short($note)]);
             $this->audit->record(AuditAction::Approved, 'expense', $locked, reason: $note, actor: $actor, metadata: ['approved' => $approved]);
@@ -283,7 +284,7 @@ final class ExpenseAdvances
             $this->post($locked, 'disbursed', $amount, 'disbursed', $on, $reference, $note !== null ? mb_substr($note, 0, 255) : 'Dispensed outside payroll', null, $actor);
             $rules = $this->rulesFor($locked);
             $settleBy = $this->settleFrom($locked, $on)->addDays($rules->settleWithinDays);
-            $locked->withAuditReason('Dispensed: '.$reference.($partial ? ' ('.number_format($amount, 2).' of '.number_format($approved, 2).')' : ''))->update(['status' => 'disbursed', 'disbursement_channel' => 'bank', 'disbursed_on' => $on->toDateString(),
+            $locked->withAuditReason('Dispensed: '.$reference.($partial ? ' ('.IndianNumber::format($amount, 2).' of '.IndianNumber::format($approved, 2).')' : ''))->update(['status' => 'disbursed', 'disbursement_channel' => 'bank', 'disbursed_on' => $on->toDateString(),
                 'disbursement_reference' => $reference, 'disbursed_by' => $actor->id, 'settle_by' => $settleBy->toDateString(), 'recovery_due_on' => self::recoveryDueOn($rules, $settleBy)]
                 + ($partial ? ['dispensed_amount' => $amount] : []) + ($note !== null ? ['disbursement_note' => $note] : []));
             $this->tell('expense.advance_dispensed', $locked, ['amount' => $amount, 'reference' => $reference, 'settle_by' => $settleBy->toDateString()]);
@@ -313,7 +314,7 @@ final class ExpenseAdvances
         $count = ExpenseAdvanceEntry::query()->withoutGlobalScope(AccessScope::class)->where('expense_advance_id', $locked->id)->where('kind', 'disbursed')->count();
         $this->post($locked, 'disbursed', $amount, 'disbursed-'.($count + 1), $on, $reference, $note !== null ? mb_substr($note, 0, 255) : 'Further payout outside payroll', null, $actor);
         $paid = round((float) $locked->dispensed_amount + $amount, 2);
-        $locked->withAuditReason('Further payout: '.$reference.' ('.number_format($amount, 2).'; '.number_format($paid, 2).' of '.number_format((float) $locked->approved_amount, 2).' paid out)')
+        $locked->withAuditReason('Further payout: '.$reference.' ('.IndianNumber::format($amount, 2).'; '.IndianNumber::format($paid, 2).' of '.IndianNumber::format((float) $locked->approved_amount, 2).' paid out)')
             ->update(['dispensed_amount' => $paid]);
         $this->tell('expense.advance_dispensed', $locked, ['amount' => $amount, 'reference' => $reference, 'settle_by' => $locked->settle_by?->toDateString()]);
 
@@ -335,13 +336,13 @@ final class ExpenseAdvances
         $amount = round($amount, 2);
         if (! $this->partialDispense()) {
             if (abs($amount - $approved) > 0.004) {
-                throw new ExpenseRuleViolation('An advance is dispensed in full: '.number_format($approved, 2).'.');
+                throw new ExpenseRuleViolation('An advance is dispensed in full: '.IndianNumber::format($approved, 2).'.');
             }
 
             return round($approved, 2);
         }
         if ($amount <= 0 || $amount > $left + 0.004) {
-            throw new ExpenseRuleViolation('Pay out between 0.01 and what is left to dispense ('.number_format($left, 2).').');
+            throw new ExpenseRuleViolation('Pay out between 0.01 and what is left to dispense ('.IndianNumber::format($left, 2).').');
         }
 
         return $amount;
@@ -402,7 +403,7 @@ final class ExpenseAdvances
             $this->assertFree($locked, PayrollCommitments::RECOVERY, 'refunded');
             $amount = round($amount, 2);
             if ($amount <= 0 || $amount > (float) $locked->outstanding + 0.004) {
-                throw new ExpenseRuleViolation('A refund is between 0.01 and what is outstanding ('.number_format((float) $locked->outstanding, 2).').');
+                throw new ExpenseRuleViolation('A refund is between 0.01 and what is outstanding ('.IndianNumber::format((float) $locked->outstanding, 2).').');
             }
             if ($this->post($locked, 'refunded', -$amount, 'refund-'.substr(sha1(mb_strtolower($reference)), 0, 24), $on, $reference, $note ?? 'Refunded by the employee', null, $actor, $columns) === null) {
                 throw new ExpenseRuleViolation("A refund with the reference {$reference} is already recorded.");

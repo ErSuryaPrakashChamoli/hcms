@@ -50,7 +50,7 @@
                     @else
                         <span class="pos-prm-meta">
                             {{ $s['people'] }} {{ \Illuminate\Support\Str::plural('person', $s['people']) }}
-                            @if ($s['net'] !== null) · net {{ number_format($s['net'], 2) }}@endif
+                            @if ($s['net'] !== null) · net {{ \App\Support\Money\IndianNumber::format($s['net'], 2) }}@endif
                             @if ($s['exceptions'] > 0) · {{ $s['exceptions'] }} cannot be paid @endif
                             @if ($s['left_out'] > 0) · {{ $s['left_out'] }} left out @endif
                             @if ($s['skipped'] > 0) · {{ $s['skipped'] }} {{ \Illuminate\Support\Str::plural('check', $s['skipped']) }} skipped @endif

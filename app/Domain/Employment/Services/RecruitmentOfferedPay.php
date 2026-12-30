@@ -14,6 +14,7 @@ use App\Domain\Employment\Models\RecruitmentHandOver;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Lifecycle\Models\EmployeeTimelineEntry;
 use App\Domain\Lifecycle\Services\Timeline;
+use App\Support\Money\IndianNumber;
 
 /**
  * The pay agreed in the recruitment system, as a salary to assign here (owner, 2026-12-28: a salary approved in recruitment
@@ -116,7 +117,7 @@ final class RecruitmentOfferedPay
     {
         $notes = $handOver->offer_currency ? ["Offered in {$handOver->offer_currency}, for one year."] : [];
         if ((float) $handOver->offered_joining_bonus > 0) {
-            $notes[] = 'A joining bonus of '.number_format((float) $handOver->offered_joining_bonus, 2).' was also offered. It is paid once and is not part of the CTC.';
+            $notes[] = 'A joining bonus of '.IndianNumber::format((float) $handOver->offered_joining_bonus, 2).' was also offered. It is paid once and is not part of the CTC.';
         }
         if ($handOver->employee_id !== null && $handOver->salary_structure_id !== null
             && ! collect($this->matches->for($handOver->employee_id, $handOver->expected_joining_date))->contains(fn (StructureMatch $m) => $m->structure->id === $handOver->salary_structure_id)) {

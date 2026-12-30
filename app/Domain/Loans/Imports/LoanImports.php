@@ -13,6 +13,7 @@ use App\Domain\Loans\Models\Loan;
 use App\Domain\Loans\Services\Loans;
 use App\Domain\Payroll\Imports\PayrollImportCells;
 use App\Support\Imports\ReferenceGuide;
+use App\Support\Money\IndianNumber;
 
 /**
  * Data import DI-4 (Payroll → Loans): loans and salary advances raised on employees' behalf through Loans::request —
@@ -173,7 +174,7 @@ final class LoanImports extends RowImports
             $loan = $loans->markDisbursed($loan, $this->date($r['paid_out_on']), 'Paid out before or outside HumIQ ('.$this->label()." #{$import->getKey()})");
         }
 
-        return "Loan {$loan->number} {$loan->status}: EMI ".number_format((float) $loan->emi, 2).' from '.$loan->first_due_month;
+        return "Loan {$loan->number} {$loan->status}: EMI ".IndianNumber::format((float) $loan->emi, 2).' from '.$loan->first_due_month;
     }
 
     private function type(?string $value): ?string

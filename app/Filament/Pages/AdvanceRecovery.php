@@ -16,6 +16,7 @@ use App\Filament\Support\EmployeeFilters;
 use App\Filament\Support\Pages\Concerns\HasRegisterTools;
 use App\Filament\Support\Pages\RegisterTablePage;
 use App\Support\Csv\SpreadsheetCell;
+use App\Support\Money\IndianNumber;
 use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Carbon\CarbonImmutable;
@@ -354,7 +355,7 @@ class AdvanceRecovery extends RegisterTablePage
         }
 
         return $schedules->groupBy(fn (ExpenseAdvanceRecoverySchedule $s) => $s->recover_in->format('Y-m'))
-            ->map(fn (Collection $month) => $month->first()->monthLabel().' · '.number_format((float) $month->sum(fn ($s) => (float) $s->amount), 2))->implode('; ');
+            ->map(fn (Collection $month) => $month->first()->monthLabel().' · '.IndianNumber::format((float) $month->sum(fn ($s) => (float) $s->amount), 2))->implode('; ');
     }
 
     public function missedNote(int $employeeId): ?string
@@ -402,7 +403,7 @@ class AdvanceRecovery extends RegisterTablePage
             fputcsv($out, ['Employee code', 'Employee', 'Outstanding', 'Advances', 'Oldest settle-by', 'Scheduled recovery', 'Automatic recovery from', 'Last report submitted', 'Recovered so far']);
             foreach ($rows as $e) {
                 fputcsv($out, array_map(self::cell(...), [$e->employee_code, $e->person?->display_name, (float) $value($e, 'outstanding_total'), (int) $value($e, 'advances_count'),
-                    $date($e, 'oldest_settle_by'), $this->scheduledLabel((int) $e->id), $date($e, 'automatic_from'), $date($e, 'last_report_at'), (float) $value($e, 'recovered_total')]));
+                    $date($e, 'oldest_settle_by'), IndianNumber::forDownload(fn () => $this->scheduledLabel((int) $e->id)), $date($e, 'automatic_from'), $date($e, 'last_report_at'), (float) $value($e, 'recovered_total')]));
             }
         }
         rewind($out);

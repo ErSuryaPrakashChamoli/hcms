@@ -29,6 +29,7 @@ use App\Filament\Support\AttendanceActions;
 use App\Filament\Support\LeaveActions;
 use App\Filament\Support\RequestChrome;
 use App\Livewire\Attendance\DayDrawer;
+use App\Support\Money\IndianNumber;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Radio;
@@ -452,7 +453,7 @@ class AttendanceCalendar extends Page
                 ['label' => 'On duty / WFH', 'value' => $count('on_duty', 'wfh', 'field_duty'), 'tone' => 'on_duty'],
                 ['label' => 'Weekly offs', 'value' => $count('weekly_off'), 'tone' => 'weekly_off'],
                 ['label' => 'Holidays', 'value' => $count('holiday'), 'tone' => 'holiday'],
-                ['label' => 'Paid days', 'value' => rtrim(rtrim(number_format(max(0, (float) ($summary['paid_days'] ?? 0) - (float) ($summary['penalty_days'] ?? 0)), 1), '0'), '.'), 'tone' => 'paid'],
+                ['label' => 'Paid days', 'value' => rtrim(rtrim(IndianNumber::format(max(0, (float) ($summary['paid_days'] ?? 0) - (float) ($summary['penalty_days'] ?? 0)), 1), '0'), '.'), 'tone' => 'paid'],
                 ['label' => 'Late minutes', 'value' => (int) ($summary['late_minutes'] ?? 0), 'tone' => 'late'],
                 ['label' => 'Penalty days', 'value' => (float) ($summary['penalty_days'] ?? 0), 'tone' => 'penalty'],
             ]),

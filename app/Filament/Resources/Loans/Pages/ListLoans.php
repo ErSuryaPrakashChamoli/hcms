@@ -12,6 +12,7 @@ use App\Filament\Support\Pages\PeopleListRecords;
 use App\Filament\Support\PayrollRegisters;
 use App\Filament\Support\RequestChrome;
 use App\Filament\Support\TimeOfficeRegisters;
+use App\Support\Money\IndianNumber;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -72,7 +73,7 @@ class ListLoans extends PeopleListRecords
                 $guarantors = Employee::query()->whereIn('id', array_map('intval', (array) ($data['guarantor_ids'] ?? [])))->get()->sortBy(fn (Employee $g) => array_search($g->id, array_map('intval', (array) $data['guarantor_ids']), true))->values();
                 $loan = app(Loans::class)->request($employee, $data['loan_type'], (float) $data['principal'], (int) $data['installments'], $data['reason'], auth()->user(),
                     $guarantors->first(), $data['first_due_month'], $guarantors->slice(1)->values()->all());
-                RequestChrome::confirmed('loan', $loan, "Loan {$loan->number} sent for approval", 'About '.number_format((float) $loan->emi, 2).' a month.'.($loan->exceptionSummary() !== null ? ' Beyond the loan policy: the approver decides.' : ''));
+                RequestChrome::confirmed('loan', $loan, "Loan {$loan->number} sent for approval", 'About '.IndianNumber::format((float) $loan->emi, 2).' a month.'.($loan->exceptionSummary() !== null ? ' Beyond the loan policy: the approver decides.' : ''));
             } catch (RuntimeException $e) {
                 Notification::make()->danger()->title('Not sent')->body($e->getMessage())->send();
             }

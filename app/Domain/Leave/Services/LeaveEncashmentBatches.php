@@ -19,6 +19,7 @@ use App\Domain\Leave\Support\PayMonth;
 use App\Domain\Organisation\Enums\ActiveStatus;
 use App\Domain\Platform\Services\SettingsRepository;
 use App\Domain\Workflow\Support\DelegatedDecision;
+use App\Support\Money\IndianNumber;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
@@ -408,7 +409,7 @@ final class LeaveEncashmentBatches
     /** "3 days", "0.5 day", "1 day". */
     public static function days(float $days): string
     {
-        return rtrim(rtrim(number_format($days, 2), '0'), '.').' '.($days == 1.0 || $days == 0.5 ? 'day' : 'days');
+        return rtrim(rtrim(IndianNumber::format($days, 2), '0'), '.').' '.($days == 1.0 || $days == 0.5 ? 'day' : 'days');
     }
 
     /** @return array{status: string, days?: float, encashment_id?: int, reason?: string} */

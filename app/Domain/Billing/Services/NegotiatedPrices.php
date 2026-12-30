@@ -94,7 +94,7 @@ final class NegotiatedPrices
             throw new RuntimeException('A negotiated price is zero or more.');
         }
         if ($minimumQuantity < 0 || $minimumQuantity > 1000000 || ($minimumQuantity > 0 && $price->basis !== PricingBasis::PerActiveEmployee)) {
-            throw new RuntimeException('A minimum quantity (0 to 1,000,000 employees) applies only to a per-employee deal.');
+            throw new RuntimeException('A minimum quantity (0 to 10,00,000 employees) applies only to a per-employee deal.');
         }
         $discount = blank($discountPercent) ? null : trim((string) $discountPercent);
         if ($discount !== null && (preg_match('/^\d{1,3}(\.\d{1,4})?$/', $discount) !== 1 || BigDecimal::of($discount)->isGreaterThanOrEqualTo(100))) {
