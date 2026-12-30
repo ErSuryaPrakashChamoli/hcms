@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Employee codes. A hire uses its company's series (EmployeeCodeSeries), else the tenant's default series; HROne setup
  * parity: a series for the hire's employment type comes first (company + type, company, type for all companies, default).
+ * A company whose only series names another employment type still uses it: its people never get codes from outside it.
  * A tenant with no series at all keeps the settings pattern (employee.code.prefix + padding, counted in
  * employee_code_sequences, seeded from the highest existing code the first time).
  * Concurrency-safe: the counter row is locked while a number is taken, and the unique index on employees guarantees
@@ -48,31 +49,38 @@ final class EmployeeCodeGenerator
     /** What this series would issue now, without taking it. */
     public function previewOf(EmployeeCodeSeries $series): string
     {
-        return $series->format($this->firstFree($series->format(...), max(1, $series->next_number)));
+        return $this->firstCodeOf($series);
     }
 
-    /** The first code a series being set up would issue: as saving it would, it starts past the highest code already in its pattern. */
+    /** The first code a series, saved or being set up, would issue: past the highest code already in its pattern. */
     public function firstCodeOf(EmployeeCodeSeries $series): string
     {
-        return $series->format($this->firstFree($series->format(...), max(1, (int) $series->next_number, $this->highestInPattern($series->prefix, $series->suffix) + 1)));
+        return $series->format($this->nextNumber($series));
+    }
+
+    /** Codes uploaded or typed after the series was set up do not move its counter, so the highest one is looked up here. */
+    private function nextNumber(EmployeeCodeSeries $series): int
+    {
+        return $this->firstFree($series->format(...), max(1, (int) $series->next_number, $this->highestInPattern($series->prefix, $series->suffix) + 1));
     }
 
     /**
      * The series a hire into this company (and employment type) uses: company + type, the company's own, the type's for all
-     * companies, else the tenant default; null when the tenant has none of them.
+     * companies, else the tenant default, else the company's only series though it names another type; null when none of
+     * them exists (several series for other types: which one is meant cannot be told).
      */
     public function seriesFor(?int $companyId, ?int $employmentTypeId = null, string $purpose = EmployeeCodeSeries::EMPLOYEE): ?EmployeeCodeSeries
     {
         $candidates = EmployeeCodeSeries::query()->where('purpose', $purpose)
             ->where(fn ($q) => $q->whereNull('company_id')->when($companyId !== null, fn ($q) => $q->orWhere('company_id', $companyId)))
-            ->where(fn ($q) => $q->whereNull('employment_type_id')->when($employmentTypeId !== null, fn ($q) => $q->orWhere('employment_type_id', $employmentTypeId)))
             ->orderBy('id')->get();
         $pick = fn (?int $company, ?int $type) => $candidates->first(fn (EmployeeCodeSeries $s) => $s->company_id === $company && $s->employment_type_id === $type);
 
         return ($companyId !== null && $employmentTypeId !== null ? $pick($companyId, $employmentTypeId) : null)
             ?? ($companyId !== null ? $pick($companyId, null) : null)
             ?? ($employmentTypeId !== null ? $pick(null, $employmentTypeId) : null)
-            ?? $pick(null, null);
+            ?? $pick(null, null)
+            ?? ($companyId !== null && ($own = $candidates->where('company_id', $companyId))->count() === 1 ? $own->first() : null);
     }
 
     /** Whether a code may be typed by hand when hiring into this company (and type): yes unless its series says otherwise. */
@@ -115,7 +123,7 @@ final class EmployeeCodeGenerator
     {
         return DB::transaction(function () use ($series) {
             $locked = EmployeeCodeSeries::query()->whereKey($series->getKey())->lockForUpdate()->firstOrFail();
-            $number = $this->firstFree($locked->format(...), max(1, $locked->next_number));
+            $number = $this->nextNumber($locked);
             // The counter moving is not a configuration change: no audit row per hire (the hire that takes the code is audited).
             DB::table('employee_code_series')->where('id', $locked->getKey())->update(['next_number' => $number + 1, 'updated_at' => now()]);
 

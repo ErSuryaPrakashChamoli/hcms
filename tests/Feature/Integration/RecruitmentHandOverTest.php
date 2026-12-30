@@ -307,6 +307,18 @@ it('makes the employee code when HR marks the joiner as joined, and tells RMS wi
         ->and($series->fresh()->next_number)->toBe(636);
 });
 
+it('follows the company\'s series when it names another employment type and codes were uploaded after it was set up', function () {
+    EmployeeCodeSeries::query()->create(['company_id' => $this->company->id, 'employment_type_id' => EmploymentType::factory()->create(['name' => 'Series type'])->id, 'prefix' => 'ME', 'digits' => 4]);
+    Employee::factory()->create(['employee_code' => 'ME0301']);
+    ($this->send)('evt-1', 'offer.released', rmsPayload());
+    $employee = ($this->joiner)();
+    expect($employee->employee_code)->toStartWith('TEMP-');
+
+    app(ConfirmJoiningAction::class)->handle(rmsDetailsChecked($employee), today(), 'Joined');
+
+    expect($employee->fresh()->employee_code)->toBe('ME0302');
+});
+
 it('numbers temporary IDs by the series of the company handed over into, else the default one, else the hand-over', function () {
     ($this->send)('evt-1', 'offer.released', rmsPayload());
     expect(($this->joiner)())->employee_code->toMatch('/^TEMP-\d{5}$/')->code_is_temporary->toBeTrue();

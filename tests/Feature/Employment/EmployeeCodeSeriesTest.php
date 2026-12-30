@@ -8,6 +8,7 @@ use App\Domain\Employment\Models\EmployeeCodeSeries;
 use App\Domain\Employment\Services\EmployeeCodeGenerator;
 use App\Domain\Identity\Services\AccessScopes;
 use App\Domain\Organisation\Models\Company;
+use App\Domain\Organisation\Models\EmploymentType;
 use App\Filament\Resources\EmployeeCodeSeries\EmployeeCodeSeriesResource;
 use App\Filament\Resources\EmployeeCodeSeries\Pages\ManageEmployeeCodeSeries;
 use App\Filament\Resources\Employees\Pages\CreateEmployee;
@@ -65,6 +66,32 @@ it('previews without taking the number, skips codes typed by hand, and continues
 
     hireInto($this->india, ['employee_code' => 'MKT-00042-IN']);
     expect(hireInto($this->india)->employee_code)->toBe('MKT-00043-IN');
+});
+
+it('continues past codes uploaded after the series was set up', function () {
+    $series = EmployeeCodeSeries::create(['company_id' => $this->india->id, 'prefix' => 'ME', 'digits' => 4]);
+    hireInto($this->india, ['employee_code' => 'ME0301']);
+
+    expect($series->fresh()->next_number)->toBe(1)
+        ->and(app(EmployeeCodeGenerator::class)->preview($this->india->id))->toBe('ME0302')
+        ->and(hireInto($this->india)->employee_code)->toBe('ME0302')
+        ->and(hireInto($this->india)->employee_code)->toBe('ME0303');
+});
+
+it('uses a company\'s only series for people of another employment type, and none of several', function () {
+    [$fullTime, $contract, $probation] = EmploymentType::factory()->count(3)->create()->all();
+    $codes = app(EmployeeCodeGenerator::class);
+    EmployeeCodeSeries::create(['company_id' => $this->india->id, 'employment_type_id' => $fullTime->id, 'prefix' => 'ME', 'digits' => 4]);
+
+    expect($codes->preview($this->india->id, $probation->id))->toBe('ME0001')
+        ->and($codes->preview($this->india->id))->toBe('ME0001')
+        ->and($codes->preview($this->uk->id, $probation->id))->toBe('EMP00001');
+
+    EmployeeCodeSeries::create(['company_id' => $this->india->id, 'employment_type_id' => $contract->id, 'prefix' => 'MC', 'digits' => 4]);
+    expect($codes->seriesFor($this->india->id, $probation->id))->toBeNull();
+
+    EmployeeCodeSeries::create(['company_id' => null, 'prefix' => 'GRP', 'digits' => 4]);
+    expect($codes->preview($this->india->id, $probation->id))->toBe('GRP0001');
 });
 
 it('refuses a code already held in the tenant, in any company and ignoring case', function () {

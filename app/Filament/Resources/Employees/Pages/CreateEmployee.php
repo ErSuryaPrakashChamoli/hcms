@@ -440,7 +440,7 @@ class CreateEmployee extends PeopleCreateRecord
 
         return match (true) {
             $series === null => 'No code series is set up, so the default pattern is used.'.$taken.$byType,
-            $series->employment_type_id !== null => 'Series '.$series->pattern().' for '.$series->employmentType?->name.($series->company_id === null ? '' : ' of '.$series->company?->name).'.'.$taken,
+            $series->employment_type_id !== null && $series->employment_type_id === $employmentTypeId => 'Series '.$series->pattern().' for '.$series->employmentType?->name.($series->company_id === null ? '' : ' of '.$series->company?->name).'.'.$taken,
             $series->company_id === null => 'Default series '.$series->pattern().'.'.$taken.$byType,
             default => 'Series '.$series->pattern().' of '.$series->company?->name.'.'.$taken.$byType,
         };
