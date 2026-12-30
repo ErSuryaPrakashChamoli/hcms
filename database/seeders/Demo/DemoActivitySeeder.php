@@ -212,11 +212,24 @@ class DemoActivitySeeder extends Seeder
                 continue;
             }
             // $fromAgo >= $toAgo: the first day is the earlier one.
-            $request = $this->requestLeave($employee, $this->today->subWeekdays($fromAgo)->toDateString(), $this->today->subWeekdays($toAgo)->toDateString(), "{$why} (".self::REASON.')');
+            $request = $this->requestLeave($employee, $this->workingDaysAgo($fromAgo), $this->workingDaysAgo($toAgo), "{$why} (".self::REASON.')');
             if ($request !== null && $request->status === 'pending') {
                 app(Leaves::class)->approve($request, 'Approved. Take care.', $this->managerUser($employee) ?? $this->admin);
             }
         }
+    }
+
+    /** The date that many working days before today: weekends and holidays are not counted, as leave cannot be taken on them. */
+    private function workingDaysAgo(int $days): string
+    {
+        $holidays = Holiday::query()->whereDate('date', '<', $this->today)->pluck('date')->map(fn ($d) => CarbonImmutable::parse($d)->toDateString())->flip();
+        $date = $this->today;
+        while ($days > 0) {
+            $date = $date->subWeekday();
+            $days -= isset($holidays[$date->toDateString()]) ? 0 : 1;
+        }
+
+        return $date->toDateString();
     }
 
     /**

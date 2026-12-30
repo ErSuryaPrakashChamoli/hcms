@@ -21,9 +21,10 @@ class TransferRecruitmentDocuments implements ShouldBeUnique, ShouldQueue, Tenan
 {
     use Queueable;
 
-    private const WAITS = [60, 300, 900];
-
     public int $tries = 4;
+
+    /** @var list<int> */
+    public array $backoff = [60, 300, 900];
 
     /** An error of our own is not repeated: only release() uses the tries. */
     public int $maxExceptions = 1;
@@ -54,7 +55,7 @@ class TransferRecruitmentDocuments implements ShouldBeUnique, ShouldQueue, Tenan
         if ($handOver === null) {
             return;
         }
-        $wait = $this->job === null || $this->job instanceof SyncJob ? null : self::WAITS[$this->attempts() - 1] ?? null;
+        $wait = $this->job === null || $this->job instanceof SyncJob ? null : $this->backoff[$this->attempts() - 1] ?? null;
         if ($documents->transfer($handOver, isLastTry: $wait === null)['again'] > 0) {
             $this->release($wait);
         }
