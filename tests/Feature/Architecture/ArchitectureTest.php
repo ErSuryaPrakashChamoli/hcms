@@ -526,7 +526,8 @@ it('computes money without floats or FX, and keeps provider code inside its adap
     $money = collect(appFilesMatching('/./'))->filter(fn (string $f) => preg_match('#^app/(Domain/(Billing|Tax|Payments)|Support/Money)/#', $f) === 1);
     $code = fn (string $f) => preg_replace('#//[^\n]*|/\*.*?\*/#s', '', file_get_contents(base_path($f)));
     expect($money->filter(fn (string $f) => preg_match('/\(float\)|floatval\(|\bround\(|number_format\(|\bfloat \$/', $code($f)) === 1)->values()->all())
-        ->toBe(['app/Support/Money/MoneyFormatter.php'])                                    // display only, bounded to exact magnitudes
+        // Display only: Indian grouping of a number already worked out, and amounts bounded to exact magnitudes.
+        ->toBe(['app/Support/Money/IndianNumber.php', 'app/Support/Money/MoneyFormatter.php'])
         ->and($money->filter(fn (string $f) => preg_match('/CurrencyRates|exchange_rates|ExchangeRate/', $code($f)) === 1)->values()->all())->toBe([])
         ->and(appFilesMatching('/Providers.(SandboxProvider|ManualBankTransferProvider|RazorpayProvider)\\b/'))->toBe(['app/Domain/Payments/Services/ProviderRegistry.php'])
         // Only the Razorpay adapter talks HTTP to a provider (SaaS.7 completion: test mode only).

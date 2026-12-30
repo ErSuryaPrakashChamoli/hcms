@@ -6981,16 +6981,16 @@ summary.pos-pay-line:focus-visible { outline: 2px solid var(--pos-focus); outlin
 }
 .pos-beside-side .pos-doc { --pos-doc-h: var(--pos-doc-room) !important; }
 .pos-doc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
-.pos-doc-pick { flex: 1; min-width: 0; font-size: 0.875rem; color: inherit; background-color: var(--pos-surface); border: 1px solid var(--pos-border); border-radius: 8px; padding: 6px 32px 6px 10px; text-overflow: ellipsis; }
-.pos-doc-pdf { display: block; width: 100%; height: var(--pos-doc-h); border: 0; border-radius: 8px; background: var(--pos-canvas); }
+.pos-doc-pick { flex: 1; min-width: 0; font-size: var(--pos-fs-body); color: inherit; background-color: var(--pos-surface); border: 1px solid var(--pos-border); border-radius: var(--pos-radius-md); padding: 6px 32px 6px 10px; text-overflow: ellipsis; }
+.pos-doc-pdf { display: block; width: 100%; height: var(--pos-doc-h); border: 0; border-radius: var(--pos-radius-md); background: var(--pos-canvas); }
 .pos-doc-picture { position: relative; }
-.pos-doc-tools { position: absolute; top: 8px; right: 8px; z-index: 1; display: flex; gap: 8px; padding: 6px 10px; background: var(--pos-surface); border: 1px solid var(--pos-border); border-radius: 8px; }
-.pos-doc-scroll { height: var(--pos-doc-h); overflow: auto; border-radius: 8px; background: var(--pos-canvas); }
+.pos-doc-tools { position: absolute; top: 8px; right: 8px; z-index: 1; display: flex; gap: 8px; padding: 6px 10px; background: var(--pos-surface); border: 1px solid var(--pos-border); border-radius: var(--pos-radius-md); }
+.pos-doc-scroll { height: var(--pos-doc-h); overflow: auto; border-radius: var(--pos-radius-md); background: var(--pos-canvas); }
 .pos-doc-sheet img { display: block; width: 100%; height: auto; }
 .pos-doc-sheet.is-turned { aspect-ratio: 1; }
 .pos-doc-sheet.is-turned img { height: 100%; object-fit: contain; }
-.pos-doc-sheet p { padding: 24px; font-size: 0.875rem; }
-.pos-doc-none { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 12rem; font-size: 0.875rem; text-align: center; }
+.pos-doc-sheet p { padding: 24px; font-size: var(--pos-fs-body); }
+.pos-doc-none { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 12rem; font-size: var(--pos-fs-body); text-align: center; }
 @media (min-width: 1280px) {
     .pos-beside.is-open { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; }
     .pos-beside-side { order: 0; --pos-doc-room: calc(100dvh - var(--pos-sticky-top) - 150px); }
