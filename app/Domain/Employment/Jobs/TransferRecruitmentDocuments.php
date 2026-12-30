@@ -10,13 +10,23 @@ use App\Support\Tenancy\Jobs\TenantAwareJob;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Jobs\SyncJob;
 
-/** RMS integration: fetches a hand-over's queued documents (RecruitmentDocuments::transfer), outside the event's transaction. */
+/**
+ * RMS integration: fetches a hand-over's queued documents (RecruitmentDocuments::transfer), outside the event's transaction.
+ * A recruitment system that cannot be reached is tried again after 1, 5 and 15 minutes, before the links expire; only then
+ * is the document reported as not taken.
+ */
 class TransferRecruitmentDocuments implements ShouldBeUnique, ShouldQueue, TenantAwareJob
 {
     use Queueable;
 
-    public int $tries = 1;
+    private const WAITS = [60, 300, 900];
+
+    public int $tries = 4;
+
+    /** An error of our own is not repeated: only release() uses the tries. */
+    public int $maxExceptions = 1;
 
     public int $timeout = 300;
 
@@ -41,8 +51,12 @@ class TransferRecruitmentDocuments implements ShouldBeUnique, ShouldQueue, Tenan
     public function handle(RecruitmentDocuments $documents): void
     {
         $handOver = RecruitmentHandOver::query()->withoutGlobalScope(AccessScope::class)->find($this->handOverId);
-        if ($handOver !== null) {
-            $documents->transfer($handOver);
+        if ($handOver === null) {
+            return;
+        }
+        $wait = $this->job === null || $this->job instanceof SyncJob ? null : self::WAITS[$this->attempts() - 1] ?? null;
+        if ($documents->transfer($handOver, isLastTry: $wait === null)['again'] > 0) {
+            $this->release($wait);
         }
     }
 }

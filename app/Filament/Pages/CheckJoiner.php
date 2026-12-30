@@ -15,6 +15,7 @@ use App\Domain\Employment\Services\JoinerChecks;
 use App\Domain\Employment\Services\JoinerRecord;
 use App\Domain\Employment\Services\ProfileChangeGuard;
 use App\Domain\Employment\Services\RecruitmentDetails;
+use App\Domain\Employment\Services\RecruitmentDocuments;
 use App\Domain\Employment\Services\SensitiveAccessAuditor;
 use App\Domain\Employment\Services\UpcomingJoiners as Joiners;
 use App\Domain\Employment\Support\DetailsInWords;
@@ -158,6 +159,29 @@ class CheckJoiner extends Page
     public function showsDocuments(): bool
     {
         return DocumentsRelationManager::canViewForRecord($this->joiner(), static::class);
+    }
+
+    /**
+     * What recruitment sent that is not on file (yet), so that nobody is marked as joined with a letter missing unnoticed.
+     *
+     * @return list<array{document: string, problem: string, fetchable: bool}>
+     */
+    public function notReceived(): array
+    {
+        $handOver = $this->showsDocuments() ? RecruitmentHandOver::forEmployee($this->joiner()) : null;
+
+        return $handOver === null ? [] : app(RecruitmentDocuments::class)->notReceived($handOver);
+    }
+
+    public function fetchDocumentsAction(): Action
+    {
+        return Action::make('fetchDocuments')->label('Fetch again')->icon('heroicon-m-arrow-path')->size('sm')->color('warning')
+            ->visible(fn () => in_array(true, array_column($this->notReceived(), 'fetchable'), true))
+            ->action(function () {
+                $handOver = RecruitmentHandOver::forEmployee($this->joiner());
+                $count = $handOver === null ? 0 : app(RecruitmentDocuments::class)->retry($handOver);
+                Notification::make()->success()->title($count === 0 ? 'Nothing to fetch' : "{$count} being fetched")->body($count === 0 ? null : 'Open this page again in a minute.')->send();
+            });
     }
 
     #[On(DocumentsRelationManager::CHANGED)]

@@ -13,6 +13,7 @@ use App\Domain\Notifications\Services\Notifier;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -21,6 +22,7 @@ use Throwable;
  * the onboarding can start without asking recruitment again.
  *
  * - received(): everyone who moves employees through the lifecycle (employee.lifecycle) and may see this employee.
+ * - lateDocuments(): the same people, when documents follow for someone who has joined.
  * - parked(): an event HumIQ cannot apply until a question is answered (its own, or that of an earlier event of the same
  *   application), to those who answer it (integration.manage).
  *
@@ -49,6 +51,15 @@ final class RecruitmentHandOverNotices
         };
         $this->send(fn (User $u) => $u->hasPermission('employee.lifecycle') && (int) $u->id !== (int) $employee->user_id && $this->scopes->allows($u, $employee),
             $subject, fn () => $this->body($handOver, $employee, $system, $name, $formal, $received, $notes), 'employee.recruitment_handed_over', $employee);
+    }
+
+    /** Letters and proofs sent for someone who has already joined: they only have to be verified. */
+    public function lateDocuments(Employee $employee, IntegrationSystem $system, int $count): void
+    {
+        $name = (string) ($employee->person()->first()?->display_name ?? $employee->employee_code);
+        $this->send(fn (User $u) => $u->hasPermission('employee.lifecycle') && (int) $u->id !== (int) $employee->user_id && $this->scopes->allows($u, $employee),
+            "Documents to verify: {$name}", fn () => "{$system->name} sent {$count} more ".Str::plural('document', $count)." for {$name} ({$employee->employee_code}), who has already joined. Nothing else of their record changes.\n"
+                .'Verify them on the employee\'s Documents once they are on file.', 'employee.recruitment_documents_late', $employee);
     }
 
     /** @param  list<string>  $reasons  why it waits, in words (RecruitmentAcknowledgements::REASONS) */

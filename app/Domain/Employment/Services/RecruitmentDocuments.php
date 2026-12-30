@@ -9,11 +9,13 @@ use App\Domain\Employment\Jobs\TransferRecruitmentDocuments;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\RecruitmentHandOver;
 use App\Domain\Employment\Support\RecruitmentOffer;
+use App\Domain\Employment\Support\RecruitmentSystemBusy;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Integration\Models\InboundEvent;
 use App\Support\Http\SafeHttp;
 use App\Support\Http\UnsafeOutboundUrl;
 use App\Support\Storage\FileSafety;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -49,6 +51,12 @@ final class RecruitmentDocuments
         'photo' => ['PHOTOGRAPH', 'Passport-size photograph'],
     ];
 
+    /**
+     * What is still taken once the person has joined (RMS owner, 2026-12-30: letters verified in the recruitment system after
+     * the hand-over never reached HR). Each waits for HR's verification; nothing else of the record changes.
+     */
+    public const AFTER_JOINING = ['offer_letter', 'id_proof', 'photo_id', 'address_proof', 'education_certificate', 'experience_letter', 'relieving_letter'];
+
     /** Never taken from a recruitment system, whatever it sends. */
     public const REFUSED = ['salary_slip', 'salary_slips', 'payslip', 'bank_details', 'bank_proof', 'bank_statement', 'salary_statement', 'cancelled_cheque'];
 
@@ -57,31 +65,34 @@ final class RecruitmentDocuments
     /**
      * Lists the event's documents on the hand-over and fetches them after commit (only for a hand-over with an employee).
      *
-     * @param  ?string  $only  the one type taken, for someone who has joined; the others are left out, not refused
+     * One file may be several documents: a scan sent as both the experience and the relieving letter is kept under each.
+     *
+     * @param  ?list<string>  $only  the types taken, for someone who has joined; the others are left out, not refused
      */
-    public function queue(RecruitmentHandOver $handOver, InboundEvent $event, RecruitmentOffer $offer, ?string $only = null): int
+    public function queue(RecruitmentHandOver $handOver, InboundEvent $event, RecruitmentOffer $offer, ?array $only = null): int
     {
         if ($handOver->employee_id === null || ($offer->documents === [] && $offer->documentProblems === [])) {
             return 0;
         }
         $list = (array) ($handOver->documents ?? []);
-        $known = collect($list)->pluck('sha256')->filter()->all();
+        $known = collect($list)->filter(fn ($d) => is_array($d) && filled($d['sha256'] ?? null))->map(self::key(...))->all();
         $seen = [];
         $queued = 0;
         foreach ($offer->documents as $index => $doc) {
-            if ($only !== null && $doc['type'] !== $only) {
+            if ($only !== null && ! in_array($doc['type'], $only, true)) {
                 continue;
             }
-            if (in_array($doc['sha256'], $seen, true)) {
+            $key = self::key($doc);
+            if (in_array($key, $seen, true)) {
                 continue; // listed twice in this event
             }
-            $seen[] = $doc['sha256'];
-            if (in_array($doc['sha256'], $known, true)) {
+            $seen[] = $key;
+            if (in_array($key, $known, true)) {
                 // The same file again (a revision re-sends the offer's documents): a file already stored or refused is not
                 // taken twice. One whose earlier link failed (links expire within a day) or was never used is fetched
                 // through this event's fresh link: asking the recruitment system to send it again is how HR recovers it.
                 foreach ($list as $i => $entry) {
-                    if (($entry['sha256'] ?? null) === $doc['sha256'] && in_array($entry['status'] ?? null, ['failed', 'queued'], true)) {
+                    if (filled($entry['sha256'] ?? null) && self::key($entry) === $key && in_array($entry['status'] ?? null, ['failed', 'queued'], true)) {
                         $list[$i] = array_merge($entry, ['event_id' => (int) $event->id, 'index' => $index, 'status' => 'queued', 'problem' => null]
                             + array_intersect_key($doc, array_flip(['id'])));
                         $queued++;
@@ -90,7 +101,7 @@ final class RecruitmentDocuments
 
                 continue;
             }
-            $known[] = $doc['sha256'];
+            $known[] = $key;
             $status = in_array($doc['type'], self::REFUSED, true) ? ['status' => 'refused', 'problem' => 'Salary and bank documents are never taken from a recruitment system.']
                 : (! array_key_exists($doc['type'], self::TYPES) ? ['status' => 'refused', 'problem' => "Document type '{$doc['type']}' is not one HumIQ takes."] : ['status' => 'queued']);
             // The sender's own id, declared type and size, and whether it says it verified the file: shown to HR, never trusted
@@ -100,7 +111,7 @@ final class RecruitmentDocuments
             $queued += $status['status'] === 'queued' ? 1 : 0;
         }
         foreach ($offer->documentProblems as $problem) {
-            if ($only !== null && $problem['type'] !== $only) {
+            if ($only !== null && ! in_array($problem['type'], $only, true)) {
                 continue;
             }
             $list[] = ['type' => $problem['type'], 'file_name' => null, 'sha256' => null, 'event_id' => (int) $event->id, 'status' => 'refused', 'problem' => $problem['problem']];
@@ -115,10 +126,15 @@ final class RecruitmentDocuments
         return $queued;
     }
 
-    /** Fetches every queued document of the hand-over. @return array{stored: int, failed: int} */
-    public function transfer(RecruitmentHandOver $handOver): array
+    /**
+     * Fetches every queued document of the hand-over.
+     *
+     * @param  bool  $isLastTry  false: a document the recruitment system could not send just now stays queued (`again`)
+     * @return array{stored: int, failed: int, again: int}
+     */
+    public function transfer(RecruitmentHandOver $handOver, bool $isLastTry = true): array
     {
-        $out = ['stored' => 0, 'failed' => 0];
+        $out = ['stored' => 0, 'failed' => 0, 'again' => 0];
         $employee = AccessScope::withoutScoping(fn () => Employee::query()->find($handOver->employee_id));
         if ($employee === null) {
             return $out;
@@ -141,13 +157,27 @@ final class RecruitmentDocuments
                 $list[$i] = array_merge($entry, ['status' => 'stored', 'document_id' => (int) $document->id, 'problem' => null, 'at' => now()->toIso8601String()]);
                 $out['stored']++;
             } catch (Throwable $e) {
-                $list[$i] = array_merge($entry, ['status' => 'failed', 'problem' => Str::limit(self::safeMessage($e, $url), 250), 'at' => now()->toIso8601String()]);
-                $out['failed']++;
+                $isTriedAgain = ! $isLastTry && ($e instanceof ConnectionException || $e instanceof RecruitmentSystemBusy);
+                $list[$i] = array_merge($entry, ['status' => $isTriedAgain ? 'queued' : 'failed', 'problem' => Str::limit(self::safeMessage($e, $url), 250), 'at' => now()->toIso8601String()]);
+                $out[$isTriedAgain ? 'again' : 'failed']++;
             }
             $handOver->forceFill(['documents' => $list])->save();
         }
 
         return $out;
+    }
+
+    /**
+     * The documents recruitment sent that are not on file: what each is and why.
+     *
+     * @return list<array{document: string, problem: string, fetchable: bool}>
+     */
+    public function notReceived(RecruitmentHandOver $handOver): array
+    {
+        return collect((array) ($handOver->documents ?? []))
+            ->filter(fn ($d) => is_array($d) && (in_array($d['status'] ?? null, ['failed', 'refused'], true) || (($d['status'] ?? null) === 'queued' && filled($d['problem'] ?? null))))
+            ->map(fn (array $d) => ['document' => self::TYPES[$d['type'] ?? ''][1] ?? Str::headline((string) ($d['type'] ?? 'Document')),
+                'problem' => (string) ($d['problem'] ?? ''), 'fetchable' => $d['status'] === 'failed'])->values()->all();
     }
 
     /** HR: fetch the failed documents again (the recruitment system's links expire within a day). */
@@ -174,6 +204,9 @@ final class RecruitmentDocuments
     {
         $maxBytes = 1024 * (int) config('humiq.documents.max_kb', 10240);
         $response = $this->http->to($url)->timeout(30)->withHeaders(['Accept' => '*/*', 'User-Agent' => 'HumIQ-Integrations/1.0'])->get($url);
+        if ($response->status() === 429 || $response->serverError()) {
+            throw new RecruitmentSystemBusy('The recruitment system answered HTTP '.$response->status().' (try again later).');
+        }
         if (! $response->successful()) {
             throw new RuntimeException('The recruitment system answered HTTP '.$response->status().match ($response->status()) {
                 410 => ' (the file was changed or removed there after the hand-over: ask for it again).',
@@ -222,19 +255,25 @@ final class RecruitmentDocuments
         return $type?->getRawOriginal('status') === 'active' ? $type : null;
     }
 
-    /** The link of a listed document, read from the (encrypted) event payload; matched by fingerprint. */
+    /** A document is known by its content and by what the sender says it is. @param  array<string, mixed>  $doc */
+    private static function key(array $doc): string
+    {
+        return ($doc['type'] ?? '').'|'.($doc['sha256'] ?? '');
+    }
+
+    /** The link of a listed document, read from the (encrypted) event payload; matched by fingerprint, its own type first. */
     private static function urlFor(mixed $payload, array $entry): ?string
     {
         if (! is_array($payload)) {
             return null;
         }
-        foreach ((array) ($payload['documents'] ?? []) as $doc) {
-            if (is_array($doc) && is_string($doc['url'] ?? null) && strtolower((string) ($doc['sha256'] ?? '')) === $entry['sha256']) {
-                return trim($doc['url']);
-            }
-        }
+        $links = array_filter((array) ($payload['documents'] ?? []), fn ($doc) => is_array($doc) && is_string($doc['url'] ?? null)
+            && strtolower((string) ($doc['sha256'] ?? '')) === $entry['sha256']);
+        // The same file under two types has two links: the sender sees by them which of the two arrived.
+        $own = array_filter($links, fn (array $doc) => is_string($doc['type'] ?? null) && mb_strtolower(trim($doc['type'])) === $entry['type']);
+        $link = array_first($own) ?? array_first($links);
 
-        return null;
+        return $link === null ? null : trim($link['url']);
     }
 
     private static function fileName(string $name): string

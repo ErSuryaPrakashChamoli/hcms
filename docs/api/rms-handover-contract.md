@@ -110,7 +110,7 @@ What HumIQ does with it:
 |---|---|
 | Not seen before, or offer events received but no joiner yet | Records the hand-over and creates the upcoming joiner (pre-boarding), whatever the connection's trigger |
 | Joiner exists | Records the hand-over; brings the joiner up to date as an `offer.revised` would, and the candidate's details as a `candidate.updated` would |
-| Joiner already joined | Accepted, but HumIQ keeps the record as it is. Only a document of type `offer_letter` is still taken (the letter the candidate signed), pending HR's verification |
+| Joiner already joined | Accepted, but HumIQ keeps the record as it is. Only letters and proofs are still taken (`offer_letter`, `id_proof`, `photo_id`, `address_proof`, `education_certificate`, `experience_letter`, `relieving_letter`), pending HR's verification |
 | Marked not joining | Refused `not_joined` (a new offer needs a new application) |
 | Closed earlier (withdrawn before any joiner) | The hand-over is newer than the closure → reopened and created; older → ignored |
 
@@ -301,7 +301,9 @@ The joining requirements apply to every upcoming joiner, whatever channel brough
 See [../hcm-programme/10-document-transfer.md](../hcm-programme/10-document-transfer.md). In short: RMS serves each file
 at a signed HTTPS link that expires (a day is enough); HumIQ downloads it once in the background through its outbound
 guard (public addresses only, no redirects, size limit), checks the SHA-256 and the file type, stores it privately as
-*pending*, and never makes a public link. Salary slips and bank documents are never taken.
+*pending*, and never makes a public link. A file is known by its `type` and SHA-256 together: the same scan sent as two
+types is kept as both. When RMS cannot be reached (no answer, `429`, `5xx`) HumIQ tries again after 1, 5 and 15 minutes; what
+still could not be taken shows as `failed` with its `problem` in the status endpoint (§7) and to HR under *Check details*. Salary slips and bank documents are never taken.
 
 ## 10. What RMS has to build (checklist)
 

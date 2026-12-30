@@ -57,6 +57,20 @@
 
                     @if ($section['key'] === 'documents')
                         @if ($this->showsDocuments())
+                            @if ($notReceived = $this->notReceived())
+                                <div class="mb-3 rounded-lg border border-warning-300 p-3 text-sm dark:border-warning-600" data-documents-not-received>
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <p class="font-medium text-warning-700 dark:text-warning-400">Sent by recruitment, but not on file here</p>
+                                        {{ $this->fetchDocumentsAction }}
+                                    </div>
+                                    <ul class="mt-2 list-disc ps-5">
+                                        @foreach ($notReceived as $missing)
+                                            <li>{{ $missing['document'] }}: {{ $missing['problem'] }}</li>
+                                        @endforeach
+                                    </ul>
+                                    <p class="mt-2 text-xs text-gray-600 dark:text-gray-400">If fetching again does not help, ask recruitment to send the documents again.</p>
+                                </div>
+                            @endif
                             @livewire(\App\Filament\Resources\Employees\RelationManagers\DocumentsRelationManager::class, ['ownerRecord' => $this->joiner(), 'pageClass' => \App\Filament\Resources\Employees\Pages\EditEmployee::class, 'beside' => true], key('check-documents'))
                         @else
                             <p class="text-sm">Someone who may open documents verifies these.</p>

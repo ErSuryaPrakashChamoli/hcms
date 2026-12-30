@@ -5,15 +5,18 @@ use App\Domain\Analytics\Services\ReportRunner;
 use App\Domain\Documents\Models\DocumentType;
 use App\Domain\Documents\Models\EmployeeDocument;
 use App\Domain\Documents\Services\Documents;
+use App\Domain\Employment\Jobs\TransferRecruitmentDocuments;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\RecruitmentHandOver;
 use App\Domain\Employment\Services\JoiningReadiness;
+use App\Domain\Employment\Services\RecruitmentDocuments;
 use App\Domain\Enterprise\Models\WebhookDelivery;
 use App\Domain\Integration\Models\InboundEvent;
 use App\Domain\Integration\Services\ApiKeys;
 use App\Domain\Integration\Services\RecruitmentConnections;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Lifecycle\Services\LifecycleEngine;
+use App\Domain\Notifications\Models\NotificationDelivery;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\Department;
 use App\Domain\Platform\Services\SettingsRepository;
@@ -134,7 +137,7 @@ it('files handed-over documents with their origin and fingerprint, never trustin
         ->and($ack->payload['data']['employee_code'])->toBe(Employee::query()->where('source', 'rms')->value('employee_code'));
 });
 
-it('still takes the offer letter the candidate signed once they have joined, and nothing else', function () {
+it('still takes the letter the candidate signed once they have joined, and changes nothing else', function () {
     Storage::fake(config('humiq.documents.disk'));
     DocumentType::query()->where('code', 'OFFER')->delete();
     $pdf = "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF";
@@ -155,6 +158,75 @@ it('still takes the offer letter the candidate signed once they have joined, and
         ->and($employee->refresh()->lifecycle_state)->toBe(LifecycleState::Joined)
         ->and($employee->person->first_name)->toBe('Asha');
 });
+
+// RMS owner, 2026-12-30: candidates' experience letters were verified in RMS but never reached HR here.
+it('still takes an experience letter once they have joined and tells HR, but not a photo, a résumé or bank papers', function () {
+    Storage::fake(config('humiq.documents.disk'));
+    $pdf = "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF";
+    Http::fake(['https://files.rms.example.test/*' => Http::response($pdf, 200, ['Content-Type' => 'application/pdf'])]);
+    $hr = tenantUser($this->tenant, ['employee.view', 'employee.lifecycle', 'employee.view.all']);
+    ($this->send)('evt-1', 'candidate.handed_over', ($this->payload)($this->handOver))->assertStatus(202);
+    $employee = Employee::query()->where('source', 'rms')->sole();
+    app(LifecycleEngine::class)->transition(rmsDetailsChecked($employee), LifecycleState::Joined, now(), 'Joined');
+    $document = fn (string $type) => ['id' => 'DOC-'.$type, 'type' => $type, 'file_name' => $type.'.pdf', 'url' => 'https://files.rms.example.test/'.$type, 'sha256' => hash('sha256', $pdf)];
+
+    ($this->send)('evt-2', 'candidate.handed_over', ($this->payload)($this->handOver + ['documents' => array_map($document, ['experience_letter', 'photo', 'resume', 'bank_statement'])]))->assertStatus(202);
+
+    $stored = EmployeeDocument::query()->with('type')->where('employee_id', $employee->id)->sole();
+    expect($stored->type?->code)->toBe('EXPERIENCE_LETTER')->and($stored->status)->toBe('pending')
+        ->and(NotificationDelivery::query()->where('event', 'employee.recruitment_documents_late')->where('user_id', $hr->id)->exists())->toBeTrue();
+});
+
+it('keeps one scan sent as two kinds of document under both, each fetched by its own link and never twice', function () {
+    Storage::fake(config('humiq.documents.disk'));
+    $pdf = "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF";
+    Http::fake(['https://files.rms.example.test/*' => Http::response($pdf, 200, ['Content-Type' => 'application/pdf'])]);
+    $document = fn (string $id, string $type) => ['id' => $id, 'type' => $type, 'file_name' => $type.'.pdf', 'url' => 'https://files.rms.example.test/'.$id, 'sha256' => hash('sha256', $pdf)];
+    $documents = ['documents' => [$document('DOC-1', 'experience_letter'), $document('DOC-2', 'relieving_letter'), $document('DOC-3', 'relieving_letter')]];
+
+    ($this->send)('evt-1', 'candidate.handed_over', ($this->payload)($this->handOver + $documents))->assertStatus(202);
+    ($this->send)('evt-2', 'candidate.handed_over', ($this->payload)($this->handOver + $documents))->assertStatus(202);
+
+    expect(EmployeeDocument::query()->with('type')->orderBy('id')->get()->map(fn (EmployeeDocument $d) => [$d->type?->code, $d->source_reference])->all())
+        ->toBe([['EXPERIENCE_LETTER', 'DOC-1'], ['RELIEVING', 'DOC-2']]);
+    Http::assertSentCount(2);
+    Http::assertSent(fn ($request) => $request->url() === 'https://files.rms.example.test/DOC-2');
+});
+
+it('tries a document again while RMS cannot be reached, and lists it for HR only as not received', function () {
+    Storage::fake(config('humiq.documents.disk'));
+    Http::fake(['https://files.rms.example.test/*' => Http::sequence()->push('', 503)->push('', 503)->push('', 404)]);
+    ($this->send)('evt-1', 'candidate.handed_over', ($this->payload)($this->handOver + ['documents' => [
+        ['id' => 'DOC-1', 'type' => 'experience_letter', 'file_name' => 'letter.pdf', 'url' => 'https://files.rms.example.test/letter', 'sha256' => str_repeat('a', 64)],
+    ]]))->assertStatus(202);
+    $handOver = RecruitmentHandOver::query()->sole();
+    $documents = app(RecruitmentDocuments::class);
+    // The test queue runs at once and cannot wait, so this was the last try.
+    expect($handOver->documents[0]['status'])->toBe('failed');
+
+    $handOver->forceFill(['documents' => [['status' => 'queued'] + $handOver->documents[0]]])->save();
+    expect($documents->transfer($handOver, isLastTry: false))->toBe(['stored' => 0, 'failed' => 0, 'again' => 1])
+        ->and($documents->notReceived($handOver->refresh())[0])->toMatchArray(['document' => 'Experience letter', 'fetchable' => false]);
+
+    // A link that is not valid is not worth another try.
+    expect($documents->transfer($handOver, isLastTry: false))->toBe(['stored' => 0, 'failed' => 1, 'again' => 0])
+        ->and($documents->notReceived($handOver->refresh())[0]['fetchable'])->toBeTrue();
+});
+
+it('waits longer before each new try, and gives the document up after the last', function (int $attempt, ?int $wait) {
+    ($this->send)('evt-1', 'candidate.handed_over', ($this->payload)($this->handOver))->assertStatus(202);
+    $handOver = RecruitmentHandOver::query()->sole();
+    $handOver->forceFill(['documents' => [['type' => 'experience_letter', 'file_name' => 'letter.pdf', 'sha256' => str_repeat('a', 64), 'event_id' => $handOver->last_inbound_event_id, 'status' => 'queued']]])->save();
+    InboundEvent::query()->whereKey($handOver->last_inbound_event_id)->sole()->forceFill(['payload' => ['documents' => [['url' => 'https://files.rms.example.test/letter', 'sha256' => str_repeat('a', 64)]]]])->save();
+    Http::fake(['https://files.rms.example.test/*' => Http::response('', 503)]);
+    $job = (new TransferRecruitmentDocuments((int) $this->tenant->id, (int) $handOver->id))->withFakeQueueInteractions();
+    $job->job->attempts = $attempt;
+
+    $job->handle(app(RecruitmentDocuments::class));
+
+    $wait === null ? $job->assertNotReleased() : $job->assertReleased($wait);
+    expect($handOver->refresh()->documents[0]['status'])->toBe($wait === null ? 'failed' : 'queued');
+})->with([[1, 60], [2, 300], [3, 900], [4, null]]);
 
 it('fetches a document again through a re-sent hand-over when its first link had expired, and never takes it twice', function () {
     // Integration closure 2026-12-16, live rehearsal finding D1: the same file in a later event was skipped as known, so a
