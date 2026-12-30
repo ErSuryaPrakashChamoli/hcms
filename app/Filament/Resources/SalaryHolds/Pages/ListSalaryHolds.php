@@ -6,13 +6,13 @@ use App\Domain\Employment\Models\Employee;
 use App\Domain\Payroll\Services\SalaryHolds;
 use App\Filament\Resources\Employees\Pages\CreateEmployee;
 use App\Filament\Resources\SalaryHolds\SalaryHoldResource;
+use App\Filament\Support\MonthSelect;
 use App\Filament\Support\Pages\Concerns\HasRegisterTools;
 use App\Filament\Support\Pages\PeopleListRecords;
 use App\Filament\Support\PayrollRegisters;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 use RuntimeException;
@@ -45,7 +45,7 @@ class ListSalaryHolds extends PeopleListRecords
             Action::make('hold')->label('Hold salary')->icon(Heroicon::OutlinedPauseCircle)
                 ->schema([
                     Select::make('employee_id')->label('Employee')->options(fn () => CreateEmployee::managerOptions())->searchable()->required(),
-                    TextInput::make('pay_month')->label('Payroll month (YYYY-MM)')->default(now()->format('Y-m'))->regex('/^\d{4}-\d{2}$/')->required(),
+                    MonthSelect::make('pay_month', 'Payroll month', back: 12, ahead: 3)->default(now()->format('Y-m'))->required(),
                     Textarea::make('reason')->required()->maxLength(500),
                 ])
                 ->action(function (array $data) {

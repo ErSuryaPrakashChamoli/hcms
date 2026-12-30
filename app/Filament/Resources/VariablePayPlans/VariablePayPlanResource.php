@@ -8,6 +8,7 @@ use App\Domain\Payroll\Models\VariablePayPlan;
 use App\Domain\Payroll\Services\VariablePayPlans;
 use App\Domain\Platform\Services\SettingsRepository;
 use App\Filament\Resources\VariablePayPlans\Pages\ListVariablePayPlans;
+use App\Filament\Support\MonthSelect;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
@@ -77,7 +78,7 @@ class VariablePayPlanResource extends Resource
     public static function scheduleField(): array
     {
         return [Repeater::make('schedule')->label('Months and targets')->required()->minItems(1)->columns(2)->schema([
-            TextInput::make('month')->label('Month (YYYY-MM)')->required()->regex('/^\d{4}-(0[1-9]|1[0-2])$/'),
+            MonthSelect::make('month', 'Month', back: 12, ahead: 24, keep: fn (?VariablePayPlan $record) => array_keys($record?->targets() ?? []))->required(),
             TextInput::make('target')->numeric()->minValue(0)->required(),
         ])];
     }

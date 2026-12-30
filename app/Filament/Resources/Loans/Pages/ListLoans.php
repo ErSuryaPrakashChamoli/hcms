@@ -6,6 +6,7 @@ use App\Domain\Employment\Models\Employee;
 use App\Domain\Loans\Services\Loans;
 use App\Filament\Resources\Employees\Pages\CreateEmployee;
 use App\Filament\Resources\Loans\LoanResource;
+use App\Filament\Support\MonthSelect;
 use App\Filament\Support\Pages\Concerns\HasRegisterTools;
 use App\Filament\Support\Pages\PeopleListRecords;
 use App\Filament\Support\PayrollRegisters;
@@ -61,7 +62,7 @@ class ListLoans extends PeopleListRecords
             Select::make('loan_type')->label('Type')->options(config('humiq.loans.types'))->required()->native(false),
             TextInput::make('principal')->label('Amount')->numeric()->minValue(1)->required(),
             TextInput::make('installments')->label('Repay in (months)')->numeric()->minValue(1)->maxValue(120)->required(),
-            TextInput::make('first_due_month')->label('Recovery from (YYYY-MM)')->default(now()->addMonthNoOverflow()->format('Y-m'))->regex('/^\d{4}-\d{2}$/')->required(),
+            MonthSelect::make('first_due_month', 'Recovery from', back: 0, ahead: 24)->default(now()->addMonthNoOverflow()->format('Y-m'))->required(),
             // HROne setup parity BP-9: the loan policy may ask for more than one guarantor.
             Select::make('guarantor_ids')->label('Guarantors')->options(fn () => CreateEmployee::managerOptions())->searchable()->multiple()->placeholder('—'),
             Textarea::make('reason')->required()->maxLength(500),

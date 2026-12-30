@@ -200,8 +200,9 @@ final class SeparationActions
         return Action::make('settlementMonth')->label('Settlement month')->icon(Heroicon::OutlinedBanknotes)->color('gray')
             ->visible(fn (ExitCase $record) => $record->isOpen() && (auth()->user()->can('exit.manage') || auth()->user()->can('exit.settle')) && $record->settlement?->status !== 'paid')
             ->schema([
-                TextInput::make('month')->label('Pay the settlement in (YYYY-MM)')->placeholder(fn (ExitCase $record) => $record->last_working_day->format('Y-m').' (the month of the last working day)')
-                    ->regex('/^\d{4}-\d{2}$/')->default(fn (ExitCase $record) => $record->settlement_month?->format('Y-m')),
+                Select::make('month')->label('Pay the settlement in')->native(false)->placeholder(fn (ExitCase $record) => $record->last_working_day->format('M Y').' (the month of the last working day)')
+                    ->options(fn (ExitCase $record) => MonthSelect::options($record->last_working_day, $record->last_working_day->max(today())->addMonthsNoOverflow(12), [$record->settlement_month?->format('Y-m')]))
+                    ->default(fn (ExitCase $record) => $record->settlement_month?->format('Y-m')),
             ])
             ->action(fn (ExitCase $record, array $data) => ServiceDeskActions::run(
                 fn () => app(SeparationDesk::class)->setSettlementMonth($record, $data['month'] ?? null, auth()->user()),

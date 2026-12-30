@@ -8,6 +8,7 @@ use App\Domain\Employment\Models\Employee;
 use App\Domain\Payroll\Models\PayrollPeriod;
 use App\Filament\Resources\Employees\Pages\CreateEmployee;
 use App\Filament\Resources\StatutoryOverrides\StatutoryOverrideResource;
+use App\Filament\Support\MonthSelect;
 use App\Filament\Support\Pages\Concerns\HasRegisterTools;
 use App\Filament\Support\Pages\PeopleListRecords;
 use App\Filament\Support\PayrollRegisters;
@@ -56,7 +57,7 @@ class ListStatutoryOverrides extends PeopleListRecords
                 ->modalDescription('Recalculate the run after saving, and 0 removes the line.')
                 ->schema([
                     Select::make('employee_id')->label('Employee')->options(fn () => CreateEmployee::managerOptions())->searchable()->required(),
-                    TextInput::make('pay_month')->label('Payroll month (YYYY-MM)')->default(now()->format('Y-m'))->regex('/^\d{4}-\d{2}$/')->required(),
+                    MonthSelect::make('pay_month', 'Payroll month', back: 12, ahead: 3)->default(now()->format('Y-m'))->required(),
                     Select::make('code')->label('Line')->options(collect(StatutoryOverride::CODES)->map(fn ($c) => $c[0])->all())->required(),
                     TextInput::make('amount')->numeric()->minValue(0)->required(),
                     Textarea::make('reason')->required()->maxLength(500),

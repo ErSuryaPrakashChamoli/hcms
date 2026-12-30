@@ -7,6 +7,7 @@ use App\Domain\Payroll\Models\SalaryComponent;
 use App\Domain\Payroll\Services\VariablePay;
 use App\Filament\Resources\Employees\Pages\CreateEmployee;
 use App\Filament\Resources\VariablePayRequests\VariablePayRequestResource;
+use App\Filament\Support\MonthSelect;
 use App\Filament\Support\Pages\Concerns\HasRegisterTools;
 use App\Filament\Support\Pages\PeopleListRecords;
 use App\Filament\Support\PayrollRegisters;
@@ -68,7 +69,7 @@ class ListVariablePayRequests extends PeopleListRecords
             Select::make('salary_component_id')->label('Pay item')->required()->native(false)
                 ->options(fn () => SalaryComponent::query()->where('type', 'earning')->where('is_statutory', false)->orderBy('name')->pluck('name', 'id')),
             TextInput::make('amount')->numeric()->minValue(1)->required(),
-            TextInput::make('pay_month')->label('Pay in (YYYY-MM)')->default(now()->format('Y-m'))->regex('/^\d{4}-\d{2}$/')->required(),
+            MonthSelect::make('pay_month', 'Pay in', back: 1, ahead: 12)->default(now()->format('Y-m'))->required(),
             Textarea::make('reason')->required()->maxLength(500),
         ];
         $submit = function (Employee $employee, array $data) {

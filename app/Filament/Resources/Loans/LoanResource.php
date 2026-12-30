@@ -13,6 +13,7 @@ use App\Filament\Resources\Loans\Pages\ListLoans;
 use App\Filament\Resources\Loans\Pages\ViewLoan;
 use App\Filament\Resources\Loans\RelationManagers\ScheduleRelationManager;
 use App\Filament\Support\EmployeeFilters;
+use App\Filament\Support\MonthSelect;
 use App\Filament\Support\PayrollRegisters;
 use App\Filament\Support\SendBackActions;
 use BackedEnum;
@@ -149,7 +150,7 @@ class LoanResource extends Resource
                         ...(self::policySays($r, 'approver_may_edit') ? [
                             TextInput::make('principal')->label('Amount')->numeric()->minValue(1)->required(),
                             TextInput::make('installments')->label('Instalments')->numeric()->minValue(1)->required(),
-                            TextInput::make('first_due_month')->label('Recovery from (YYYY-MM)')->regex('/^\d{4}-\d{2}$/')->required(),
+                            MonthSelect::make('first_due_month', 'Recovery from', back: 0, ahead: 24, keep: fn () => [$r->first_due_month])->required(),
                         ] : []),
                         ...(self::policySays($r, 'interest_editable') ? [TextInput::make('interest_rate')->label('Interest a year (%)')->numeric()->minValue(0)->maxValue(100)->required()] : []),
                         Textarea::make('note')->maxLength(500),
