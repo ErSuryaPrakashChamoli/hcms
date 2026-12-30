@@ -51,17 +51,17 @@
 
     <dl class="pos-step-stats">
         <div class="pos-step-stat" data-tone="idle">
-            <dt>People in the month</dt><dd>{{ number_format($a['employees']) }}</dd>
+            <dt>People in the month</dt><dd>{{ \App\Support\Money\IndianNumber::format($a['employees']) }}</dd>
         </div>
         <div class="pos-step-stat" data-tone="{{ $a['incomplete'] > 0 ? 'warning' : 'clear' }}">
-            <dt>Fully processed</dt><dd>{{ number_format($processed) }}</dd>
+            <dt>Fully processed</dt><dd>{{ \App\Support\Money\IndianNumber::format($processed) }}</dd>
             <span class="pos-step-meter" style="--pct: {{ $pct }}" aria-hidden="true"><span></span></span>
         </div>
         <div class="pos-step-stat" data-tone="{{ $a['missing_days'] > 0 ? 'warning' : 'clear' }}">
-            <dt>Days without attendance</dt><dd>{{ number_format($a['missing_days']) }}</dd>
+            <dt>Days without attendance</dt><dd>{{ \App\Support\Money\IndianNumber::format($a['missing_days']) }}</dd>
         </div>
         <div class="pos-step-stat" data-tone="{{ $a['pending'] > 0 ? 'warning' : 'clear' }}">
-            <dt>Requests still pending</dt><dd>{{ number_format($a['pending']) }}</dd>
+            <dt>Requests still pending</dt><dd>{{ \App\Support\Money\IndianNumber::format($a['pending']) }}</dd>
         </div>
     </dl>
 

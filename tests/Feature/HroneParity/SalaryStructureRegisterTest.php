@@ -329,7 +329,7 @@ it('assigns salary to selected employees through the bulk framework with per-emp
     $items = BulkRunItem::query()->where('bulk_run_id', $run->id)->get()->keyBy('record_id');
     expect($run->status)->toBe('completed')->and([$run->done, $run->refused, $run->failed])->toBe([1, 3, 0])
         ->and($items[$this->assigned->id]->outcome)->toBe('done')
-        ->and($items[$this->assigned->id]->message)->toContain('submitted for review')->not->toContain('660,000')->not->toContain('660000')
+        ->and($items[$this->assigned->id]->message)->toContain('submitted for review')->not->toContain('6,60,000')->not->toContain('660000')
         ->and($items[$this->joiner->id]->message)->toBe('No salary structure is in force on 1 Nov 2026 to keep; choose a structure.')
         ->and($items[$this->pending->id]->message)->toContain('A compensation change is already pending for this employee')
         ->and($items[$me->id]->message)->toBe('No one proposes their own compensation.');

@@ -5,6 +5,7 @@ namespace App\Domain\Ai\Services;
 use App\Domain\Compensation\Contracts\CompensationOutput;
 use App\Domain\Payroll\Models\PayrollEntry;
 use App\Domain\Payroll\Models\PayrollRun;
+use App\Support\Money\IndianNumber;
 
 /**
  * AI Payroll Auditor (§94): deterministic anomaly rules over a run, each with evidence. Findings are
@@ -48,7 +49,7 @@ final class PayrollAnomalyDetector
                 $add($e, 'blocking_exception', 'high', 'Entry has blocking exceptions: '.collect($e->exceptions)->pluck('message')->implode(' '), ['exceptions' => $e->exceptions]);
             }
             if ($net <= 0 && $gross > 0) {
-                $add($e, 'negative_net', 'high', 'Net pay is zero or negative while gross is '.number_format($gross, 2).'.', ['net' => $net, 'gross' => $gross]);
+                $add($e, 'negative_net', 'high', 'Net pay is zero or negative while gross is '.IndianNumber::format($gross, 2).'.', ['net' => $net, 'gross' => $gross]);
             }
             if ($gross > 0 && (float) $e->total_deductions / $gross * 100 > $t['deduction_share_pct']) {
                 $add($e, 'deduction_share', 'medium', sprintf('Deductions are %.0f%% of gross (threshold %d%%).', (float) $e->total_deductions / $gross * 100, $t['deduction_share_pct']), ['deductions' => (float) $e->total_deductions, 'gross' => $gross]);
@@ -69,13 +70,13 @@ final class PayrollAnomalyDetector
                 if ($prevNet > 0) {
                     $change = ($net - $prevNet) / $prevNet * 100;
                     if (abs($change) > $t['net_change_pct']) {
-                        $add($e, 'net_change', abs($change) > 2 * $t['net_change_pct'] ? 'high' : 'medium', sprintf('Net pay changed %+.0f%% vs %s (%s → %s).', $change, $previousRun->period->label(), number_format($prevNet, 2), number_format($net, 2)), ['previous_net' => $prevNet, 'net' => $net, 'change_pct' => round($change, 1)]);
+                        $add($e, 'net_change', abs($change) > 2 * $t['net_change_pct'] ? 'high' : 'medium', sprintf('Net pay changed %+.0f%% vs %s (%s → %s).', $change, $previousRun->period->label(), IndianNumber::format($prevNet, 2), IndianNumber::format($net, 2)), ['previous_net' => $prevNet, 'net' => $net, 'change_pct' => round($change, 1)]);
                     }
                 }
                 $prevTds = $prev->amount('TDS');
                 $tds = $e->amount('TDS');
                 if ($prevTds > 0 && $tds > $prevTds * (1 + $t['tds_jump_pct'] / 100)) {
-                    $add($e, 'tds_jump', 'medium', sprintf('TDS jumped from %s to %s (more than %d%%).', number_format($prevTds, 2), number_format($tds, 2), $t['tds_jump_pct']), ['previous_tds' => $prevTds, 'tds' => $tds]);
+                    $add($e, 'tds_jump', 'medium', sprintf('TDS jumped from %s to %s (more than %d%%).', IndianNumber::format($prevTds, 2), IndianNumber::format($tds, 2), $t['tds_jump_pct']), ['previous_tds' => $prevTds, 'tds' => $tds]);
                 }
             } elseif ($previousRun && $e->employee?->joining_date && $e->employee->joining_date->lt($previousRun->period->start_date)) {
                 $add($e, 'new_in_run', 'low', 'Employee was not in the previous finalized run although employed then.', ['joining_date' => $e->employee->joining_date->toDateString()]);
@@ -89,7 +90,7 @@ final class PayrollAnomalyDetector
                 if ($before && $before->ctcAnnual > 0) {
                     $pct = ($rev->ctcAnnual - $before->ctcAnnual) / $before->ctcAnnual * 100;
                     if (abs($pct) > $t['salary_revision_pct']) {
-                        $add($e, 'salary_revision', 'high', sprintf('Salary revised %+.0f%% effective %s (%s → %s).', $pct, $rev->effectiveFrom->toDateString(), number_format($before->ctcAnnual), number_format($rev->ctcAnnual)), ['from' => $before->ctcAnnual, 'to' => $rev->ctcAnnual, 'reason' => $rev->reason]);
+                        $add($e, 'salary_revision', 'high', sprintf('Salary revised %+.0f%% effective %s (%s → %s).', $pct, $rev->effectiveFrom->toDateString(), IndianNumber::format($before->ctcAnnual), IndianNumber::format($rev->ctcAnnual)), ['from' => $before->ctcAnnual, 'to' => $rev->ctcAnnual, 'reason' => $rev->reason]);
                     }
                 }
             }

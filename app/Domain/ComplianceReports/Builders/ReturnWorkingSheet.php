@@ -5,6 +5,7 @@ namespace App\Domain\ComplianceReports\Builders;
 use App\Domain\ComplianceReports\Support\ReportContext;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Exit\Models\ExitCase;
+use App\Support\Money\IndianNumber;
 
 /**
  * Working sheet for the unified annual return (Form XVII of the OSH (Central) Rules, 2026 = Form XXIII of the Social
@@ -104,10 +105,10 @@ final class ReturnWorkingSheet extends Builder
             $item('G. Maternity benefit', 'Female employees', $employees->filter(fn ($e) => $this->gender($e->person) === 'F')->count()),
             $item('G. Maternity benefit', 'Availed maternity leave (cases / days)', $maternity->pluck('employee_id')->unique()->count().' / '.(float) $maternity->sum('days')),
             $item('G. Maternity benefit', 'Paid medical bonus; wage deductions from female employees', ''),
-            $item('H. Bonus', 'Employees paid bonus / total bonus paid', count($pay['bonus_people']).' / '.number_format($pay['bonus'], 2)),
+            $item('H. Bonus', 'Employees paid bonus / total bonus paid', count($pay['bonus_people']).' / '.IndianNumber::format($pay['bonus'], 2)),
             $item('H. Bonus', 'Date(s) bonus paid', implode(', ', array_unique($pay['bonus_dates']))),
-            $item('Wages', 'Gross wages / deductions / net paid', number_format($pay['gross'], 2).' / '.number_format($pay['deductions'], 2).' / '.number_format($pay['net'], 2)),
-            $item('Wages', 'PF (employee + employer + charges) / ESI (employee + employer)', number_format($pay['pf'], 2).' / '.number_format($pay['esi'], 2)),
+            $item('Wages', 'Gross wages / deductions / net paid', IndianNumber::format($pay['gross'], 2).' / '.IndianNumber::format($pay['deductions'], 2).' / '.IndianNumber::format($pay['net'], 2)),
+            $item('Wages', 'PF (employee + employer + charges) / ESI (employee + employer)', IndianNumber::format($pay['pf'], 2).' / '.IndianNumber::format($pay['esi'], 2)),
             $item('To complete', 'B. Hours of work and shifts; D. contractors; E. welfare amenities; F. unions, strikes, lay-offs; I–J. accidents, diseases and losses', ''),
         ];
 

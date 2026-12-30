@@ -58,7 +58,7 @@
                         @if ($leave->isHourly())
                         <span>{{ $leave->from_date->format('j M') }} · {{ $leave->quantityLabel() }}</span>
                         @else
-                        <span>{{ \App\Domain\Leave\Models\LeaveRequest::SESSIONS[$leave->sessionOn($date) ?? 'full'] ?? 'Full day' }} · {{ $leave->from_date->format('j M') }}@if (! $leave->from_date->eq($leave->to_date)) – {{ $leave->to_date->format('j M') }}@endif · {{ rtrim(rtrim(number_format((float) $leave->days, 2), '0'), '.') }} {{ (float) $leave->days == 1.0 ? 'day' : 'days' }}</span>
+                        <span>{{ \App\Domain\Leave\Models\LeaveRequest::SESSIONS[$leave->sessionOn($date) ?? 'full'] ?? 'Full day' }} · {{ $leave->from_date->format('j M') }}@if (! $leave->from_date->eq($leave->to_date)) – {{ $leave->to_date->format('j M') }}@endif · {{ rtrim(rtrim(\App\Support\Money\IndianNumber::format((float) $leave->days, 2), '0'), '.') }} {{ (float) $leave->days == 1.0 ? 'day' : 'days' }}</span>
                         @endif
                     </span>
                     <span class="pos-cal-req" data-state="{{ in_array($leave->status, \App\Domain\Leave\Models\LeaveRequest::TAKEN, true) ? 'approved' : $leave->status }}">{{ $leave->status === 'cancel_requested' ? 'Cancellation asked' : (\App\Domain\Leave\Models\LeaveRequest::STATUSES[$leave->status] ?? ucfirst($leave->status)) }}</span>
@@ -96,7 +96,7 @@
         @endforeach
 
         @if ($day['apply_leave'])
-            <p class="pos-cal-note-line">{{ $day['own'] ? 'You have' : $day['name'].' has' }} {{ rtrim(rtrim(number_format($day['available'], 2), '0'), '.') }} {{ $day['available'] == 1 ? 'day' : 'days' }} of paid leave left.</p>
+            <p class="pos-cal-note-line">{{ $day['own'] ? 'You have' : $day['name'].' has' }} {{ rtrim(rtrim(\App\Support\Money\IndianNumber::format($day['available'], 2), '0'), '.') }} {{ $day['available'] == 1 ? 'day' : 'days' }} of paid leave left.</p>
         @endif
     @endif
 </div>

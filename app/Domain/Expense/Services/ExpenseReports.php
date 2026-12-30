@@ -26,6 +26,7 @@ use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Workflow\Enums\InstanceStatus;
 use App\Domain\Workflow\Models\WorkflowInstance;
 use App\Domain\Workflow\Services\WorkflowEngine;
+use App\Support\Money\IndianNumber;
 use App\Support\Numbering\NumberSeries;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -235,7 +236,7 @@ final class ExpenseReports
                 $value = is_array($line) ? ($line['amount'] ?? null) : $line;
                 $amount = $value === null || $value === '' ? $claimable : (is_numeric($value) ? round((float) $value, 2) : -1);
                 if ($amount < 0 || $amount > $claimable + 0.004) {
-                    throw new ExpenseRuleViolation("{$receipt->number}: approve between 0 and the claimable ".number_format($claimable, 2).'.');
+                    throw new ExpenseRuleViolation("{$receipt->number}: approve between 0 and the claimable ".IndianNumber::format($claimable, 2).'.');
                 }
                 $decided[] = [$receipt, $amount, $lineNote, false];
                 $total += $amount;
@@ -308,7 +309,7 @@ final class ExpenseReports
             $claimable = (float) $line->claimable_amount;
             $value = $amount === null || $amount === '' ? $claimable : (is_numeric($amount) ? round((float) $amount, 2) : -1);
             if ($value < 0 || $value > $claimable + 0.004) {
-                throw new ExpenseRuleViolation("{$line->number}: approve between 0 and the claimable ".number_format($claimable, 2).'.');
+                throw new ExpenseRuleViolation("{$line->number}: approve between 0 and the claimable ".IndianNumber::format($claimable, 2).'.');
             }
             if ($value > 0 && $report->paid_on !== null) {
                 throw new ExpenseRuleViolation("{$report->number} is already paid: the held expense can only be rejected now.");

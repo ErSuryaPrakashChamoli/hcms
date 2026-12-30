@@ -11,6 +11,7 @@ use App\Filament\Resources\FundraiserCampaigns\Pages\ViewFundraiserCampaign;
 use App\Filament\Resources\FundraiserCampaigns\RelationManagers\PledgesRelationManager;
 use App\Filament\Support\AudienceCriteriaSchema;
 use App\Filament\Support\FundraiserActions;
+use App\Support\Money\IndianNumber;
 use BackedEnum;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\ViewAction;
@@ -80,7 +81,7 @@ class FundraiserCampaignResource extends Resource
 
     public static function table(Table $table): Table
     {
-        $money = fn (FundraiserCampaign $record, mixed $value) => number_format((float) $value, 2).' '.$record->currency;
+        $money = fn (FundraiserCampaign $record, mixed $value) => IndianNumber::format((float) $value, 2, $record->currency).' '.$record->currency;
 
         return $table
             ->columns([
@@ -110,7 +111,7 @@ class FundraiserCampaignResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         $fundraisers = fn () => app(Fundraisers::class);
-        $money = fn (FundraiserCampaign $record, float $value) => number_format($value, 2).' '.$record->currency;
+        $money = fn (FundraiserCampaign $record, float $value) => IndianNumber::format($value, 2, $record->currency).' '.$record->currency;
 
         return $schema->components([
             Section::make('Collected against target')->columns(4)->schema([

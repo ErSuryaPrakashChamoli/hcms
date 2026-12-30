@@ -13,6 +13,7 @@ use App\Domain\Payroll\Services\SalaryArrears;
 use App\Domain\Workforce\Models\Position;
 use App\Filament\Support\CompensationActions;
 use App\Filament\Support\WorkforceActions;
+use App\Support\Money\IndianNumber;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
@@ -78,15 +79,15 @@ class CompensationRelationManager extends RelationManager
                 TextColumn::make('ctc_annual')->label('Annual CTC')->numeric(2)->description(fn (EmployeeSalaryAssignment $record) => $record->currency),
                 // Owner, 2026-11-27: how much each salary moved against the one before it (approved history only).
                 TextColumn::make('change')->label('Change')->placeholder('—')
-                    ->state(fn (EmployeeSalaryAssignment $record) => ($p = $this->changeOf($record)['percent'] ?? null) === null ? null : ($p > 0 ? '+' : '').number_format($p, 2).'%')
-                    ->description(fn (EmployeeSalaryAssignment $record) => ($c = $this->changeOf($record)['change'] ?? null) === null ? null : ($c >= 0 ? '+' : '−').number_format(abs($c), 2).' a year')
+                    ->state(fn (EmployeeSalaryAssignment $record) => ($p = $this->changeOf($record)['percent'] ?? null) === null ? null : ($p > 0 ? '+' : '').IndianNumber::format($p, 2).'%')
+                    ->description(fn (EmployeeSalaryAssignment $record) => ($c = $this->changeOf($record)['change'] ?? null) === null ? null : ($c >= 0 ? '+' : '−').IndianNumber::format(abs($c), 2).' a year')
                     ->color(fn (EmployeeSalaryAssignment $record) => match (true) {
                         ($this->changeOf($record)['percent'] ?? 0) > 0 => 'success', ($this->changeOf($record)['percent'] ?? 0) < 0 => 'warning', default => null
                     }),
                 TextColumn::make('monthly')->label('Monthly')->state(fn (EmployeeSalaryAssignment $record) => $record->monthlyCtc())->numeric(2),
                 TextColumn::make('variable_target_annual')->label('Variable target')->numeric(2)->placeholder('—')->toggleable(),
                 TextColumn::make('component_values')->label('Fixed components (monthly)')->toggleable()
-                    ->state(fn (EmployeeSalaryAssignment $record) => collect($record->component_values ?? [])->map(fn ($v, $k) => $k.' '.number_format((float) $v, 2))->implode(', ') ?: '—'),
+                    ->state(fn (EmployeeSalaryAssignment $record) => collect($record->component_values ?? [])->map(fn ($v, $k) => $k.' '.IndianNumber::format((float) $v, 2))->implode(', ') ?: '—'),
                 // Descriptive only (range position and compa-ratio against the applicable approved range).
                 TextColumn::make('range')->label('Range position')->visible($full)->toggleable()
                     ->state(fn (EmployeeSalaryAssignment $record) => $record->isActive() && $record->isEffectiveOn() ? $this->rangeLabel($record) : null)->placeholder('—'),

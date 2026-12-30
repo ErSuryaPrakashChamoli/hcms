@@ -153,7 +153,7 @@
                         @elseif ($import->status === 'approved')
                             <x-pos.step-banner tone="pending" title="Approved{{ $import->approver ? ' by '.$import->approver->name : '' }}" sub="The uploader or approver starts it." />
                         @elseif ($import->status === 'importing')
-                            <x-pos.step-banner tone="pending" title="Importing{{ $r['progress']['sheet'] ? ': '.$r['progress']['sheet'] : '' }}" sub="{{ number_format($r['progress']['done']) }} of {{ number_format($r['progress']['total']) }} rows done">
+                            <x-pos.step-banner tone="pending" title="Importing{{ $r['progress']['sheet'] ? ': '.$r['progress']['sheet'] : '' }}" sub="{{ \App\Support\Money\IndianNumber::format($r['progress']['done']) }} of {{ \App\Support\Money\IndianNumber::format($r['progress']['total']) }} rows done">
                                 <span class="pos-step-meter" style="--pct: {{ $r['progress']['percent'] }}; --tone: var(--pos-primary)" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $r['progress']['percent'] }}" aria-label="Import progress"><span></span></span>
                             </x-pos.step-banner>
                         @else
@@ -165,18 +165,18 @@
 
                         <dl class="pos-step-stats">
                             @if ($running)
-                                <div class="pos-step-stat" data-tone="clear"><dt>Added</dt><dd>{{ number_format((int) $import->create_count) }}</dd></div>
-                                <div class="pos-step-stat" data-tone="idle"><dt>Updated</dt><dd>{{ number_format((int) $import->update_count) }}</dd></div>
-                                <div class="pos-step-stat"><dt>Skipped</dt><dd>{{ number_format((int) $import->skip_count) }}</dd></div>
-                                <div class="pos-step-stat" data-tone="{{ (int) $import->failure_count > 0 ? 'blocked' : 'clear' }}"><dt>Failed when run</dt><dd>{{ number_format((int) $import->failure_count) }}</dd></div>
-                                <div class="pos-step-stat" data-tone="{{ (int) $import->error_count > 0 ? 'warning' : 'clear' }}"><dt>Left out (errors)</dt><dd>{{ number_format((int) $import->error_count) }}</dd></div>
+                                <div class="pos-step-stat" data-tone="clear"><dt>Added</dt><dd>{{ \App\Support\Money\IndianNumber::format((int) $import->create_count) }}</dd></div>
+                                <div class="pos-step-stat" data-tone="idle"><dt>Updated</dt><dd>{{ \App\Support\Money\IndianNumber::format((int) $import->update_count) }}</dd></div>
+                                <div class="pos-step-stat"><dt>Skipped</dt><dd>{{ \App\Support\Money\IndianNumber::format((int) $import->skip_count) }}</dd></div>
+                                <div class="pos-step-stat" data-tone="{{ (int) $import->failure_count > 0 ? 'blocked' : 'clear' }}"><dt>Failed when run</dt><dd>{{ \App\Support\Money\IndianNumber::format((int) $import->failure_count) }}</dd></div>
+                                <div class="pos-step-stat" data-tone="{{ (int) $import->error_count > 0 ? 'warning' : 'clear' }}"><dt>Left out (errors)</dt><dd>{{ \App\Support\Money\IndianNumber::format((int) $import->error_count) }}</dd></div>
                             @else
-                                <div class="pos-step-stat"><dt>Rows</dt><dd>{{ number_format((int) $import->row_count) }}</dd></div>
-                                <div class="pos-step-stat" data-tone="clear"><dt>To add</dt><dd>{{ number_format((int) $import->create_count) }}</dd></div>
-                                <div class="pos-step-stat" data-tone="idle"><dt>To update</dt><dd>{{ number_format((int) $import->update_count) }}</dd></div>
-                                @if ($r['waiting'] > 0)<div class="pos-step-stat" data-tone="pending"><dt>Wait for earlier worksheets</dt><dd>{{ number_format($r['waiting']) }}</dd></div>@endif
-                                <div class="pos-step-stat"><dt>Unchanged or skipped</dt><dd>{{ number_format((int) $import->skip_count) }}</dd></div>
-                                <div class="pos-step-stat" data-tone="{{ $errorRows > 0 ? 'blocked' : 'clear' }}"><dt>With errors</dt><dd>{{ number_format($errorRows) }}</dd></div>
+                                <div class="pos-step-stat"><dt>Rows</dt><dd>{{ \App\Support\Money\IndianNumber::format((int) $import->row_count) }}</dd></div>
+                                <div class="pos-step-stat" data-tone="clear"><dt>To add</dt><dd>{{ \App\Support\Money\IndianNumber::format((int) $import->create_count) }}</dd></div>
+                                <div class="pos-step-stat" data-tone="idle"><dt>To update</dt><dd>{{ \App\Support\Money\IndianNumber::format((int) $import->update_count) }}</dd></div>
+                                @if ($r['waiting'] > 0)<div class="pos-step-stat" data-tone="pending"><dt>Wait for earlier worksheets</dt><dd>{{ \App\Support\Money\IndianNumber::format($r['waiting']) }}</dd></div>@endif
+                                <div class="pos-step-stat"><dt>Unchanged or skipped</dt><dd>{{ \App\Support\Money\IndianNumber::format((int) $import->skip_count) }}</dd></div>
+                                <div class="pos-step-stat" data-tone="{{ $errorRows > 0 ? 'blocked' : 'clear' }}"><dt>With errors</dt><dd>{{ \App\Support\Money\IndianNumber::format($errorRows) }}</dd></div>
                             @endif
                         </dl>
 
@@ -193,7 +193,7 @@
                                 <div class="pos-flow-names-line">
                                     <x-filament::icon icon="heroicon-o-arrows-right-left" />
                                     <p><strong>Names</strong> {{ collect([
-                                        $n['matched'] ? number_format($n['matched']).' matched by HumIQ' : null,
+                                        $n['matched'] ? \App\Support\Money\IndianNumber::format($n['matched']).' matched by HumIQ' : null,
                                         $n['settled'] ? $n['settled'].' answered by you' : null,
                                         $n['decide'] ? $n['decide'].' not answered' : null,
                                         $n['fix'] ? $n['fix'].' to correct in the file' : null,
@@ -222,7 +222,7 @@
                                             @foreach ($r['error_kinds'] as $kind)
                                                 <tr>
                                                     <td>{{ $kind['problem'] }}</td>
-                                                    <td class="is-num pos-mu-bad">{{ number_format((int) $kind['rows']) }}</td>
+                                                    <td class="is-num pos-mu-bad">{{ \App\Support\Money\IndianNumber::format((int) $kind['rows']) }}</td>
                                                     <td class="is-quiet">
                                                         @foreach ((array) $kind['sheets'] as $sheetTitle => $sheetRows)
                                                             <span class="pos-mu-kind-rows">{{ $sheetTitle }}: {{ $sheetRows === [] ? '' : 'row'.(count($sheetRows) === 1 ? ' ' : 's ').implode(', ', $sheetRows) }}{{ count($sheetRows) >= 8 ? ' …' : '' }}</span>
@@ -282,7 +282,7 @@
                                                         <span class="pos-mu-after">{{ $n['waiting'] > 0 ? 'waits for '.$provider.' ('.$n['waiting'].')' : '' }}{{ $n['waiting'] > 0 && $n['blocked'] > 0 ? ' · ' : '' }}{{ $n['blocked'] > 0 ? 'blocked by '.$provider.' ('.$n['blocked'].')' : '' }}</span>
                                                     @endforeach
                                                 </td>
-                                                <td class="is-num">{{ number_format((int) $sheet['rows']) }}</td>
+                                                <td class="is-num">{{ \App\Support\Money\IndianNumber::format((int) $sheet['rows']) }}</td>
                                                 @if ($running)
                                                     <td class="is-num">{{ $sheet['create'] }}</td><td class="is-num">{{ $sheet['update'] }}</td><td class="is-num">{{ $sheet['skip'] }}</td>
                                                     <td class="is-num {{ $sheet['failed'] > 0 ? 'pos-mu-bad' : '' }}">{{ $sheet['failed'] }}</td>
@@ -345,7 +345,7 @@
                                     <div class="pos-di-actions-end">
                                         <x-filament::button size="lg" color="success" icon="heroicon-m-play" wire:click="approve" wire:target="approve"
                                             wire:confirm="Import {{ $rowsToGo }} row(s)? Rows with errors stay out.">
-                                            Approve and import {{ number_format($rowsToGo) }} row(s)
+                                            Approve and import {{ \App\Support\Money\IndianNumber::format($rowsToGo) }} row(s)
                                         </x-filament::button>
                                     </div>
                                 @endif

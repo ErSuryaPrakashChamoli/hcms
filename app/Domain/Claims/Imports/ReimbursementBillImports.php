@@ -13,6 +13,7 @@ use App\Domain\Identity\Services\AccessScopes;
 use App\Domain\Payroll\Imports\PayrollImportCells;
 use App\Domain\Payroll\Models\SalaryComponent;
 use App\Support\Imports\ReferenceGuide;
+use App\Support\Money\IndianNumber;
 
 /**
  * Data import DI-4 (Payroll → Reimbursement bills, pay by default): bills employees hand in for reimbursements paid
@@ -100,7 +101,7 @@ final class ReimbursementBillImports extends RowImports
         $bill = app(ReimbursementBills::class)->record(Employee::query()->findOrFail($row->employee_id), $component, $this->date($r['bill_date']), (float) $this->money($r['amount']),
             $r['bill_number'] ?? null, $r['vendor'] ?? null, $r['description'] ?? null, $user);
 
-        return "{$component->name} bill of ".number_format((float) $bill->amount, 2).' recorded';
+        return "{$component->name} bill of ".IndianNumber::format((float) $bill->amount, 2).' recorded';
     }
 
     /** How a file names a pay item (names first): its name, or "Name (CODE)" when another pay item has that name or code. */

@@ -10,6 +10,7 @@ use App\Domain\Compensation\Services\CompensationAccess;
 use App\Domain\Compensation\Services\IncrementCalculator;
 use App\Domain\Compensation\Services\IncrementPlanSharing;
 use App\Filament\Support\CompensationActions;
+use App\Support\Money\IndianNumber;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
@@ -89,7 +90,7 @@ class TeamIncrements extends Page implements HasTable
                 TextColumn::make('ctc_annual')->label('Planned CTC')->numeric(2)->description(fn (CompensationChange $r) => $r->currency),
                 TextColumn::make('my_proposal')->label('My proposal')->numeric(2)->placeholder('—')
                     ->state(fn (CompensationChange $r) => $this->proposalFor($r)?->ctc_annual)
-                    ->description(fn (CompensationChange $r) => ($p = $this->proposalFor($r)) ? (CompensationCycleProposal::STATUSES[$p->status] ?? $p->status).($p->increase_percent !== null ? ' · '.number_format((float) $p->increase_percent, 2).'%' : '').($p->decision_note ? ' · '.$p->decision_note : '') : null),
+                    ->description(fn (CompensationChange $r) => ($p = $this->proposalFor($r)) ? (CompensationCycleProposal::STATUSES[$p->status] ?? $p->status).($p->increase_percent !== null ? ' · '.IndianNumber::format((float) $p->increase_percent, 2).'%' : '').($p->decision_note ? ' · '.$p->decision_note : '') : null),
             ])
             ->filters([
                 SelectFilter::make('plan')->label('Plan')->options(fn () => $this->plans())->default($plan > 0 ? (string) $plan : null)
@@ -147,6 +148,6 @@ class TeamIncrements extends Page implements HasTable
         }
         $range = app(IncrementCalculator::class)->range($cycle, $line->employee, $current);
 
-        return 'An increase between '.number_format($range['low'], 2).' and '.number_format($range['high'], 2).' a year.';
+        return 'An increase between '.IndianNumber::format($range['low'], 2).' and '.IndianNumber::format($range['high'], 2).' a year.';
     }
 }

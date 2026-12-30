@@ -12,6 +12,7 @@ use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Organisation\Models\Department;
 use App\Domain\Organisation\Models\Location;
 use App\Filament\Resources\Employees\EmployeeResource;
+use App\Support\Money\IndianNumber;
 use App\Support\Tenancy\TenantContext;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -115,7 +116,7 @@ class People extends Page
 
         $n = fn (int $count, string $one, string $many) => $count.' '.($count === 1 ? $one : $many);
 
-        return number_format($this->total).' '.($this->total === 1 ? 'person' : 'people').' you can see · '.$n(count($f['departments']), 'department', 'departments').' · '.$n(count($f['locations']), 'location', 'locations');
+        return IndianNumber::format($this->total).' '.($this->total === 1 ? 'person' : 'people').' you can see · '.$n(count($f['departments']), 'department', 'departments').' · '.$n(count($f['locations']), 'location', 'locations');
     }
 
     public function updated(string $property): void

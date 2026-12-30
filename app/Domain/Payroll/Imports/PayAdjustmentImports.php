@@ -16,6 +16,7 @@ use App\Domain\Payroll\Services\PayrollRuns;
 use App\Domain\Payroll\Services\RunAdjustments;
 use App\Support\Csv\SpreadsheetCell;
 use App\Support\Imports\ReferenceGuide;
+use App\Support\Money\IndianNumber;
 use RuntimeException;
 
 /**
@@ -163,7 +164,7 @@ final class PayAdjustmentImports extends RowImports
             'note' => trim(($r['note'] ?? '').(isset($r['for_month']) ? ' For '.$this->month($r['for_month']).'.' : '')),
         ], $user);
 
-        return "{$adjustment->name}: ".number_format((float) $adjustment->amount, 2)." for {$period->label()} ({$adjustment->status})";
+        return "{$adjustment->name}: ".IndianNumber::format((float) $adjustment->amount, 2)." for {$period->label()} ({$adjustment->status})";
     }
 
     /** The month's own file: everybody in the run, ready to fill in. */

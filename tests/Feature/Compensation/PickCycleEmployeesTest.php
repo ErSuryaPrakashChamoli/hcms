@@ -65,7 +65,7 @@ it('lists the cycle\'s employees to pick, with their pay before and after', func
     expect($parts)->toHaveCount(3)
         ->and(array_column($parts, 'id'))->toBe($this->employees->map(fn (Employee $e) => (int) ($this->lineOf)($e)->id)->all())
         ->and($parts[0]['label'])->toContain($this->employees[0]->employee_code)
-        ->and($parts[0]['detail'])->toContain('600,000');
+        ->and($parts[0]['detail'])->toContain('6,00,000');
 });
 
 it('approves all but one: the one left unticked is rejected and keeps its pay, the rest are executed', function () {

@@ -62,7 +62,7 @@
                 <dt class="text-gray-500">Organisation</dt><dd>{{ $selected->legal_name ?? $selected->company_name }}@if ($selected->display_name && $selected->display_name !== $selected->legal_name) (shown as {{ $selected->display_name }})@endif</dd>
                 <dt class="text-gray-500">Country · time zone</dt><dd>{{ $selected->country_code }}@if ($selected->timezone) · {{ $selected->timezone }}@endif</dd>
                 <dt class="text-gray-500">Plan</dt><dd>{{ $selected->planVersion?->label() ?? $selected->plan_code }}@if ($selected->trial_days !== null) · {{ $selected->trial_days > 0 ? $selected->trial_days.'-day trial' : 'no self-service trial' }}@endif</dd>
-                <dt class="text-gray-500">Employees planned</dt><dd>{{ $selected->intended_employees !== null ? number_format($selected->intended_employees) : '—' }}</dd>
+                <dt class="text-gray-500">Employees planned</dt><dd>{{ $selected->intended_employees !== null ? \App\Support\Money\IndianNumber::format($selected->intended_employees) : '—' }}</dd>
                 <dt class="text-gray-500">Accepted</dt><dd>@if ($selected->acknowledged_at) Terms {{ $selected->terms_version }}, Privacy Notice {{ $selected->privacy_version }}, authority confirmed, {{ $selected->acknowledged_at->format('Y-m-d H:i') }} UTC @else — @endif</dd>
                 <dt class="text-gray-500">Review reasons</dt>
                 <dd>@forelse ($selected->reviewReasons() as $code)<div><code class="text-xs">{{ $code }}</code> {{ \App\Domain\Signup\Services\SignupEligibility::REVIEW_LABELS[$code] ?? '' }}</div>@empty — @endforelse</dd>

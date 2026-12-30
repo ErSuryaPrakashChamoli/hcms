@@ -10,6 +10,7 @@ use App\Domain\Experience\Enums\RequestStatus;
 use App\Domain\Identity\Models\User;
 use App\Filament\Resources\MyInvestmentProofs\MyInvestmentProofResource;
 use App\Filament\Resources\TaxDeclarations\TaxDeclarationResource;
+use App\Support\Money\IndianNumber;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -126,7 +127,7 @@ final class InvestmentProofRequestType extends BaseRequestType
         /** @var TdsEmployeeInvestment $record */
         return [
             'title' => $this->join('Proof', InvestmentCatalogue::code($record->section, $record->financial_year), $this->short($record->description, 60)),
-            'detail' => $this->join('FY '.$record->financial_year, number_format((float) ($record->proof_claimed_amount ?? $record->declared_amount), 2)),
+            'detail' => $this->join('FY '.$record->financial_year, IndianNumber::format((float) ($record->proof_claimed_amount ?? $record->declared_amount), 2)),
         ];
     }
 

@@ -32,7 +32,7 @@
         <x-filament::section heading="Budget vs actual" description="Actual is employer cost from finalized payroll.">
             <ul class="text-sm">
                 @forelse ($s['budgets'] as $b)
-                    <li>{{ $b['name'] }} — budget {{ number_format($b['budget'], 2) }} {{ $b['currency'] }}, planned {{ $b['planned'] === null ? '—' : number_format($b['planned'], 2) }}, actual {{ $b['actual'] === null ? '—' : number_format($b['actual'], 2) }}{{ $b['note'] ? ' · '.$b['note'] : '' }}</li>
+                    <li>{{ $b['name'] }} — budget {{ \App\Support\Money\IndianNumber::format($b['budget'], 2, $b['currency']) }} {{ $b['currency'] }}, planned {{ $b['planned'] === null ? '—' : \App\Support\Money\IndianNumber::format($b['planned'], 2) }}, actual {{ $b['actual'] === null ? '—' : \App\Support\Money\IndianNumber::format($b['actual'], 2) }}{{ $b['note'] ? ' · '.$b['note'] : '' }}</li>
                 @empty
                     <li class="text-gray-500">No approved budget covers today.</li>
                 @endforelse

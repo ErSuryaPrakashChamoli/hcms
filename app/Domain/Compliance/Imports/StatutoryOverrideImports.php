@@ -10,6 +10,7 @@ use App\Domain\Employment\Imports\RowImports;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Payroll\Models\PayrollPeriod;
+use App\Support\Money\IndianNumber;
 use RuntimeException;
 
 /** HROne parity HP-3 (PY-30): audited statutory overrides from a file, one employee, pay month and line per row. */
@@ -73,7 +74,7 @@ final class StatutoryOverrideImports extends RowImports
         [$year, $month] = array_map('intval', explode('-', $r['pay_month']));
         $override = app(StatutoryOverrides::class)->set($employee, PayrollPeriod::for($company, $year, $month), strtoupper($r['line']), (float) $r['amount'], $r['reason'], $user);
 
-        return "{$override->codeLabel()} set to ".number_format((float) $override->amount, 2);
+        return "{$override->codeLabel()} set to ".IndianNumber::format((float) $override->amount, 2);
     }
 
     public function format(): array

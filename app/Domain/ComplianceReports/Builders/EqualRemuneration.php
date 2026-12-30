@@ -4,6 +4,7 @@ namespace App\Domain\ComplianceReports\Builders;
 
 use App\Domain\ComplianceReports\Support\ReportContext;
 use App\Domain\Payroll\Models\PayrollEntry;
+use App\Support\Money\IndianNumber;
 
 /**
  * Equal remuneration register: per designation, how many men, women and others are employed and the range of their
@@ -32,7 +33,7 @@ final class EqualRemuneration extends Builder
         }
         ksort($groups);
 
-        $range = fn (array $items, string $key) => $items === [] ? '' : number_format(min(array_column($items, $key)), 2).($items !== [] && min(array_column($items, $key)) != max(array_column($items, $key)) ? ' – '.number_format(max(array_column($items, $key)), 2) : '');
+        $range = fn (array $items, string $key) => $items === [] ? '' : IndianNumber::format(min(array_column($items, $key)), 2).($items !== [] && min(array_column($items, $key)) != max(array_column($items, $key)) ? ' – '.IndianNumber::format(max(array_column($items, $key)), 2) : '');
         $rows = [];
         foreach ($groups as $designation => $byGender) {
             $men = $byGender['M'] ?? [];

@@ -36,6 +36,7 @@ use App\Domain\Payroll\Models\SalaryComponent;
 use App\Domain\Payroll\Support\FormulaVariables;
 use App\Domain\Platform\Services\SettingsRepository;
 use App\Support\Csv\SpreadsheetCell;
+use App\Support\Money\IndianNumber;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -246,7 +247,7 @@ final class PayrollReadiness
         if (! array_key_exists($check, self::CHECKS)) {
             throw new RuntimeException('Unknown readiness check.');
         }
-        $result = $this->evaluate($companyId, $activeOnly, $withAmounts)['checks'][$check];
+        $result = IndianNumber::forDownload(fn () => $this->evaluate($companyId, $activeOnly, $withAmounts))['checks'][$check];
         $out = fopen('php://temp', 'w+');
         fputcsv($out, array_values($result['columns']));
         foreach ($result['rows'] as $row) {

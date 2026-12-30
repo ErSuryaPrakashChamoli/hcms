@@ -8,7 +8,7 @@
     $href = $f['url'] ?? null;
     $tag = $href ? 'a' : 'div';
     // Whole counts read with separators (1,164); decimals, percentages and words stay as given
-    $value = is_int($f['value']) || (is_string($f['value']) && ctype_digit($f['value'])) ? number_format((int) $f['value']) : $f['value'];
+    $value = is_int($f['value']) || (is_string($f['value']) && ctype_digit($f['value'])) ? \App\Support\Money\IndianNumber::format((int) $f['value']) : $f['value'];
 @endphp
 <{{ $tag }} @class(['pos-home-tile', $class ?? null]) data-hue="{{ $hue }}" @if ($href) href="{{ $href }}" wire:navigate @endif>
     <span class="pos-home-tile-icon" aria-hidden="true"><x-filament::icon :icon="$f['icon'] ?? 'heroicon-o-chart-bar'" class="size-5" /></span>

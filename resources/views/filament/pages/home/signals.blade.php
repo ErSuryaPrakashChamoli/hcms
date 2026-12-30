@@ -13,14 +13,14 @@
                 @foreach ($items as $s)
                     <div class="pos-stream-row pos-signal-row" data-tone="{{ $s['severity'] }}" wire:key="sig-{{ md5($s['key']) }}">
                         @if ($s['count'] !== null)
-                            <span class="pos-figure-value pos-signal-count" aria-hidden="true">{{ number_format($s['count']) }}</span>
+                            <span class="pos-figure-value pos-signal-count" aria-hidden="true">{{ \App\Support\Money\IndianNumber::format($s['count']) }}</span>
                         @else
                             {{-- A setting or a state rather than a count: its severity as an icon in the same place --}}
                             <span class="pos-signal-count pos-signal-flag" aria-hidden="true"><x-filament::icon :icon="$s['severity'] === 'info' ? 'heroicon-m-information-circle' : 'heroicon-m-exclamation-triangle'" class="size-5" /></span>
                         @endif
                         <div class="pos-stream-body">
                             {{-- The sentence follows its count ("7 people approve…"); shown beside a count tile, it starts with a capital (CSS) --}}
-                            <p class="pos-stream-title">@if ($s['count'] !== null)<span class="sr-only">{{ number_format($s['count']) }} </span>@endif<span class="pos-signal-text">{{ $s['title'] }}</span></p>
+                            <p class="pos-stream-title">@if ($s['count'] !== null)<span class="sr-only">{{ \App\Support\Money\IndianNumber::format($s['count']) }} </span>@endif<span class="pos-signal-text">{{ $s['title'] }}</span></p>
                             @if (filled($s['why']))<p class="pos-stream-meta">{{ $s['why'] }}</p>@endif
                         </div>
                         <div class="pos-stream-end">

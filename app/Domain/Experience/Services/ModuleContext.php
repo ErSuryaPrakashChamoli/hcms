@@ -8,6 +8,7 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Leave\Models\LeaveRequest;
 use App\Domain\Letters\Models\Letter;
 use App\Filament\Pages\Approvals;
+use App\Support\Money\IndianNumber;
 use BackedEnum;
 use Filament\Support\Contracts\HasLabel;
 use Illuminate\Database\Eloquent\Builder;
@@ -130,7 +131,7 @@ final class ModuleContext
         if ($has('employee_id')) {
             $people = $this->safe(fn () => (int) $base->clone()->toBase()->distinct()->count($model->qualifyColumn('employee_id')), 0);
             if ($people > 0 && $people < $total) {
-                $facts[] = 'for '.number_format($people).' '.($people === 1 ? 'person' : 'people');
+                $facts[] = 'for '.IndianNumber::format($people).' '.($people === 1 ? 'person' : 'people');
             }
         }
 
@@ -144,7 +145,7 @@ final class ModuleContext
             }
         }
 
-        $what = number_format($total).' '.($total === 1 ? $singular : $plural);
+        $what = IndianNumber::format($total).' '.($total === 1 ? $singular : $plural);
         $sentence = $total === 0 ? 'Nothing here yet that you can see.' : ucfirst(implode(' · ', [$what.' you can see', ...$parts, ...array_slice($facts, 0, 3)])).'.';
 
         return ['total' => $total, 'sentence' => $sentence, 'lenses' => array_map(fn ($l) => array_diff_key($l, ['order' => 0]), $lenses),

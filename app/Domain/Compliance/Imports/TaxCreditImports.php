@@ -10,6 +10,7 @@ use App\Domain\Employment\Imports\RowImports;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Payroll\Imports\PayrollImportCells;
+use App\Support\Money\IndianNumber;
 
 /**
  * Data import DI-4 (Payroll → 12BAA declaration): tax deducted (TDS) or collected (TCS) at source elsewhere in the year
@@ -109,7 +110,7 @@ final class TaxCreditImports extends RowImports
             $r['section'], (float) ($this->money($r['amount_paid'] ?? null) ?? 0), (float) $this->money($r['tax']), $r['deductor_name'] ?? null, $r['deductor_tan'] ?? null,
             $user, $r['reference'] ?? $this->label()." #{$import->getKey()}");
 
-        return strtoupper((string) $entry->credit_type).' of '.number_format((float) $entry->tds_deducted, 2)." declared for {$entry->financial_year}";
+        return strtoupper((string) $entry->credit_type).' of '.IndianNumber::format((float) $entry->tds_deducted, 2)." declared for {$entry->financial_year}";
     }
 
     private function creditType(?string $value): ?string

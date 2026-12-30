@@ -25,6 +25,7 @@ use App\Domain\Payroll\Support\CodeWages;
 use App\Domain\Payroll\Support\FormulaVariables;
 use App\Domain\Payroll\Support\RegularTakeHome;
 use App\Filament\Support\Compensation\SalaryFormat;
+use App\Support\Money\IndianNumber;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Throwable;
@@ -366,7 +367,7 @@ final class SalaryProposalPreview
             if (($out['schemes']['ESI']['state'] ?? null) === 'estimated' && ($missed = $computation->inputs['esi_not_covered'] ?? null) !== null) {
                 $out['schemes']['ESI']['state'] = 'not_covered';
                 $out['schemes']['ESI']['text'] = 'Not covered: '.($missed['wage_definition'] === 'code_wages' ? 'wages under the Labour Codes' : 'ESI wages').' of '
-                    .number_format((float) $missed['eligibility_wages'], 0).' a month are above the '.number_format((float) $missed['wage_ceiling'], 0).' ESI ceiling.';
+                    .IndianNumber::format((float) $missed['eligibility_wages'], 0).' a month are above the '.IndianNumber::format((float) $missed['wage_ceiling'], 0).' ESI ceiling.';
             }
             $out['esi_wages'] = isset($computation->inputs['esi_not_covered']) ? (float) $computation->inputs['esi_not_covered']['eligibility_wages']
                 : collect($computation->lines)->firstWhere('code', 'ESI_EE')['basis']['eligibility_wages'] ?? null;
@@ -382,11 +383,11 @@ final class SalaryProposalPreview
                     'months' => $p['months'], 'amount' => $line['amount'], 'instead_of' => null];
             }
             $amounts = collect(['from the employee' => $p['employee'], 'by the employer' => $p['employer']])->filter(fn ($a) => $a > 0)
-                ->map(fn ($a, $who) => number_format($a, 0).' '.$who)->implode(' and ');
+                ->map(fn ($a, $who) => IndianNumber::format($a, 0).' '.$who)->implode(' and ');
             $out['schemes'][$scheme]['state'] = 'periodic';
             $out['schemes'][$scheme]['text'] = 'Deducted only in '.RegularTakeHome::months($p['months']).($amounts !== '' ? ": {$amounts}" : '')
                 .' ('.$p['rule'].($p['verified'] ? '' : ', a draft').'), so it is not in the monthly figures.'
-                .($scheme === 'LWF' && ($setAside = (float) ($preview['totals']['lwf_employer'] ?? 0)) > 0 ? ' The company\'s share is part of the CTC: '.number_format($setAside, 0).' is set aside a month.' : '');
+                .($scheme === 'LWF' && ($setAside = (float) ($preview['totals']['lwf_employer'] ?? 0)) > 0 ? ' The company\'s share is part of the CTC: '.IndianNumber::format($setAside, 0).' is set aside a month.' : '');
         }
         if ($someMonths && $special !== [] && isset($used['PT'])) {
             $usual = (float) (collect($out['employee'])->firstWhere('code', 'PT')['amount'] ?? 0.0);

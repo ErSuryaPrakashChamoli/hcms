@@ -8,6 +8,7 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Payroll\Models\PayrollEntry;
 use App\Domain\Payroll\Models\PayrollPeriod;
 use App\Domain\Payroll\Services\PayrollComputation;
+use App\Support\Money\IndianNumber;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -101,7 +102,7 @@ final class StatutoryOverrides
             }
 
             $c->inputs['statutory_overrides'][$override->code] = $record;
-            $c->exception('statutory_override', "{$override->codeLabel()} set by hand to ".number_format($amount, 2).' (calculated '.number_format($computed, 2)."): {$override->reason}");
+            $c->exception('statutory_override', "{$override->codeLabel()} set by hand to ".IndianNumber::format($amount, 2).' (calculated '.IndianNumber::format($computed, 2)."): {$override->reason}");
         }
     }
 

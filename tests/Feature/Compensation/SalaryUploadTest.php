@@ -208,7 +208,7 @@ it('takes the salary as the annual CTC only (or a hike % on it for increments), 
 
     expect($import->mapping)->toMatchArray(['Annual CTC' => 'ctc_annual', 'Hike %' => 'hike_percent'])
         ->and($rows[1]->action)->toBe('create')
-        ->and($rows[2]->errors)->toBeNull()->and($rows[2]->match['warnings'][0])->toContain('Hike +10% on the CTC → annual CTC 660,000.00')
+        ->and($rows[2]->errors)->toBeNull()->and($rows[2]->match['warnings'][0])->toContain('Hike +10% on the CTC → annual CTC 6,60,000.00')
         // A first salary without a structure takes the one that applies (owner, 2026-12-10); a revision keeps the one in force.
         ->and($rows[3]->errors)->toBeNull()->and($rows[3]->action)->toBe('create')
         ->and($rows[4]->errors[0])->toContain('Give the Annual CTC (or, for a revision, the Hike %)')
@@ -225,9 +225,9 @@ it('lets the admin put a revision\'s hike % on the CTC, the gross or the take-ho
     expect($import->options['hike_on'])->toBe('gross')
         // On gross: the structure is solved for gross pay 10% up; the CTC rise is whatever that takes.
         ->and($rows[1]->match['warnings'][0])->toContain('Hike +10% on gross pay → annual CTC')
-        ->and($rows[1]->match['warnings'][1])->toContain('Impact: CTC 600,000.00 → ')->toContain('a month (+10%)')
+        ->and($rows[1]->match['warnings'][1])->toContain('Impact: CTC 6,00,000.00 → ')->toContain('a month (+10%)')
         ->and(abs($rows[1]->match['impact']['gross_after'] - $rows[1]->match['impact']['gross_before'] * 1.1))->toBeLessThan(0.6)
         // A Hike on cell overrides the file's choice for its row.
-        ->and($rows[2]->match['warnings'][0])->toContain('Hike +10% on the CTC → annual CTC 660,000.00')
+        ->and($rows[2]->match['warnings'][0])->toContain('Hike +10% on the CTC → annual CTC 6,60,000.00')
         ->and($rows[2]->match['impact'])->toMatchArray(['ctc_before' => 600000.0, 'ctc_after' => 660000.0]);
 });

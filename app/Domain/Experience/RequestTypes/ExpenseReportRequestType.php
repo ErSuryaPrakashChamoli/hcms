@@ -8,6 +8,7 @@ use App\Domain\Expense\Models\ExpenseReportPart;
 use App\Domain\Experience\Enums\RequestStatus;
 use App\Domain\Identity\Models\User;
 use App\Filament\Resources\ExpenseReports\ExpenseReportResource;
+use App\Support\Money\IndianNumber;
 use Illuminate\Database\Eloquent\Model;
 
 /** HROne parity RQ-1: expense report (Expense reports → "New expense report"; drafts and reports sent back count as drafts). */
@@ -102,7 +103,7 @@ final class ExpenseReportRequestType extends BaseRequestType
         /** @var ExpenseReport $record */
         return [
             'title' => $this->join($record->number, $record->title),
-            'detail' => $this->join(trim(($record->currency ?? '').' '.number_format((float) $record->total_claimed, 2)), $this->span($record->period_from, $record->period_to)),
+            'detail' => $this->join(trim(($record->currency ?? '').' '.IndianNumber::format((float) $record->total_claimed, 2, $record->currency)), $this->span($record->period_from, $record->period_to)),
         ];
     }
 

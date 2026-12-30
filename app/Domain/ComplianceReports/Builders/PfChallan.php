@@ -6,6 +6,7 @@ use App\Domain\Compliance\Models\ComplianceRule;
 use App\Domain\ComplianceReports\Support\ReportContext;
 use App\Domain\ComplianceReports\Support\ReportSheet;
 use App\Domain\Payroll\Models\PayrollEntry;
+use App\Support\Money\IndianNumber;
 
 /**
  * PF statement and challan working for an EPF establishment: the ECR particulars per member (UAN, wages, shares,
@@ -73,7 +74,7 @@ final class PfChallan extends Builder
         if ($rule?->param('admin_minimum_scope') === 'establishment') {
             $minimum = (float) ($rows === [] ? $rule->param('admin_minimum_without_members', 0) : $rule->param('admin_minimum', 0));
             if ($admin < $minimum) {
-                $minimumNote = 'A/c 2 is the establishment minimum of ₹'.number_format($minimum).' a month ('.$rule->label().'); the 0.5% charge came to ₹'.number_format($admin, 2).'.';
+                $minimumNote = 'A/c 2 is the establishment minimum of ₹'.IndianNumber::format($minimum).' a month ('.$rule->label().'); the 0.5% charge came to ₹'.IndianNumber::format($admin, 2).'.';
                 $admin = $minimum;
             }
         }

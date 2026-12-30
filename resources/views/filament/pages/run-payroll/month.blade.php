@@ -7,7 +7,7 @@
 @endphp
 <dl class="pos-run-facts">
     <div><dt>Pay period</dt><dd>{{ $dates ? \Illuminate\Support\Str::after($dates, 'Covers ') : '—' }}</dd></div>
-    <div><dt>People</dt><dd>{{ number_format((int) ($a['employees'] ?? 0)) }}</dd></div>
+    <div><dt>People</dt><dd>{{ \App\Support\Money\IndianNumber::format((int) ($a['employees'] ?? 0)) }}</dd></div>
     <div><dt>Pay date</dt><dd>{{ $run?->period?->payment_date?->format('j M Y') ?? 'Month end' }}</dd>
         @if ($run && $this->paymentDateAction->isVisible())<dd class="pos-run-facts-act">{{ $this->paymentDateAction }}</dd>@endif
     </div>

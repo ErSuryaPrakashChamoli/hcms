@@ -12,6 +12,7 @@ use App\Domain\Payroll\Models\PayrollAdjustment;
 use App\Domain\Payroll\Models\PayrollPeriod;
 use App\Domain\Payroll\Models\SalaryComponent;
 use App\Support\Imports\ReferenceGuide;
+use App\Support\Money\IndianNumber;
 use Illuminate\Support\Carbon;
 use RuntimeException;
 
@@ -149,7 +150,7 @@ final class SalaryArrearImports extends RowImports
         ]);
         $adjustment->save();
 
-        return 'Arrear of '.number_format((float) $adjustment->amount, 2)." for {$period->label()} ({$adjustment->status})";
+        return 'Arrear of '.IndianNumber::format((float) $adjustment->amount, 2)." for {$period->label()} ({$adjustment->status})";
     }
 
     private function name(array $r, ?SalaryComponent $component, string $arrear): string

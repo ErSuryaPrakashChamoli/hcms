@@ -28,12 +28,12 @@
             <x-pos.step-banner tone="clear" title="Nothing waiting" />
         @else
             <section class="pos-desk-waiting" aria-label="Needs a look">
-                <h2 class="pos-step-subhead">Needs a look <span>{{ number_format($total) }}</span></h2>
+                <h2 class="pos-step-subhead">Needs a look <span>{{ \App\Support\Money\IndianNumber::format($total) }}</span></h2>
                 <ul class="pos-desk-waiting-list">
                     @foreach ($waiting as $item)
                         <li>
                             <a href="{{ $item['url'] }}" wire:navigate class="pos-desk-waiting-row">
-                                <span class="pos-desk-waiting-n" aria-hidden="true">{{ number_format($item['count']) }}</span>
+                                <span class="pos-desk-waiting-n" aria-hidden="true">{{ \App\Support\Money\IndianNumber::format($item['count']) }}</span>
                                 <span class="pos-desk-waiting-text">
                                     <strong>{{ $item['label'] }}<span class="sr-only">: {{ $item['count'] }}</span></strong>
                                     <span>{{ $item['section'] }}</span>

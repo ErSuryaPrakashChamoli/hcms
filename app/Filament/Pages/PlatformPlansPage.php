@@ -187,7 +187,7 @@ class PlatformPlansPage extends Page
                     $components[] = Select::make($name)->label($label)->options(['absent' => 'Not set (no agreed limit)', 'unlimited' => 'Unlimited', 'limited' => 'Limited to…'])
                         ->default('absent')->selectablePlaceholder(false)->live()->helperText($hint);
                     $components[] = TextInput::make("{$name}_value")->label("{$capability->value}: {$capability->unit()}")->integer()->minValue($capability->minimumLimit())
-                        ->helperText($capability->unit() === 'bytes' ? '1 GiB = 1,073,741,824 bytes' : null)
+                        ->helperText($capability->unit() === 'bytes' ? '1 GiB = 1,07,37,41,824 bytes' : null)
                         ->required(fn (Get $get) => $get($name) === 'limited')->visible(fn (Get $get) => $get($name) === 'limited');
                 } else {
                     $options = ['absent' => 'Not in plan', 'included' => 'Included'] + ($protected ? [] : ['excluded' => 'Excluded']);

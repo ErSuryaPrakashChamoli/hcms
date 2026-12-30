@@ -166,7 +166,7 @@ it('labels plan content in the engine\'s vocabulary on the pages and in the cons
             'active_employees.max' => '1,200 employees',
             'users.max' => 'unlimited',
             'locations.max' => 'not set (no agreed limit)',
-            'storage_bytes.max' => '10 GiB (10,737,418,240 bytes)',
+            'storage_bytes.max' => '10 GiB (10,73,74,18,240 bytes)',
             'ai_requests_monthly.max' => 'not included (ai not in plan)',
             'api_requests_monthly.max' => 'not included (integrations not in plan)',
             'core' => '',

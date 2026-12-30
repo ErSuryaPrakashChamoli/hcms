@@ -13,6 +13,7 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\AccessScopes;
 use App\Domain\Lifecycle\Services\Timeline;
+use App\Support\Money\IndianNumber;
 use App\Support\Storage\FileSafety;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
@@ -293,7 +294,7 @@ final class AssetLiabilities
         }
         $value = round((float) $amount, 2);
         if ($value <= 0 || $value > self::MAX_AMOUNT) {
-            throw new RuntimeException('The amount charged must be more than 0 and at most '.number_format(self::MAX_AMOUNT, 2).'.');
+            throw new RuntimeException('The amount charged must be more than 0 and at most '.IndianNumber::format(self::MAX_AMOUNT, 2).'.');
         }
 
         return $value;

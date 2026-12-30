@@ -20,6 +20,7 @@ use App\Domain\Organisation\Models\Establishment;
 use App\Domain\Organisation\Models\LegalEntity;
 use App\Filament\Support\Review\Outcome;
 use App\Http\Controllers\ParityFileController;
+use App\Support\Money\IndianNumber;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
@@ -303,7 +304,7 @@ class StatutoryChallansPage extends Page
                 $this->statute = $challan->statute;
                 $this->cell = ($challan->establishment_id ?? $challan->legal_entity_id).'|'.$challan->period_month->format('Y-m');
                 Notification::make()->success()->title('Challan recorded')
-                    ->body($challan->label().' · '.number_format($challan->total(), 2).' paid on '.$challan->paid_on->format('d M Y').'.')->send();
+                    ->body($challan->label().' · '.IndianNumber::format($challan->total(), 2).' paid on '.$challan->paid_on->format('d M Y').'.')->send();
             });
     }
 
@@ -453,14 +454,14 @@ class StatutoryChallansPage extends Page
     public function allocationOptions(string $statute, mixed $unit, mixed $month): array
     {
         return $this->allocation($statute, $unit, $month)->filter(fn (array $r) => $r['to_allocate'] > 0)
-            ->mapWithKeys(fn (array $r) => [$r['employee_id'] => "{$r['code']} · {$r['name']} · PAN {$r['pan']} · TDS ".number_format($r['to_allocate'], 2)])->all();
+            ->mapWithKeys(fn (array $r) => [$r['employee_id'] => "{$r['code']} · {$r['name']} · PAN {$r['pan']} · TDS ".IndianNumber::format($r['to_allocate'], 2)])->all();
     }
 
     /** @return array<int, string> */
     public function allocationDescriptions(string $statute, mixed $unit, mixed $month): array
     {
         return $this->allocation($statute, $unit, $month)->filter(fn (array $r) => $r['to_allocate'] > 0)
-            ->mapWithKeys(fn (array $r) => [$r['employee_id'] => 'Gross '.number_format($r['gross'], 2).' · deducted '.number_format($r['deducted'], 2).($r['allocated'] > 0 ? ' · already deposited '.number_format($r['allocated'], 2) : '')])->all();
+            ->mapWithKeys(fn (array $r) => [$r['employee_id'] => 'Gross '.IndianNumber::format($r['gross'], 2).' · deducted '.IndianNumber::format($r['deducted'], 2).($r['allocated'] > 0 ? ' · already deposited '.IndianNumber::format($r['allocated'], 2) : '')])->all();
     }
 
     public function allocationSummary(string $statute, mixed $unit, mixed $month, array $chosen): string
@@ -472,8 +473,8 @@ class StatutoryChallansPage extends Page
         $chosen = array_map('intval', $chosen);
         $picked = $rows->filter(fn (array $r) => in_array($r['employee_id'], $chosen, true));
 
-        return 'Total employees '.$rows->count().' · TDS deducted '.number_format((float) $rows->sum('deducted'), 2).' · already deposited '.number_format((float) $rows->sum('allocated'), 2)
-            .' · TDS to be deposited '.number_format((float) $rows->sum('to_allocate'), 2).'. This challan: '.$picked->count().' employee(s), '.number_format((float) $picked->sum('to_allocate'), 2).'.';
+        return 'Total employees '.$rows->count().' · TDS deducted '.IndianNumber::format((float) $rows->sum('deducted'), 2).' · already deposited '.IndianNumber::format((float) $rows->sum('allocated'), 2)
+            .' · TDS to be deposited '.IndianNumber::format((float) $rows->sum('to_allocate'), 2).'. This challan: '.$picked->count().' employee(s), '.IndianNumber::format((float) $picked->sum('to_allocate'), 2).'.';
     }
 
     public function returnHint(string $statute, mixed $unit, mixed $month): string
@@ -499,7 +500,7 @@ class StatutoryChallansPage extends Page
         $keys = (array) config("humiq.compliance.return_types.{$return->return_type}.filing_totals", []);
         $sum = collect($return->totals ?? [])->only($keys)->sum(fn ($v) => (float) $v);
 
-        return 'As on the challan, without interest and penalty. Contributions in '.$return->label().': '.number_format($sum, 2).' (charges such as PF admin are paid on top where they apply).';
+        return 'As on the challan, without interest and penalty. Contributions in '.$return->label().': '.IndianNumber::format($sum, 2).' (charges such as PF admin are paid on top where they apply).';
     }
 
     /** Review: what recording does, as an outcome card (the challan in one sentence, its payment, and amount + interest + penalty = total). */
@@ -521,10 +522,10 @@ class StatutoryChallansPage extends Page
                 'Paid on' => $get('paid_on') ? CarbonImmutable::parse($get('paid_on'))->format('j M Y') : '—',
                 'Payment mode' => config('humiq.compliance.challan_payment_modes.'.$get('payment_mode')) ?? '—',
             ])
-            ->fact('Amount', number_format($amount, 2), $statute === 'tds' ? 'The TDS of the '.count($employees).' selected '.str('employee')->plural(count($employees)).'.' : null)
-            ->fact('Interest', '+ '.number_format((float) $get('interest'), 2))
-            ->fact('Penalty', '+ '.number_format((float) $get('penalty'), 2))
-            ->fact('Total paid', new HtmlString('<strong>'.e(number_format($total, 2)).'</strong>'), 'Amount + interest + penalty.')
+            ->fact('Amount', IndianNumber::format($amount, 2), $statute === 'tds' ? 'The TDS of the '.count($employees).' selected '.str('employee')->plural(count($employees)).'.' : null)
+            ->fact('Interest', '+ '.IndianNumber::format((float) $get('interest'), 2))
+            ->fact('Penalty', '+ '.IndianNumber::format((float) $get('penalty'), 2))
+            ->fact('Total paid', new HtmlString('<strong>'.e(IndianNumber::format($total, 2)).'</strong>'), 'Amount + interest + penalty.')
             ->note('It cannot be edited later, only cancelled.', 'keep', 'Kept as entered:');
     }
 

@@ -12,6 +12,7 @@ use App\Domain\Experience\Services\BulkRuns;
 use App\Filament\Pages\SalaryStructureRegister;
 use App\Filament\Resources\BulkRuns\BulkRunResource;
 use App\Filament\Support\Review\Outcome;
+use App\Support\Money\IndianNumber;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -151,8 +152,8 @@ final class AssignSalaryMany
             $rows[] = [
                 $who,
                 ($current?->structureCode ?? '—').' → '.(SalaryStructure::query()->whereKey($proposal['salary_structure_id'])->value('code') ?? '—'),
-                $current !== null ? $current->currency.' '.number_format($current->ctcAnnual, 2) : '—',
-                $proposal['currency'].' '.number_format((float) $proposal['ctc_annual'], 2),
+                $current !== null ? $current->currency.' '.IndianNumber::format($current->ctcAnnual, 2, $current->currency) : '—',
+                $proposal['currency'].' '.IndianNumber::format((float) $proposal['ctc_annual'], 2, $proposal['currency']),
             ];
         }
         $checked = min($records->count(), 25);

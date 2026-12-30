@@ -16,7 +16,7 @@
                             <td class="is-strong">{{ \App\Domain\Employment\Imports\Workbooks\WorkbookCatalogue::find(\App\Domain\Employment\Imports\Workbooks\WorkbookCatalogue::keyOf((string) $upload->type))['label'] ?? $upload->type }}</td>
                             <td class="is-quiet">{{ $upload->original_name }}</td>
                             <td>{{ \App\Filament\Pages\MasterImport::statusLabel($upload) }}</td>
-                            <td class="is-num">{{ number_format((int) $upload->row_count) }}</td>
+                            <td class="is-num">{{ \App\Support\Money\IndianNumber::format((int) $upload->row_count) }}</td>
                             <td class="is-quiet">{{ \App\Support\Tenancy\ViewerClock::at($upload->created_at)?->format('d M Y, H:i') }} · {{ $upload->uploader?->name ?? '—' }}</td>
                             <td class="is-end"><a class="pos-link" href="{{ \App\Filament\Pages\MasterImport::getUrl(['upload' => $upload->id]) }}" wire:navigate>Open</a></td>
                         </tr>

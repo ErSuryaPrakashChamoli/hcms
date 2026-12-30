@@ -21,6 +21,7 @@ use App\Domain\Organisation\Models\Level;
 use App\Domain\Organisation\Models\Location;
 use App\Domain\Organisation\Models\Team;
 use App\Domain\Organisation\Models\WorkMode;
+use App\Support\Money\IndianNumber;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\View;
 use Illuminate\Support\Carbon;
@@ -100,7 +101,7 @@ final class BeforeAfterPreview
         }
         $counter = app(LeaveDayCounter::class);
         $days = $counter->total($counter->dates($employee, $from, $to, $fromSession, $from->equalTo($to) ? $fromSession : $toSession));
-        $fmt = fn (float $v) => rtrim(rtrim(number_format($v, 1), '0'), '.');
+        $fmt = fn (float $v) => rtrim(rtrim(IndianNumber::format($v, 1), '0'), '.');
         $changes = [['label' => 'Working days', 'before' => null, 'after' => $fmt($days)]];
         $after = null;
         if ($type->category !== 'unpaid') {

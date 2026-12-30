@@ -11,6 +11,7 @@ use App\Domain\Workforce\Models\WorkforceBudget;
 use App\Filament\Resources\CompensationBudgets\Pages\ManageCompensationBudgets;
 use App\Filament\Support\CompensationActions;
 use App\Filament\Support\TalentActions;
+use App\Support\Money\IndianNumber;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -80,7 +81,7 @@ class CompensationBudgetResource extends Resource
             ->recordActions([
                 Action::make('measures')->label('Planned vs actual')->icon(Heroicon::OutlinedScale)->color('gray')->modalSubmitAction(false)
                     ->schema(fn (CompensationBudget $record) => collect(app(CompensationBudgets::class)->measures($record))->except(['currency', 'basis'])
-                        ->map(fn ($value, $key) => TextEntry::make("m_{$key}")->label(ucfirst(str_replace('_', ' ', $key)))->state(is_float($value) ? number_format($value, 2).' '.$record->currency : (string) $value))->values()->all()),
+                        ->map(fn ($value, $key) => TextEntry::make("m_{$key}")->label(ucfirst(str_replace('_', ' ', $key)))->state(is_float($value) ? IndianNumber::format($value, 2, $record->currency).' '.$record->currency : (string) $value))->values()->all()),
                 Action::make('approve')->label('Approve')->icon(Heroicon::OutlinedCheck)->color('success')->requiresConfirmation()
                     ->visible(fn (CompensationBudget $record) => $record->status === 'draft' && auth()->user()->can('compensation.approve') && (int) $record->prepared_by !== (int) auth()->id())
                     ->action(fn (CompensationBudget $record) => CompensationActions::run(fn () => app(CompensationBudgets::class)->approve($record, auth()->user()), 'Budget approved')),

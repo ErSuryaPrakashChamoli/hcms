@@ -24,7 +24,7 @@
         </x-filament::section>
         <x-filament::section heading="Payslips" compact>
             @forelse ($this->getPayslips() as $s)
-                <div class="py-1 text-sm border-b border-gray-100 dark:border-gray-800 last:border-0 flex justify-between"><span>{{ $s['label'] }}</span><x-filament::link :href="$s['url']" size="sm">Net {{ number_format($s['net'], 2) }}</x-filament::link></div>
+                <div class="py-1 text-sm border-b border-gray-100 dark:border-gray-800 last:border-0 flex justify-between"><span>{{ $s['label'] }}</span><x-filament::link :href="$s['url']" size="sm">Net {{ \App\Support\Money\IndianNumber::format($s['net'], 2) }}</x-filament::link></div>
             @empty
                 <div class="text-sm text-gray-500">No payslips available.</div>
             @endforelse

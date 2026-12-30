@@ -1,7 +1,7 @@
 {{-- Why net pay moved, and cost by department. Needs $story (PayrollRunStory::of) and $label (the month). --}}
 @php
-    $money = fn ($v) => number_format((float) $v, 2);
-    $signed = fn ($v) => ($v > 0 ? '+' : ($v < 0 ? '−' : '')).number_format(abs((float) $v), 2);
+    $money = fn ($v) => \App\Support\Money\IndianNumber::format((float) $v, 2);
+    $signed = fn ($v) => ($v > 0 ? '+' : ($v < 0 ? '−' : '')).\App\Support\Money\IndianNumber::format(abs((float) $v), 2);
     $bridge = $story['bridge'];
     $scale = $bridge ? max(1, $bridge['from']['amount'], $bridge['to'], $bridge['from']['amount'] + collect($bridge['steps'])->where('amount', '>', 0)->sum('amount')) : 1;
 @endphp

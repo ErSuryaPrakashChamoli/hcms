@@ -1,5 +1,5 @@
 @php
-    $money = fn ($value) => $value === null ? '—' : number_format((float) $value, 2);
+    $money = fn ($value) => $value === null ? '—' : \App\Support\Money\IndianNumber::format((float) $value, 2);
     $th = 'px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400';
     $td = 'px-3 py-2 align-top text-sm text-gray-700 dark:text-gray-200';
     $sources = ['fixed' => 'Fixed', 'formula' => 'Formula', 'override' => 'Override', 'statutory' => 'Statutory', 'one_off' => 'One-off', 'input' => 'Input'];

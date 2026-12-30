@@ -15,6 +15,7 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\People\Services\Birthdays;
 use App\Domain\Platform\Services\SettingsRepository;
+use App\Support\Money\IndianNumber;
 use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -182,7 +183,7 @@ final class MoodCheckIns
         sort($reasons);
         $comment = trim(strip_tags((string) $comment));
         if (mb_strlen($comment) > self::COMMENT_MAX) {
-            throw new EngagementRuleViolation('Comments are limited to '.number_format(self::COMMENT_MAX).' characters.');
+            throw new EngagementRuleViolation('Comments are limited to '.IndianNumber::format(self::COMMENT_MAX).' characters.');
         }
         $period = $this->currentPeriod();
         $privacy = $this->privacy();

@@ -24,6 +24,7 @@ use App\Domain\People\Models\PersonQualification;
 use App\Domain\People\Services\InsuranceRecords;
 use App\Domain\Platform\Services\SettingsRepository;
 use App\Support\Geography\Countries;
+use App\Support\Money\IndianNumber;
 use Carbon\CarbonInterface;
 use Throwable;
 
@@ -313,7 +314,7 @@ final class EmployeeProfileDetails
 
         return $this->area('insurance', 'Health insurance', 'heroicon-o-heart', 'Policies on file and the people they cover.', [], [
             $this->table('Policies', ['Insurer', 'Policy number', 'Sum assured', 'Issued', 'Valid until', 'Covers'], $policies->map(fn (InsurancePolicy $p) => [
-                $p->insurer_name, $p->policy_number, $p->sum_assured === null ? null : number_format((float) $p->sum_assured, 2), $this->date($p->issued_on),
+                $p->insurer_name, $p->policy_number, $p->sum_assured === null ? null : IndianNumber::format((float) $p->sum_assured, 2), $this->date($p->issued_on),
                 $p->valid_until ? $this->date($p->valid_until).($p->valid_until->lt(today()) ? ' (expired)' : '') : null,
                 $p->members->map(fn ($m) => $m->name.' ('.$m->relationLabel().')')->implode(', ') ?: null,
             ])->all(), 'No policy recorded.'),

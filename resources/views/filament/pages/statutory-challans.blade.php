@@ -91,7 +91,7 @@
                                                 <span class="text-xs text-danger-600">payment not recorded</span>
                                             @endif
                                             @if ($entityLevel && $cell['tds'] !== null && $cell['tds']['deducted'] > 0)
-                                                <span class="text-xs text-gray-500 tabular-nums whitespace-nowrap" data-tds="{{ $key }}">{{ number_format($cell['tds']['deducted'], 0) }} / {{ number_format($cell['tds']['deposited'], 0) }}</span>
+                                                <span class="text-xs text-gray-500 tabular-nums whitespace-nowrap" data-tds="{{ $key }}">{{ \App\Support\Money\IndianNumber::format($cell['tds']['deducted'], 0) }} / {{ \App\Support\Money\IndianNumber::format($cell['tds']['deposited'], 0) }}</span>
                                             @endif
                                         </button>
                                     </td>
@@ -135,9 +135,9 @@
             @if ($entityLevel && $cell['tds'] !== null)
                 <div class="mt-2 grid gap-3 text-sm md:grid-cols-4" data-tds-summary>
                     <div><p class="text-gray-500">Employees with TDS</p><p class="font-semibold tabular-nums">{{ $cell['tds']['employees'] }}</p></div>
-                    <div><p class="text-gray-500">TDS deducted (finalized payroll)</p><p class="font-semibold tabular-nums">{{ number_format($cell['tds']['deducted'], 2) }}</p></div>
-                    <div><p class="text-gray-500">TDS deposited (challans)</p><p class="font-semibold tabular-nums">{{ number_format($cell['tds']['deposited'], 2) }} <span class="text-xs text-gray-500">({{ $cell['tds']['employees_deposited'] }} employee(s) with challans)</span></p></div>
-                    <div><p class="text-gray-500">TDS to be deposited</p><p class="font-semibold tabular-nums">{{ number_format($cell['tds']['to_deposit'], 2) }}</p></div>
+                    <div><p class="text-gray-500">TDS deducted (finalized payroll)</p><p class="font-semibold tabular-nums">{{ \App\Support\Money\IndianNumber::format($cell['tds']['deducted'], 2) }}</p></div>
+                    <div><p class="text-gray-500">TDS deposited (challans)</p><p class="font-semibold tabular-nums">{{ \App\Support\Money\IndianNumber::format($cell['tds']['deposited'], 2) }} <span class="text-xs text-gray-500">({{ $cell['tds']['employees_deposited'] }} employee(s) with challans)</span></p></div>
+                    <div><p class="text-gray-500">TDS to be deposited</p><p class="font-semibold tabular-nums">{{ \App\Support\Money\IndianNumber::format($cell['tds']['to_deposit'], 2) }}</p></div>
                 </div>
             @endif
 
@@ -168,10 +168,10 @@
                                     <td class="py-1 pe-3">{{ $challan->challan_number }}@if (filled($challan->alias)) <span class="text-xs text-gray-500">· {{ $challan->alias }}</span>@endif @if ($challan->bsr_code) <span class="text-xs text-gray-500">· BSR {{ $challan->bsr_code }}</span>@endif</td>
                                     <td class="py-1 pe-3 whitespace-nowrap">{{ $challan->paid_on->format('d M Y') }}</td>
                                     <td class="py-1 pe-3">{{ config('humiq.compliance.challan_payment_modes.'.$challan->payment_mode, $challan->payment_mode) }}</td>
-                                    <td class="py-1 pe-3 text-right tabular-nums">{{ number_format((float) $challan->amount, 2) }}</td>
-                                    <td class="py-1 pe-3 text-right tabular-nums">{{ number_format((float) $challan->interest, 2) }}</td>
-                                    <td class="py-1 pe-3 text-right tabular-nums">{{ number_format((float) $challan->penalty, 2) }}</td>
-                                    <td class="py-1 pe-3 text-right tabular-nums font-medium">{{ number_format($challan->total(), 2) }}</td>
+                                    <td class="py-1 pe-3 text-right tabular-nums">{{ \App\Support\Money\IndianNumber::format((float) $challan->amount, 2) }}</td>
+                                    <td class="py-1 pe-3 text-right tabular-nums">{{ \App\Support\Money\IndianNumber::format((float) $challan->interest, 2) }}</td>
+                                    <td class="py-1 pe-3 text-right tabular-nums">{{ \App\Support\Money\IndianNumber::format((float) $challan->penalty, 2) }}</td>
+                                    <td class="py-1 pe-3 text-right tabular-nums font-medium">{{ \App\Support\Money\IndianNumber::format($challan->total(), 2) }}</td>
                                     <td class="py-1 pe-3">{{ \App\Domain\Compliance\Models\StatutoryChallan::STATUSES[$challan->status] ?? $challan->status }}@if ($challan->verifier) <span class="text-xs text-gray-500">· {{ $challan->verifier->name }}</span>@endif</td>
                                     <td class="py-1 pe-3">{{ $challan->recorder?->name ?? '—' }} <span class="text-xs text-gray-500">· {{ $challan->recorded_at?->format('d M Y') }}</span></td>
                                     <td class="py-1 pe-3">

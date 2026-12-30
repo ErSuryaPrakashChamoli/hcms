@@ -6,7 +6,7 @@
         @if ($result->kpi !== null)
             <x-filament::section compact>
                 <div class="text-sm text-gray-500">{{ $this->record->name }}</div>
-                <div class="text-4xl font-semibold">{{ number_format($result->kpi, fmod($result->kpi, 1) == 0 ? 0 : 2) }}</div>
+                <div class="text-4xl font-semibold">{{ \App\Support\Money\IndianNumber::format($result->kpi, fmod($result->kpi, 1) == 0 ? 0 : 2) }}</div>
             </x-filament::section>
         @endif
         <x-filament::section :heading="($result->grouped ? 'Grouped results' : 'Rows') . ' · ' . $result->total . ' total' . (count($result->rows) < $result->total ? ' (showing ' . count($result->rows) . ')' : '')">
@@ -24,7 +24,7 @@
                             <tr class="border-b border-gray-100 dark:border-gray-800">
                                 @foreach ($result->columns as $key => $label)
                                     @php($v = $row[$key] ?? null)
-                                    <td class="py-1.5 pr-4 {{ is_numeric($v) ? 'text-right tabular-nums' : '' }}">{{ is_bool($v) ? ($v ? 'Yes' : 'No') : (is_numeric($v) && ! is_int($v) ? number_format((float) $v, 2) : ($v ?? '—')) }}</td>
+                                    <td class="py-1.5 pr-4 {{ is_numeric($v) ? 'text-right tabular-nums' : '' }}">{{ is_bool($v) ? ($v ? 'Yes' : 'No') : (is_numeric($v) && ! is_int($v) ? \App\Support\Money\IndianNumber::format((float) $v, 2) : ($v ?? '—')) }}</td>
                                 @endforeach
                             </tr>
                         @empty

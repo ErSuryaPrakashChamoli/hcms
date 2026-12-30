@@ -8,6 +8,7 @@ use App\Domain\Employment\Imports\EmployeeImport;
 use App\Domain\Employment\Imports\EmployeeImportRow;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
+use App\Support\Money\IndianNumber;
 
 /**
  * Data import DI-4 (Payroll → Investments): tax-saving declarations item by item (80C, 80CCD(1B), 80D, 80E, 80G, 80TTA,
@@ -114,7 +115,7 @@ final class InvestmentImports extends DeclarationRowImports
         $input['items'][$item] = ['amount' => $amount, 'description' => $r['description'] ?? ($input['items'][$item]['description'] ?? null), 'details' => $input['items'][$item]['details'] ?? null];
         $declaration = $this->save($user, $employee, $year, $input);
 
-        return ($amount > 0 ? self::items()[$item].' declared: '.number_format($amount, 2) : self::items()[$item].' removed')." ({$declaration->financial_year}, {$declaration->status})";
+        return ($amount > 0 ? self::items()[$item].' declared: '.IndianNumber::format($amount, 2) : self::items()[$item].' removed')." ({$declaration->financial_year}, {$declaration->status})";
     }
 
     /** The catalogue item a cell names (its key, case-insensitive, or its label), never rent. */

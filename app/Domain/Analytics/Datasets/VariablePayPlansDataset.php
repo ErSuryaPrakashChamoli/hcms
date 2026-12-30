@@ -4,6 +4,7 @@ namespace App\Domain\Analytics\Datasets;
 
 use App\Domain\Payroll\Models\VariablePayPlan;
 use App\Domain\Payroll\Models\VariablePayRequest;
+use App\Support\Money\IndianNumber;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -54,7 +55,7 @@ class VariablePayPlansDataset extends Dataset
             'first_month' => ['label' => 'First month', 'type' => 'string', 'value' => fn (VariablePayPlan $p) => array_key_first($p->targets())],
             'last_month' => ['label' => 'Last month', 'type' => 'string', 'value' => fn (VariablePayPlan $p) => array_key_last($p->targets())],
             'schedule' => ['label' => 'Schedule (month: target)', 'type' => 'string', 'sensitive' => true,
-                'value' => fn (VariablePayPlan $p) => collect($p->targets())->map(fn (float $target, string $month) => $month.': '.number_format($target, 2))->implode(' · ') ?: null],
+                'value' => fn (VariablePayPlan $p) => collect($p->targets())->map(fn (float $target, string $month) => $month.': '.IndianNumber::format($target, 2))->implode(' · ') ?: null],
             'total_target' => $money('Total target', fn (VariablePayPlan $p) => round(array_sum($p->targets()), 2)),
             'payouts_entered' => ['label' => 'Payouts entered', 'type' => 'number', 'value' => fn (VariablePayPlan $p) => self::live($p)->count()],
             'paid_total' => $money('Paid so far', fn (VariablePayPlan $p) => round((float) $p->requests->where('status', 'paid')->sum('amount'), 2)),

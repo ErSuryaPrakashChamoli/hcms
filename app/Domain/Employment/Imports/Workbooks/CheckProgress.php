@@ -3,6 +3,7 @@
 namespace App\Domain\Employment\Imports\Workbooks;
 
 use App\Domain\Employment\Imports\EmployeeImport;
+use App\Support\Money\IndianNumber;
 use App\Support\Observability\QueueHeartbeat;
 use App\Support\Tenancy\ViewerClock;
 use Illuminate\Support\Carbon;
@@ -148,7 +149,7 @@ final class CheckProgress
             default => 'running',
         };
 
-        $checked = number_format(min($rows, (int) ($c['rows_checked'] ?? 0))).' of '.number_format($rows).' rows checked';
+        $checked = IndianNumber::format(min($rows, (int) ($c['rows_checked'] ?? 0))).' of '.IndianNumber::format($rows).' rows checked';
         [$title, $detail] = match (true) {
             $stage === self::QUEUED && $waitingLong && $how === 'web' => ['Not started yet', 'No background worker is running, and the web server has not started the check either. Nothing is lost: check it here now, or start the queue worker on the server.'],
             $stage === self::QUEUED && $waitingLong => ['Not started yet: waiting for the background worker', $worker === 'running'
@@ -157,7 +158,7 @@ final class CheckProgress
             $stage === self::QUEUED && $how === 'web' => [$again ? 'Checking the rows again' : 'Starting the check', 'No background worker is running, so this server checks the workbook itself. It starts within a few seconds; you can wait here or leave the page.'],
             $stage === self::QUEUED => [$again ? 'Waiting to check the rows again' : 'Waiting for the background worker', 'The workbook is saved and queued. The check usually starts within a few seconds.'],
             $stage === self::READING => ['Opening the workbook', 'Reading the file and finding the worksheets with rows.'],
-            $stage === self::STAGING => [$sheet ? "Reading worksheet {$sheetNo} of {$sheets}: {$sheet}" : 'Reading the worksheets', number_format($rows).' row'.($rows === 1 ? '' : 's').' found in '.$sheets.' worksheet'.($sheets === 1 ? '' : 's').'; each one is taken in, then checked.'],
+            $stage === self::STAGING => [$sheet ? "Reading worksheet {$sheetNo} of {$sheets}: {$sheet}" : 'Reading the worksheets', IndianNumber::format($rows).' row'.($rows === 1 ? '' : 's').' found in '.$sheets.' worksheet'.($sheets === 1 ? '' : 's').'; each one is taken in, then checked.'],
             $stage === self::CHECKING && $again => [$sheet ? "Checking the rows again: worksheet {$sheetNo} of ".(int) ($c['check_sheets'] ?? $sheets).", {$sheet}" : 'Checking the rows again',
                 $checked.' with the names you matched. The workbook is not read again, so this is quicker than the first check.'],
             $stage === self::CHECKING => [$sheet ? "Checking worksheet {$sheetNo} of ".(int) ($c['check_sheets'] ?? $sheets).": {$sheet}" : 'Checking the rows', $checked.', in the order the worksheets run.'],

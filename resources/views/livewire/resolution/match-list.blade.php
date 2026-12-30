@@ -21,6 +21,6 @@
                 </button>
             @endforeach
         </div>
-        @if (! $person && $search === '' && $total > count($options))<p class="pos-match-meta">The first {{ count($options) }} of {{ number_format($total) }}. Type to find the rest.</p>@endif
+        @if (! $person && $search === '' && $total > count($options))<p class="pos-match-meta">The first {{ count($options) }} of {{ \App\Support\Money\IndianNumber::format($total) }}. Type to find the rest.</p>@endif
     @endif
 </div>

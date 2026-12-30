@@ -18,6 +18,7 @@ use App\Domain\Payroll\Services\PayrollRuns;
 use App\Domain\Payroll\Services\PayslipPublishing;
 use App\Filament\Pages\RunPayroll;
 use App\Filament\Resources\PayrollRuns\PayrollRunResource;
+use App\Support\Money\IndianNumber;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
@@ -123,7 +124,7 @@ final class PayrollActions
                 // HROne setup parity BP-13 / CA-5: with paying accounts, one file per account in its bank's layout.
                 ->schema(fn (PayrollRun $record) => ($groups = app(BankFile::class)->groups($record)) === [] ? [] : [
                     Select::make('account_id')->label('Paying account')->required()->default((string) array_key_first($groups))
-                        ->options(collect($groups)->mapWithKeys(fn (array $g, int $id) => [(string) $id => $g['account']->label().' · '.$g['count'].' transfer(s), '.number_format($g['total'], 2)])->all() + ['all' => 'Every transfer (plain file)']),
+                        ->options(collect($groups)->mapWithKeys(fn (array $g, int $id) => [(string) $id => $g['account']->label().' · '.$g['count'].' transfer(s), '.IndianNumber::format($g['total'], 2)])->all() + ['all' => 'Every transfer (plain file)']),
                 ])
                 ->action(function (PayrollRun $record, array $data) {
                     $account = filled($data['account_id'] ?? null) && $data['account_id'] !== 'all' ? (int) $data['account_id'] : null;

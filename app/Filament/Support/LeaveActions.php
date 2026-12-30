@@ -14,6 +14,7 @@ use App\Domain\Leave\Services\LeavePrivacy;
 use App\Domain\Leave\Services\Leaves;
 use App\Domain\Leave\Services\LeaveYear;
 use App\Domain\Leave\Services\TeamAway;
+use App\Support\Money\IndianNumber;
 use App\Support\Storage\StagedUpload;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -195,7 +196,7 @@ final class LeaveActions
         if ($sources === []) {
             return new HtmlString('<p class="pos-body-sm pos-muted">No comp-off is available to take.</p>');
         }
-        $days = fn (float $d) => rtrim(rtrim(number_format($d, 2), '0'), '.').' '.($d == 1.0 ? 'day' : 'days');
+        $days = fn (float $d) => rtrim(rtrim(IndianNumber::format($d, 2), '0'), '.').' '.($d == 1.0 ? 'day' : 'days');
         $items = collect($sources)->map(fn (array $c) => '<li class="pos-body-sm">'.e(implode(' · ', array_filter([
             ($c['claim_id'] !== null ? 'Worked on ' : 'Credited on ').$c['worked_on']->format('D, d M Y'),
             $c['left'] < $c['days'] ? $days($c['left']).' left of '.$days($c['days']) : $days($c['days']),

@@ -8,6 +8,7 @@ use App\Domain\Leave\Services\LeaveAdjustments;
 use App\Filament\Resources\MyLeaveEncashments\MyLeaveEncashmentResource;
 use App\Filament\Support\Pages\PeopleListRecords;
 use App\Filament\Support\RequestChrome;
+use App\Support\Money\IndianNumber;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
@@ -79,7 +80,7 @@ class ListMyLeaveEncashments extends PeopleListRecords
             return new HtmlString('');
         }
         $a = app(LeaveAdjustments::class)->encashmentAllowance($employee, $type);
-        $days = fn (float $d) => rtrim(rtrim(number_format($d, 2), '0'), '.').' '.($d == 1.0 ? 'day' : 'days');
+        $days = fn (float $d) => rtrim(rtrim(IndianNumber::format($d, 2), '0'), '.').' '.($d == 1.0 ? 'day' : 'days');
         $lines = ['Available leave balance: '.$days($a['available']).'.'];
         if (! $a['allowed']) {
             $lines[] = (string) $a['reason'];

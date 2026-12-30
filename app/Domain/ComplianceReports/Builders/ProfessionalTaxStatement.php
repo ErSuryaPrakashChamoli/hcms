@@ -7,6 +7,7 @@ use App\Domain\ComplianceReports\Support\ReportCatalogue;
 use App\Domain\ComplianceReports\Support\ReportContext;
 use App\Domain\ComplianceReports\Support\ReportSheet;
 use App\Domain\Payroll\Models\PayrollEntry;
+use App\Support\Money\IndianNumber;
 
 /**
  * Professional tax statement for one state over the state's return period (a month, half-year or year): the PT payroll
@@ -42,7 +43,7 @@ final class ProfessionalTaxStatement extends Builder
                 $employees[$key]['months']++;
                 $employees[$key]['gross'] = round($employees[$key]['gross'] + (float) ($line->basis['gross'] ?? $entry->gross), 2);
                 $employees[$key]['pt'] = round($employees[$key]['pt'] + $amount, 2);
-                $slab = $month->start->format('M Y').' · ₹'.number_format($amount, 2);
+                $slab = $month->start->format('M Y').' · ₹'.IndianNumber::format($amount, 2);
                 $slabs[$slab] ??= ['month' => $month->start->format('M Y'), 'amount' => $amount, 'employees' => 0, 'total' => 0.0];
                 $slabs[$slab]['employees']++;
                 $slabs[$slab]['total'] = round($slabs[$slab]['total'] + $amount, 2);

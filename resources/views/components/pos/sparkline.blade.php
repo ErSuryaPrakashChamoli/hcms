@@ -15,7 +15,7 @@
     $line = implode(' ', $pts);
     $area = $n ? "0,$hgt ".$line." $w,$hgt" : '';
     $first = $vals[0] ?? 0; $last = $vals[$n - 1] ?? 0;
-    $summary = $label.': from '.number_format($first).' to '.number_format($last).($labels ? ' ('.($labels[0] ?? '').' to '.($labels[$n - 1] ?? '').')' : '');
+    $summary = $label.': from '.\App\Support\Money\IndianNumber::format($first).' to '.\App\Support\Money\IndianNumber::format($last).($labels ? ' ('.($labels[0] ?? '').' to '.($labels[$n - 1] ?? '').')' : '');
     // The area fades out downwards (a gradient per chart); the latest point is marked outside the SVG, which stretches
     // (preserveAspectRatio none) and would draw a circle as an ellipse.
     $gradient = 'pos-spark-'.substr(md5($line.$label.$hgt), 0, 10);

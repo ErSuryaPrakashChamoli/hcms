@@ -51,7 +51,7 @@
                                     <td class="px-1 py-1 text-center">
                                         <span class="inline-block min-w-14 rounded px-2 py-0.5 {{ $tone[$c['state']] }}"
                                               title="{{ \App\Domain\Career\Services\SkillMatrix::STATES[$c['state']] }}{{ $c['required'] !== null ? ' · required '.($c['required_label'] ?? $c['required']) : '' }}{{ $c['current'] !== null ? ' · current '.($c['label'] ?? $c['current']).' ('.$c['basis'].')' : '' }}">
-                                            {{ $c['current'] !== null ? rtrim(rtrim(number_format($c['current'], 1), '0'), '.') : '–' }}{{ $c['required'] !== null ? ' / '.rtrim(rtrim(number_format($c['required'], 1), '0'), '.') : '' }}
+                                            {{ $c['current'] !== null ? rtrim(rtrim(\App\Support\Money\IndianNumber::format($c['current'], 1), '0'), '.') : '–' }}{{ $c['required'] !== null ? ' / '.rtrim(rtrim(\App\Support\Money\IndianNumber::format($c['required'], 1), '0'), '.') : '' }}
                                         </span>
                                     </td>
                                 @endforeach

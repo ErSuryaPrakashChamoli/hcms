@@ -16,6 +16,7 @@ use App\Filament\Resources\ExpenseReports\RelationManagers\LinesRelationManager;
 use App\Filament\Resources\ExpenseReports\RelationManagers\PartsRelationManager;
 use App\Filament\Support\EmployeeFilters;
 use App\Filament\Support\ExpenseReview;
+use App\Support\Money\IndianNumber;
 use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -125,10 +126,10 @@ class ExpenseReportResource extends Resource
                 TextEntry::make('period_from')->label('From')->date()->placeholder('—'),
                 TextEntry::make('period_to')->label('To')->date()->placeholder('—'),
                 TextEntry::make('submitted_at')->label('Submitted')->dateTime()->placeholder('Not yet'),
-                TextEntry::make('total_claimed')->label('Claimed')->money($money),
-                TextEntry::make('total_approved')->label('Approved')->money($money),
-                TextEntry::make('advance_adjusted')->label('Advances settled')->money($money),
-                TextEntry::make('net_payable')->label('Net payable')->money($money),
+                TextEntry::make('total_claimed')->label('Claimed')->money($money, locale: fn (ExpenseReport $record) => IndianNumber::locale($money($record))),
+                TextEntry::make('total_approved')->label('Approved')->money($money, locale: fn (ExpenseReport $record) => IndianNumber::locale($money($record))),
+                TextEntry::make('advance_adjusted')->label('Advances settled')->money($money, locale: fn (ExpenseReport $record) => IndianNumber::locale($money($record))),
+                TextEntry::make('net_payable')->label('Net payable')->money($money, locale: fn (ExpenseReport $record) => IndianNumber::locale($money($record))),
                 TextEntry::make('return_note')->label('Returned with')->visible(fn (ExpenseReport $r) => $r->status === 'returned')->columnSpanFull(),
                 TextEntry::make('cancel_reason')->label('Cancelled because')->visible(fn (ExpenseReport $r) => $r->status === 'cancelled')->columnSpanFull(),
                 // HROne parity XO-3 (matrix 26 §26.4.3 #3): the trips the report covers, linked where the viewer may open them.
@@ -150,10 +151,10 @@ class ExpenseReportResource extends Resource
             ]),
             // HROne parity XO-3 (§26.4.3 #20, #21): the split of the decision, once lines are decided.
             Section::make('Decision')->columns(4)->visible(fn (ExpenseReport $r) => ExpenseReview::summary($r)['decided'] > 0 || ExpenseReview::summary($r)['held_count'] > 0)->schema([
-                TextEntry::make('approved_reimbursable')->label('Approved, repaid to the employee')->money($money)->state(fn (ExpenseReport $r) => ExpenseReview::summary($r)['approved_reimbursable']),
-                TextEntry::make('approved_non_reimbursable')->label('Approved, paid by the company')->money($money)->state(fn (ExpenseReport $r) => ExpenseReview::summary($r)['approved_non_reimbursable']),
-                TextEntry::make('rejected_amount')->label('Rejected')->money($money)->state(fn (ExpenseReport $r) => ExpenseReview::summary($r)['rejected']),
-                TextEntry::make('held_amount')->label('Held as suspected')->money($money)->state(fn (ExpenseReport $r) => ExpenseReview::summary($r)['held'])
+                TextEntry::make('approved_reimbursable')->label('Approved, repaid to the employee')->money($money, locale: fn (ExpenseReport $record) => IndianNumber::locale($money($record)))->state(fn (ExpenseReport $r) => ExpenseReview::summary($r)['approved_reimbursable']),
+                TextEntry::make('approved_non_reimbursable')->label('Approved, paid by the company')->money($money, locale: fn (ExpenseReport $record) => IndianNumber::locale($money($record)))->state(fn (ExpenseReport $r) => ExpenseReview::summary($r)['approved_non_reimbursable']),
+                TextEntry::make('rejected_amount')->label('Rejected')->money($money, locale: fn (ExpenseReport $record) => IndianNumber::locale($money($record)))->state(fn (ExpenseReport $r) => ExpenseReview::summary($r)['rejected']),
+                TextEntry::make('held_amount')->label('Held as suspected')->money($money, locale: fn (ExpenseReport $record) => IndianNumber::locale($money($record)))->state(fn (ExpenseReport $r) => ExpenseReview::summary($r)['held'])
                     ->suffix(fn (ExpenseReport $r) => ' ('.ExpenseReview::summary($r)['held_count'].' expense(s))')->visible(fn (ExpenseReport $r) => ExpenseReview::summary($r)['held_count'] > 0),
                 TextEntry::make('receipts_submitted')->label('Receipts in the report')->state(fn (ExpenseReport $r) => ExpenseReview::summary($r)['receipts']),
             ]),

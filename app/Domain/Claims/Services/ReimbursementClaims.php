@@ -18,6 +18,7 @@ use App\Domain\Payroll\Inputs\PayrollInputs;
 use App\Domain\Payroll\Models\PayrollRun;
 use App\Domain\Payroll\Models\SalaryComponent;
 use App\Domain\Platform\Services\SettingsRepository;
+use App\Support\Money\IndianNumber;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -87,7 +88,7 @@ final class ReimbursementClaims
                 throw new RuntimeException('List the bills with their amounts.');
             }
             if ($amount > $billed + 0.001) {
-                throw new RuntimeException('The claim cannot be more than its bills ('.number_format($billed, 2).').');
+                throw new RuntimeException('The claim cannot be more than its bills ('.IndianNumber::format($billed, 2).').');
             }
         } elseif ($bills !== [] && abs($billed - $amount) > 0.01) {
             throw new RuntimeException('The bills must add up to the amount claimed.');
@@ -107,7 +108,7 @@ final class ReimbursementClaims
             }
         }
         if ($component->claim_limit_per_claim !== null && (float) $component->claim_limit_per_claim > 0 && $amount > (float) $component->claim_limit_per_claim) {
-            throw new RuntimeException("{$component->name} can be claimed up to ".number_format((float) $component->claim_limit_per_claim, 2).' at a time.');
+            throw new RuntimeException("{$component->name} can be claimed up to ".IndianNumber::format((float) $component->claim_limit_per_claim, 2).' at a time.');
         }
         if ($component->claim_window_days && Carbon::parse($claimDate)->lt(now()->startOfDay()->subDays($component->claim_window_days))) {
             throw new RuntimeException("Bills for {$component->name} must be from the last {$component->claim_window_days} day(s).");
@@ -123,7 +124,7 @@ final class ReimbursementClaims
             }
             $available = $this->balance($employee, $component, $fy);
             if (! (bool) $this->settings->get('payroll.claims.allow_beyond_balance', false) && $amount > $available + 0.001) {
-                throw new RuntimeException('You can claim up to '.number_format(max(0, $available), 2)." of {$component->name} now.");
+                throw new RuntimeException('You can claim up to '.IndianNumber::format(max(0, $available), 2)." of {$component->name} now.");
             }
             $claim = new ReimbursementClaim(['employee_id' => $employee->id, 'salary_component_id' => $component->id, 'financial_year' => $fy, 'claim_date' => Carbon::parse($claimDate)->toDateString(),
                 'amount' => round($amount, 2), 'description' => $description, 'bills' => $bills ?: null, 'attachments' => $attachments ?: null, 'status' => 'pending', 'requested_by' => ($requester ?? auth()->user())?->id]);

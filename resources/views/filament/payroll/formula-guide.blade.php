@@ -84,8 +84,8 @@
 
     @if ($example)
         @php
-            $money = fn ($value) => number_format((float) $value, 2);
-            $percent = fn (float $rate) => rtrim(rtrim(number_format($rate * 100, 2), '0'), '.').'%';
+            $money = fn ($value) => \App\Support\Money\IndianNumber::format((float) $value, 2);
+            $percent = fn (float $rate) => rtrim(rtrim(\App\Support\Money\IndianNumber::format($rate * 100, 2), '0'), '.').'%';
             $t = $example['preview']['totals'];
             $rows = collect($example['preview']['rows'])->filter(fn (array $row) => $row['monthly'] !== null);
             [$pf, $esi, $lop] = [$example['pf'], $example['esi'], $example['lop']];

@@ -13,6 +13,7 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Payroll\Contracts\PaidPayReader;
 use App\Domain\Payroll\Models\PayrollEntry;
 use App\Domain\Payroll\Models\Payslip;
+use App\Support\Money\IndianNumber;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -138,7 +139,7 @@ final class MyPay
         $option = $this->pfOptions->for((int) $employee->getKey(), now());
         $pfDetail = array_values(array_filter([
             $option?->wage_basis ? (EmployeePfOption::WAGE_BASES[$option->wage_basis] ?? $option->wage_basis) : null,
-            $option?->vpf_mode ? 'Voluntary PF: '.($option->vpf_mode === 'percent' ? rtrim(rtrim(number_format((float) $option->vpf_value, 2), '0'), '.').'% of PF wages' : number_format((float) $option->vpf_value, 2).' a month') : null,
+            $option?->vpf_mode ? 'Voluntary PF: '.($option->vpf_mode === 'percent' ? rtrim(rtrim(IndianNumber::format((float) $option->vpf_value, 2), '0'), '.').'% of PF wages' : IndianNumber::format((float) $option->vpf_value, 2).' a month') : null,
         ]));
         $ptState = $lineState('PT') ?? $detail?->pt_state_code ?? data_get($entry?->inputs, 'statutory_context.pt_state');
         $lwfState = $lineState('LWF_EE') ?? data_get($entry?->inputs, 'statutory_context.lwf_state');

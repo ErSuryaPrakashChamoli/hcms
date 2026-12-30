@@ -5,6 +5,7 @@ namespace App\Domain\Payroll\Models;
 use App\Domain\Audit\Concerns\Auditable;
 use App\Domain\Identity\Models\User;
 use App\Domain\Organisation\Models\Company;
+use App\Support\Money\IndianNumber;
 use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -55,6 +56,6 @@ class BonusRun extends Model
     /** The employer's bonus rate as a percentage ("8.33"). */
     public function percentLabel(): string
     {
-        return rtrim(rtrim(number_format((float) $this->bonus_rate * 100, 2), '0'), '.').'%';
+        return rtrim(rtrim(IndianNumber::format((float) $this->bonus_rate * 100, 2), '0'), '.').'%';
     }
 }

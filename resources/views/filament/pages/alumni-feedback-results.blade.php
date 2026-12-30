@@ -22,7 +22,7 @@
     @else
         <x-filament::section heading="Overall rating" compact>
             <div class="flex flex-wrap items-baseline gap-6 text-sm">
-                <div><span class="text-2xl font-semibold text-gray-950 dark:text-white" data-alumni-feedback-average>{{ number_format($r['average'], 1) }}</span><span class="text-gray-500"> / 5</span></div>
+                <div><span class="text-2xl font-semibold text-gray-950 dark:text-white" data-alumni-feedback-average>{{ \App\Support\Money\IndianNumber::format($r['average'], 1) }}</span><span class="text-gray-500"> / 5</span></div>
                 <div class="text-gray-500">{{ $r['responses'] }} responses</div>
             </div>
             <table class="mt-3 text-sm">
@@ -37,7 +37,7 @@
                 @if ($q['answered'] === null)
                     <div class="text-sm text-gray-500">Fewer than {{ $r['k'] }} answers.</div>
                 @elseif ($q['average'] !== null)
-                    <div class="text-sm"><span class="font-semibold">{{ number_format($q['average'], 1) }}</span>@isset($q['scale_max'])<span class="text-gray-500"> / {{ $q['scale_max'] }}</span>@endisset<span class="text-gray-500"> · {{ $q['answered'] }} answers</span></div>
+                    <div class="text-sm"><span class="font-semibold">{{ \App\Support\Money\IndianNumber::format($q['average'], 1) }}</span>@isset($q['scale_max'])<span class="text-gray-500"> / {{ $q['scale_max'] }}</span>@endisset<span class="text-gray-500"> · {{ $q['answered'] }} answers</span></div>
                 @elseif ($q['counts'] !== null)
                     <table class="text-sm">
                         @foreach ($q['counts'] as $label => $count)

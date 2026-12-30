@@ -10,6 +10,7 @@ use App\Domain\Expense\Policies\ExpensePolicy;
 use App\Domain\Expense\Services\AdvanceRecoveries;
 use App\Domain\Identity\Models\User;
 use App\Filament\Support\Review\Outcome;
+use App\Support\Money\IndianNumber;
 use Carbon\CarbonImmutable;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
@@ -64,11 +65,11 @@ final class AdvanceRecoveryActions
             return $outcome->headline('Choose the salary month and the amount first.');
         }
         $label = CarbonImmutable::parse($month.'-01')->format('M Y');
-        $total = number_format(array_sum($split), 2);
+        $total = IndianNumber::format(array_sum($split), 2);
 
         return $outcome->headline('You are about to recover '.$total.' from '.$employee->employee_code.'\'s payroll of '.$label.'.')
             ->facts(['Salary month' => $label, 'Recovery amount' => $total])
-            ->table('Spread over the advances', ['Advance', 'Recovered'], collect($split)->map(fn (float $a, string $number) => [$number, number_format($a, 2)])->values()->all(), numeric: [1])
+            ->table('Spread over the advances', ['Advance', 'Recovered'], collect($split)->map(fn (float $a, string $number) => [$number, IndianNumber::format($a, 2)])->values()->all(), numeric: [1])
             ->note('Automatic recovery waits until that payroll is finalized.', 'keep', 'Waits:')
             ->note('Nothing more than what is outstanding is ever deducted.', 'check', 'Never more:');
     }
@@ -79,7 +80,7 @@ final class AdvanceRecoveryActions
             $schedules = app(AdvanceRecoveries::class)->scheduleForEmployee($employee, (string) ($data['month'] ?? ''), is_numeric($data['amount'] ?? null) ? (float) $data['amount'] : null, $data['note'] ?? null);
             $total = round((float) $schedules->sum(fn (ExpenseAdvanceRecoverySchedule $s) => (float) $s->amount), 2);
             Notification::make()->success()->title('Recovery scheduled')
-                ->body(number_format($total, 2).' in the payroll of '.$schedules->first()?->monthLabel().' ('.$schedules->count().' advance'.($schedules->count() === 1 ? '' : 's').').')->send();
+                ->body(IndianNumber::format($total, 2).' in the payroll of '.$schedules->first()?->monthLabel().' ('.$schedules->count().' advance'.($schedules->count() === 1 ? '' : 's').').')->send();
         } catch (RuntimeException $e) {
             Notification::make()->danger()->title('Not scheduled')->body($e->getMessage())->send();
         }
@@ -157,7 +158,7 @@ final class AdvanceRecoveryActions
         try {
             $done = app(AdvanceRecoveries::class)->refundForEmployee($employee, is_numeric($data['amount'] ?? null) ? (float) $data['amount'] : null, $reference, $data['on'] ?? today(), $details);
             Notification::make()->success()->title('Recovery recorded')
-                ->body(number_format(array_sum($done), 2).' ('.collect($done)->map(fn (float $a, string $n) => $n.' '.number_format($a, 2))->implode(', ').').')->send();
+                ->body(IndianNumber::format(array_sum($done), 2).' ('.collect($done)->map(fn (float $a, string $n) => $n.' '.IndianNumber::format($a, 2))->implode(', ').').')->send();
         } catch (RuntimeException $e) {
             Notification::make()->danger()->title('Not recorded')->body($e->getMessage())->send();
         }

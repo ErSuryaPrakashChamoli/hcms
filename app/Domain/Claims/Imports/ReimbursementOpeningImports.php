@@ -13,6 +13,7 @@ use App\Domain\Identity\Services\AccessScopes;
 use App\Domain\Payroll\Imports\PayrollImportCells;
 use App\Domain\Payroll\Models\SalaryComponent;
 use App\Support\Imports\ReferenceGuide;
+use App\Support\Money\IndianNumber;
 use RuntimeException;
 
 /**
@@ -103,7 +104,7 @@ final class ReimbursementOpeningImports extends RowImports
             throw new RuntimeException("The {$year} opening balance of {$component->name} is already posted.");
         }
 
-        return "{$component->name} opening of ".number_format((float) $entry->amount, 2)." posted for {$year}";
+        return "{$component->name} opening of ".IndianNumber::format((float) $entry->amount, 2)." posted for {$year}";
     }
 
     /** How a file names a pay item (names first): its name, or "Name (CODE)" when another pay item has that name or code. */

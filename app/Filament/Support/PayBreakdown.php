@@ -6,6 +6,7 @@ use App\Domain\Payroll\Models\PayrollAdjustment;
 use App\Domain\Payroll\Models\PayrollEntry;
 use App\Domain\Payroll\Models\PayrollEntryLine;
 use App\Domain\Payroll\Services\PayrollRunCockpit;
+use App\Support\Money\IndianNumber;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -140,7 +141,7 @@ final class PayBreakdown
 
     private static function money(mixed $value): string
     {
-        return number_format((float) $value, 2);
+        return IndianNumber::format((float) $value, 2);
     }
 
     private static function number(float $value): string

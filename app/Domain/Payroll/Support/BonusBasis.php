@@ -5,6 +5,7 @@ namespace App\Domain\Payroll\Support;
 use App\Domain\Compliance\Models\ComplianceRule;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Payroll\Models\PayrollEntry;
+use App\Support\Money\IndianNumber;
 
 /**
  * The statutory bonus basis of an employee for an accounting year (Code on Wages, 2019, Chapter IV; Payment of Bonus Act,
@@ -144,7 +145,7 @@ final class BonusBasis
         if ($row['days'] < $minimumDays) {
             return [self::INELIGIBLE, "Paid for {$row['days']} days; at least {$minimumDays} days' work in the year are needed.", null];
         }
-        $ceiling = number_format((float) $rule->param('eligibility_ceiling'));
+        $ceiling = IndianNumber::format((float) $rule->param('eligibility_ceiling'));
         if ($row['under_ceiling'] === 0) {
             return [self::INELIGIBLE, "Wages (basic + DA) above ₹{$ceiling} a month throughout the year.", null];
         }
@@ -152,7 +153,7 @@ final class BonusBasis
             return [self::PENDING, "Wages crossed the ₹{$ceiling} eligibility ceiling during the year ({$row['over_ceiling']} month(s) above): decide eligibility for the months below it.", self::CROSSED_CEILING];
         }
         if ($rule->param('calculation_ceiling_rule') === 'max_with_minimum_wage') {
-            return [self::PENDING, 'Eligible on wages and days; the calculation ceiling is ₹'.number_format((float) $rule->param('calculation_ceiling')).' or the applicable minimum wage if higher, which HumIQ does not hold — the bonus shown uses ₹'.number_format((float) $rule->param('calculation_ceiling')).'.', self::MINIMUM_WAGE];
+            return [self::PENDING, 'Eligible on wages and days; the calculation ceiling is ₹'.IndianNumber::format((float) $rule->param('calculation_ceiling')).' or the applicable minimum wage if higher, which HumIQ does not hold — the bonus shown uses ₹'.IndianNumber::format((float) $rule->param('calculation_ceiling')).'.', self::MINIMUM_WAGE];
         }
 
         return [self::ELIGIBLE, "Wages at or below ₹{$ceiling} a month and at least {$minimumDays} days' work.", null];

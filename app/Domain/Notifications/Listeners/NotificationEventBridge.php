@@ -43,6 +43,7 @@ use App\Domain\Workflow\Events\InboxEvent;
 use App\Domain\Workflow\Events\WorkflowCompleted;
 use App\Domain\Workflow\Events\WorkflowTaskAssigned;
 use App\Domain\Workforce\Events\WorkforceEvent;
+use App\Support\Money\IndianNumber;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Support\Str;
 
@@ -215,7 +216,7 @@ final class NotificationEventBridge
             'exit.clearance.pending' => $c['stage'].' needed for '.$who.' by '.$c['last_working_day'],
             'exit.clearance.cleared' => $c['stage'].' cleared for '.$who,
             'exit.clearance.blocked' => $c['stage'].' blocked for '.$who.': '.$c['remarks'],
-            'exit.settlement.approved' => 'Your full & final settlement is approved: net '.number_format($c['net'], 2),
+            'exit.settlement.approved' => 'Your full & final settlement is approved: net '.IndianNumber::format($c['net'], 2),
             'exit.settlement.paid' => 'Your full & final settlement has been paid ('.$c['reference'].')',
             'exit.interview.submitted' => 'Exit interview submitted for '.$who,
             'exit.completed' => 'Exit completed for '.$who,
@@ -346,7 +347,7 @@ final class NotificationEventBridge
         }
         $c = $event->context;
         $who = $event->employee->person?->full_name ?? 'an employee';
-        $amount = fn (string $key) => number_format((float) ($c[$key] ?? 0), 2);
+        $amount = fn (string $key) => IndianNumber::format((float) ($c[$key] ?? 0), 2);
         $title = match ($event->name) {
             'expense.report_submitted' => 'Expense report '.$c['number'].' ('.($c['part'] ?? '').') from '.$who.' to approve: '.$amount('amount'),
             'expense.exceptional_submitted' => 'Exceptional expense in report '.$c['number'].' from '.$who.' to approve: '.$amount('amount'),
@@ -672,8 +673,8 @@ final class NotificationEventBridge
         // HROne setup parity BP-9: the tasks these events stand for reach the people they name when no rule is set up.
         $c = $event->context;
         [$title, $body] = match ($event->name) {
-            'payroll.claim_reminder' => ['Reimbursement to claim', 'You can still claim '.number_format((float) ($c['total'] ?? 0), 2).' ('.collect((array) ($c['balances'] ?? []))->map(fn ($v, $k) => $k.' '.number_format((float) $v, 2))->implode(', ').'). Claim it with your bills before the year ends.'],
-            'payroll.variable_pay_due' => ['Variable pay to enter', 'Enter the '.($c['month'] ?? '').' payout of '.($c['plan'] ?? 'the variable pay plan').' for '.($c['employee'] ?? 'your team member').' (target '.number_format((float) ($c['target'] ?? 0), 2).').'],
+            'payroll.claim_reminder' => ['Reimbursement to claim', 'You can still claim '.IndianNumber::format((float) ($c['total'] ?? 0), 2).' ('.collect((array) ($c['balances'] ?? []))->map(fn ($v, $k) => $k.' '.IndianNumber::format((float) $v, 2))->implode(', ').'). Claim it with your bills before the year ends.'],
+            'payroll.variable_pay_due' => ['Variable pay to enter', 'Enter the '.($c['month'] ?? '').' payout of '.($c['plan'] ?? 'the variable pay plan').' for '.($c['employee'] ?? 'your team member').' (target '.IndianNumber::format((float) ($c['target'] ?? 0), 2).').'],
             'payroll.loan_guarantor_requested' => ['Stand guarantor for a loan?', ($c['employee'] ?? 'A colleague').' named you as guarantor for loan '.($c['number'] ?? '').'. Accept or decline it in Approvals.'],
             default => [null, null],
         };

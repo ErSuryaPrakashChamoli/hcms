@@ -3,8 +3,8 @@
     (SalaryRevisions::revision), with who proposed, reviewed, approved and executed it. Read-only.
 --}}
 @php
-    $money = fn ($value) => $value === null ? '—' : number_format((float) $value, 2);
-    $signed = fn (?float $p) => $p === null ? '—' : ($p > 0 ? '+' : '').number_format($p, 2).'%';
+    $money = fn ($value) => $value === null ? '—' : \App\Support\Money\IndianNumber::format((float) $value, 2);
+    $signed = fn (?float $p) => $p === null ? '—' : ($p > 0 ? '+' : '').\App\Support\Money\IndianNumber::format($p, 2).'%';
     $row = $revision['row'] ?? null;
 @endphp
 <div class="pos-sal-preview" data-salary-revision="{{ $row['assignment_id'] ?? '' }}">

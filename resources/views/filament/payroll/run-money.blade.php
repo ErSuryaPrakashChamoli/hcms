@@ -1,5 +1,5 @@
 {{-- Where the money goes. Needs $split (PayrollRunStory::money). --}}
-@php($money = fn ($v) => number_format((float) $v, 2))
+@php($money = fn ($v) => \App\Support\Money\IndianNumber::format((float) $v, 2))
 <section class="pos-run-money" aria-label="Where the money goes">
     <div class="pos-run-money-head">
         <h3 class="pos-step-subhead">Where the money goes</h3>

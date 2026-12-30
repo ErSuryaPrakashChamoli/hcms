@@ -26,6 +26,7 @@ use App\Domain\Performance\Support\AppraisalVisibility;
 use App\Domain\Performance\Support\PerformanceLabels;
 use App\Domain\Performance\Support\RatingRules;
 use App\Domain\Platform\Services\SettingsRepository;
+use App\Support\Money\IndianNumber;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
@@ -478,7 +479,7 @@ final class PerformanceActions
     {
         return Action::make('overrideAchievement')->label('Actual achievement')->icon(Heroicon::OutlinedAdjustmentsHorizontal)->color('gray')
             ->visible(fn (Goal $record) => $record->status !== 'cancelled' && auth()->user()->can('overrideAchievement', $record))
-            ->modalDescription(fn (Goal $record) => 'System calculated achievement: '.number_format($record->systemAchievement(), 2).' %, used when left blank.')
+            ->modalDescription(fn (Goal $record) => 'System calculated achievement: '.IndianNumber::format($record->systemAchievement(), 2).' %, used when left blank.')
             ->fillForm(fn (Goal $record) => ['actual' => $record->achievement_override === null ? null : (float) $record->achievement_override])
             ->schema([
                 TextInput::make('actual')->label('Actual achievement')->numeric()->minValue(0)->maxValue(1000)->suffix('%'),

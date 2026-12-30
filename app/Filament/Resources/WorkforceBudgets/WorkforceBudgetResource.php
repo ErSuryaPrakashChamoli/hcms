@@ -10,6 +10,7 @@ use App\Domain\Workforce\Services\WorkforceBudgets;
 use App\Filament\Resources\WorkforceBudgets\Pages\ManageWorkforceBudgets;
 use App\Filament\Support\TalentActions;
 use App\Filament\Support\WorkforceActions;
+use App\Support\Money\IndianNumber;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -74,7 +75,7 @@ class WorkforceBudgetResource extends Resource
             ->recordActions([
                 Action::make('compare')->label('Planned vs actual')->icon(Heroicon::OutlinedScale)->color('gray')->modalSubmitAction(false)
                     ->schema(fn (WorkforceBudget $record) => collect(app(WorkforceBudgets::class)->comparison($record, auth()->user()))->except(['currency', 'cost_basis'])
-                        ->map(fn ($value, $key) => TextEntry::make("c_{$key}")->label(ucfirst(str_replace('_', ' ', $key)))->state($value === null ? '—' : (is_numeric($value) ? number_format((float) $value, 2).' '.$record->currency : $value)))->values()->all()),
+                        ->map(fn ($value, $key) => TextEntry::make("c_{$key}")->label(ucfirst(str_replace('_', ' ', $key)))->state($value === null ? '—' : (is_numeric($value) ? IndianNumber::format((float) $value, 2, $record->currency).' '.$record->currency : $value)))->values()->all()),
                 Action::make('approve')->label('Approve')->icon(Heroicon::OutlinedCheck)->color('success')->requiresConfirmation()
                     ->visible(fn (WorkforceBudget $record) => $record->status === 'draft' && auth()->user()->can('workforce.approve') && (int) $record->created_by !== (int) auth()->id())
                     ->action(fn (WorkforceBudget $record) => WorkforceActions::run(fn () => app(WorkforceBudgets::class)->approve($record, auth()->user()), 'Budget approved')),

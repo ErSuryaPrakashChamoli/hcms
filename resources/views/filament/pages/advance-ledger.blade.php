@@ -4,15 +4,15 @@
     <div class="grid gap-3 text-sm md:grid-cols-3" data-ledger-summary>
         <div>
             <p class="text-gray-500">Outstanding now</p>
-            <p class="text-lg font-semibold" data-outstanding>{{ number_format($summary['outstanding'], 2) }}</p>
+            <p class="text-lg font-semibold" data-outstanding>{{ \App\Support\Money\IndianNumber::format($summary['outstanding'], 2) }}</p>
         </div>
         <div>
             <p class="text-gray-500">Scheduled through payroll</p>
-            <p class="text-lg font-semibold">{{ number_format($summary['scheduled'], 2) }}</p>
+            <p class="text-lg font-semibold">{{ \App\Support\Money\IndianNumber::format($summary['scheduled'], 2) }}</p>
         </div>
         <div>
             <p class="text-gray-500">Recovered so far (payroll, final settlement, paid back)</p>
-            <p class="text-lg font-semibold">{{ number_format($summary['recovered'], 2) }}</p>
+            <p class="text-lg font-semibold">{{ \App\Support\Money\IndianNumber::format($summary['recovered'], 2) }}</p>
         </div>
     </div>
 
@@ -38,7 +38,7 @@
                             <tr class="border-t border-gray-200 dark:border-gray-700" data-schedule="{{ $schedule->id }}">
                                 <td class="py-1 pe-3">{{ $schedule->monthLabel() }}</td>
                                 <td class="py-1 pe-3">{{ $schedule->advance?->number }}</td>
-                                <td class="py-1 pe-3">{{ number_format((float) $schedule->amount, 2) }}@if ($schedule->status === 'recovered' && $schedule->recovered_amount !== null) <span class="text-xs text-gray-500">(recovered {{ number_format((float) $schedule->recovered_amount, 2) }} on {{ $schedule->recovered_on?->format('d M Y') }})</span>@endif</td>
+                                <td class="py-1 pe-3">{{ \App\Support\Money\IndianNumber::format((float) $schedule->amount, 2) }}@if ($schedule->status === 'recovered' && $schedule->recovered_amount !== null) <span class="text-xs text-gray-500">(recovered {{ \App\Support\Money\IndianNumber::format((float) $schedule->recovered_amount, 2) }} on {{ $schedule->recovered_on?->format('d M Y') }})</span>@endif</td>
                                 <td class="py-1 pe-3">
                                     @if ($missed)
                                         <span class="font-medium text-danger-600">{{ $schedule->monthLabel() }} finalized without it: change or cancel it</span>
@@ -90,9 +90,9 @@
                                 <td class="py-1 pe-3">@if ($url)<a class="text-primary-600 underline" href="{{ $url }}">{{ $row['advance'] }}</a>@else{{ $row['advance'] }}@endif</td>
                                 <td class="py-1 pe-3">{{ $row['kind'] }}@if (filled($row['reason'])) <span class="text-xs text-gray-500">· {{ $row['reason'] }}</span>@endif</td>
                                 <td class="py-1 pe-3">{{ $row['reference'] ?? '—' }}</td>
-                                <td class="py-1 pe-3 text-right">{{ number_format($row['opening'], 2) }}</td>
-                                <td class="py-1 pe-3 text-right">{{ ($row['change'] > 0 ? '+' : '').number_format($row['change'], 2) }}</td>
-                                <td class="py-1 pe-3 text-right font-medium">{{ number_format($row['closing'], 2) }}</td>
+                                <td class="py-1 pe-3 text-right">{{ \App\Support\Money\IndianNumber::format($row['opening'], 2) }}</td>
+                                <td class="py-1 pe-3 text-right">{{ ($row['change'] > 0 ? '+' : '').\App\Support\Money\IndianNumber::format($row['change'], 2) }}</td>
+                                <td class="py-1 pe-3 text-right font-medium">{{ \App\Support\Money\IndianNumber::format($row['closing'], 2) }}</td>
                             </tr>
                         @endforeach
                     </tbody>

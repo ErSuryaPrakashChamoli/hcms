@@ -2,6 +2,7 @@
 
 namespace App\Domain\Payroll\Support;
 
+use App\Support\Money\IndianNumber;
 use Illuminate\Support\Carbon;
 
 /**
@@ -39,7 +40,7 @@ final class RegularTakeHome
      */
     public static function sentence(array $row): string
     {
-        return $row['label'].': '.($row['amount'] !== null ? number_format($row['amount'], 2).' in ' : 'in ').self::months($row['months'])
-            .($row['instead_of'] !== null ? ' ('.number_format($row['instead_of'], 2).' in the other months)' : '');
+        return $row['label'].': '.($row['amount'] !== null ? IndianNumber::format($row['amount'], 2).' in ' : 'in ').self::months($row['months'])
+            .($row['instead_of'] !== null ? ' ('.IndianNumber::format($row['instead_of'], 2).' in the other months)' : '');
     }
 }

@@ -19,6 +19,7 @@ use App\Domain\Workflow\Models\WorkflowInstance;
 use App\Filament\Resources\ExpenseAdvances\ExpenseAdvanceResource;
 use App\Filament\Resources\ExpenseReports\ExpenseReportResource;
 use App\Filament\Resources\TravelRequests\TravelRequestResource;
+use App\Support\Money\IndianNumber;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -107,7 +108,7 @@ final class ExpenseApprovalSource implements ApprovalSource, DescribesApprovalKi
                 id: ($p->isExceptional() ? 'expense_exceptional:' : 'expense_report:').$p->id,
                 type: $p->isExceptional() ? 'expense_exceptional' : 'expense_report',
                 typeLabel: $p->isExceptional() ? 'Exceptional expense' : 'Expense',
-                title: ($report?->number ?? 'Expense report').' · '.$p->label.' · '.number_format((float) $p->total_claimed, 2).' '.($report?->currency ?? ''),
+                title: ($report?->number ?? 'Expense report').' · '.$p->label.' · '.IndianNumber::format((float) $p->total_claimed, 2, $report?->currency).' '.($report?->currency ?? ''),
                 subject: $p->employee?->display_name,
                 subjectEmployeeId: $p->employee_id,
                 reason: $p->isExceptional() ? $receipts->pluck('exception_reason')->filter()->unique()->implode('; ') : $report?->title,
@@ -121,7 +122,7 @@ final class ExpenseApprovalSource implements ApprovalSource, DescribesApprovalKi
                 decisions: ['approve', 'reject', 'request_change'],
                 url: $report !== null ? $this->url(fn () => ExpenseReportResource::getUrl('view', ['record' => $report])) : null,
                 record: $p,
-                changes: $receipts->take(6)->map(fn ($r) => ['label' => $r->number.' · '.($r->category?->name ?? ''), 'before' => null, 'after' => number_format((float) $r->claimable_amount, 2).($r->hasFlag('over_limit') ? ' (capped at the limit)' : '')])->values()->all(),
+                changes: $receipts->take(6)->map(fn ($r) => ['label' => $r->number.' · '.($r->category?->name ?? ''), 'before' => null, 'after' => IndianNumber::format((float) $r->claimable_amount, 2).($r->hasFlag('over_limit') ? ' (capped at the limit)' : '')])->values()->all(),
                 facts: array_values(array_filter([$over > 0 ? $over.' over the limit' : null, $flagged > 0 ? $flagged.' suspected duplicate(s)' : null])),
                 decisionLabels: ['request_change' => 'Return to employee'],
             );
@@ -145,7 +146,7 @@ final class ExpenseApprovalSource implements ApprovalSource, DescribesApprovalKi
                 id: ($cancellation ? 'expense_advance_cancellation:' : 'expense_advance:').$a->id,
                 type: $cancellation ? 'expense_advance_cancellation' : 'expense_advance',
                 typeLabel: 'Expense advance',
-                title: ($cancellation ? 'Cancel advance ' : 'Advance ').$a->number.' · '.number_format($a->baseAmount(), 2),
+                title: ($cancellation ? 'Cancel advance ' : 'Advance ').$a->number.' · '.IndianNumber::format($a->baseAmount(), 2),
                 subject: $a->employee?->display_name,
                 subjectEmployeeId: $a->employee_id,
                 reason: $cancellation ? $a->cancel_reason : $a->purpose,
@@ -189,7 +190,7 @@ final class ExpenseApprovalSource implements ApprovalSource, DescribesApprovalKi
                 reason: $cancellation ? $t->cancel_reason : $t->purpose,
                 impact: $cancellation ? 'The trip, its bookings and any unpaid advance are cancelled'
                     : $t->legs->count().' leg(s)'.($company > 0 ? ", {$company} booked by the company through the travel desk" : '')
-                        .($t->advance_amount !== null ? '; advance of '.number_format((float) $t->advance_amount, 2).' '.$t->currency.' decided with it' : ''),
+                        .($t->advance_amount !== null ? '; advance of '.IndianNumber::format((float) $t->advance_amount, 2, $t->currency).' '.$t->currency.' decided with it' : ''),
                 effectiveOn: $t->start_date,
                 dueAt: ($cancellation ? $t->cancel_requested_at : $t->submitted_at)?->copy()->addDays(2),
                 requestedAt: $cancellation ? $t->cancel_requested_at : $t->submitted_at,
@@ -200,7 +201,7 @@ final class ExpenseApprovalSource implements ApprovalSource, DescribesApprovalKi
                 url: $this->url(fn () => TravelRequestResource::getUrl('view', ['record' => $t])),
                 record: $t,
                 changes: $t->legs->take(6)->map(fn ($l) => ['label' => $l->summary(), 'before' => null, 'after' => $l->starts_on->format('j M').($l->ends_on ? '–'.$l->ends_on->format('j M') : '').' · '.($l->category?->name ?? '')])->values()->all(),
-                facts: array_values(array_filter([$t->estimated_cost_base !== null ? 'Estimated '.number_format((float) $t->estimated_cost_base, 2) : null, $t->is_international ? 'International' : null])),
+                facts: array_values(array_filter([$t->estimated_cost_base !== null ? 'Estimated '.IndianNumber::format((float) $t->estimated_cost_base, 2) : null, $t->is_international ? 'International' : null])),
                 decisionLabels: $cancellation ? ['approve' => 'Approve cancellation', 'reject' => 'Keep trip'] : [],
             );
         })->values()->all();
@@ -234,7 +235,7 @@ final class ExpenseApprovalSource implements ApprovalSource, DescribesApprovalKi
                 reason: $t->purpose,
                 impact: $p->legs->count().' leg(s) of this workflow group'.($company > 0 ? ", {$company} booked by the company" : '')
                     .'; the trip is approved when every group has approved ('.$approved.' of '.$t->parts->count().' so far), rejecting rejects the whole trip'
-                    .($t->advance_amount !== null ? '; its advance of '.number_format((float) $t->advance_amount, 2).' '.$t->currency.' is decided with it' : ''),
+                    .($t->advance_amount !== null ? '; its advance of '.IndianNumber::format((float) $t->advance_amount, 2, $t->currency).' '.$t->currency.' is decided with it' : ''),
                 effectiveOn: $t->start_date,
                 dueAt: $t->submitted_at?->copy()->addDays(2),
                 requestedAt: $t->submitted_at,
@@ -245,7 +246,7 @@ final class ExpenseApprovalSource implements ApprovalSource, DescribesApprovalKi
                 url: $this->url(fn () => TravelRequestResource::getUrl('view', ['record' => $t])),
                 record: $p,
                 changes: $p->legs->take(6)->map(fn ($l) => ['label' => $l->summary(), 'before' => null, 'after' => $l->starts_on->format('j M').($l->ends_on ? '–'.$l->ends_on->format('j M') : '').' · '.($l->category?->name ?? '')])->values()->all(),
-                facts: array_values(array_filter([$t->estimated_cost_base !== null ? 'Estimated '.number_format((float) $t->estimated_cost_base, 2).' (whole trip)' : null, $t->is_international ? 'International' : null])),
+                facts: array_values(array_filter([$t->estimated_cost_base !== null ? 'Estimated '.IndianNumber::format((float) $t->estimated_cost_base, 2).' (whole trip)' : null, $t->is_international ? 'International' : null])),
             );
         })->values()->all();
     }

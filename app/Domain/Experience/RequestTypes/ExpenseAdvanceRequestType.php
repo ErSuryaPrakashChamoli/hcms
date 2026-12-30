@@ -9,6 +9,7 @@ use App\Domain\Experience\Enums\RequestStatus;
 use App\Domain\Identity\Models\User;
 use App\Filament\Resources\ExpenseAdvances\ExpenseAdvanceResource;
 use App\Filament\Support\ExpenseOnBehalf;
+use App\Support\Money\IndianNumber;
 use Illuminate\Database\Eloquent\Model;
 
 /** HROne parity RQ-1: expense advance (Expense advances → "Request an advance"; AC-2 on behalf: "Request an advance for an employee"). */
@@ -116,7 +117,7 @@ final class ExpenseAdvanceRequestType extends BaseRequestType
     {
         /** @var ExpenseAdvance $record */
         return [
-            'title' => $this->join($record->number, trim(($record->currency ?? '').' '.number_format((float) $record->amount, 2))),
+            'title' => $this->join($record->number, trim(($record->currency ?? '').' '.IndianNumber::format((float) $record->amount, 2, $record->currency))),
             'detail' => $this->short($record->purpose),
         ];
     }

@@ -18,6 +18,7 @@ use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\AccessScopes;
 use App\Domain\Identity\Support\PermissionName;
 use App\Support\Csv\SpreadsheetCell;
+use App\Support\Money\IndianNumber;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -74,7 +75,7 @@ final class IncrementCalculator
         }
         $amount = $data['default_increase_amount'] ?? null;
         if (filled($amount) && (! is_numeric($amount) || abs((float) $amount) >= self::AMOUNT_LIMIT)) {
-            throw new CompensationRuleViolation('The default increase amount must be a number below 100,000,000,000.');
+            throw new CompensationRuleViolation('The default increase amount must be a number below 1,00,00,00,00,000.');
         }
 
         $prorate = filter_var($data['prorate_on_tenure'] ?? false, FILTER_VALIDATE_BOOLEAN);
@@ -191,7 +192,7 @@ final class IncrementCalculator
     {
         if ($basis === 'amount') {
             if (! is_numeric($value) || abs((float) $value) >= self::AMOUNT_LIMIT) {
-                throw new CompensationRuleViolation(($what ?? 'The increase').': the amount must be a number below 100,000,000,000.');
+                throw new CompensationRuleViolation(($what ?? 'The increase').': the amount must be a number below 1,00,00,00,00,000.');
             }
 
             return;
@@ -429,12 +430,12 @@ final class IncrementCalculator
     {
         $parts = [];
         if ($result['band'] !== null) {
-            $parts[] = 'CTC band '.number_format((float) $result['band']['ctc_from'], 2).($result['band']['ctc_to'] !== null ? '–'.number_format((float) $result['band']['ctc_to'], 2) : ' and above').', ';
+            $parts[] = 'CTC band '.IndianNumber::format((float) $result['band']['ctc_from'], 2).($result['band']['ctc_to'] !== null ? '–'.IndianNumber::format((float) $result['band']['ctc_to'], 2) : ' and above').', ';
         }
-        $rating = $result['label'] ?? ($result['rating'] !== null ? number_format((float) $result['rating'], 2) : null);
+        $rating = $result['label'] ?? ($result['rating'] !== null ? IndianNumber::format((float) $result['rating'], 2) : null);
         $value = $cycle->isAmountBasis()
-            ? $currency.' '.number_format($result['value'], 2)
-            : number_format($result['value'], 2).'%'.($cycle->increment_basis === 'fixed_percent' ? ' of fixed pay' : '');
+            ? $currency.' '.IndianNumber::format($result['value'], 2, $currency)
+            : IndianNumber::format($result['value'], 2).'%'.($cycle->increment_basis === 'fixed_percent' ? ' of fixed pay' : '');
         $prorated = $result['months'] !== null ? ', prorated '.min($result['months'], (int) $cycle->proration_full_months).'/'.(int) $cycle->proration_full_months.' months' : '';
 
         return implode('', $parts).($rating !== null ? "rating {$rating}, " : '').$value.$prorated;

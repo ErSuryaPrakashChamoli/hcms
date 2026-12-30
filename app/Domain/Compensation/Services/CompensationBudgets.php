@@ -14,6 +14,7 @@ use App\Domain\Organisation\Models\Company;
 use App\Domain\Workforce\Models\WorkforceBudget;
 use App\Domain\Workforce\Services\ChecksOrganisationScope;
 use App\Domain\Workforce\Services\OrganisationDimensions;
+use App\Support\Money\IndianNumber;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -131,7 +132,7 @@ final class CompensationBudgets
         $increase = $change->annualIncrease();
         $charged = (float) $budget->charged_amount;
         if ($increase > 0 && round($charged + $increase, 2) > (float) $budget->amount) {
-            throw new CompensationRuleViolation('This increase of '.number_format($increase, 2).' would exceed budget '.$budget->code.' ('.number_format(max(0, (float) $budget->amount - $charged), 2).' left).');
+            throw new CompensationRuleViolation('This increase of '.IndianNumber::format($increase, 2).' would exceed budget '.$budget->code.' ('.IndianNumber::format(max(0, (float) $budget->amount - $charged), 2).' left).');
         }
         $budget->update(['charged_amount' => round($charged + $increase, 2)]);
     }

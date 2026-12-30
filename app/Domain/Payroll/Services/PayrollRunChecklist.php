@@ -28,6 +28,7 @@ use App\Domain\Payroll\Models\PayrollPrerunCheck;
 use App\Domain\Payroll\Models\SalaryHold;
 use App\Domain\Payroll\Models\VariablePayRequest;
 use App\Domain\Platform\Services\SettingsRepository;
+use App\Support\Money\IndianNumber;
 use App\Support\Tenancy\ViewerClock;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -230,7 +231,7 @@ final class PayrollRunChecklist
         $period = PayrollPeriod::query()->where('company_id', $companyId)->where('year', $year)->where('month', $month)->first();
         $payMonth = sprintf('%04d-%02d', $year, $month);
         $rows['one_time_inputs'] = $ofRecords(PayrollAdjustment::query()->whereIn('employee_id', $ids)->when($period, fn ($q) => $q->where('payroll_period_id', $period->id), fn ($q) => $q->whereRaw('1 = 0'))->where('status', '!=', 'approved')->get(), fn ($a) => ($a->name ?: 'Adjustment').' waiting for approval', fn () => true)
-            ->merge($ofRecords(VariablePayRequest::query()->whereIn('employee_id', $ids)->where('status', 'pending')->where('pay_month', '<=', $payMonth)->get(), fn ($r) => 'Variable pay of '.number_format((float) $r->amount, 2).' waiting for approval', fn () => true))->values();
+            ->merge($ofRecords(VariablePayRequest::query()->whereIn('employee_id', $ids)->where('status', 'pending')->where('pay_month', '<=', $payMonth)->get(), fn ($r) => 'Variable pay of '.IndianNumber::format((float) $r->amount, 2).' waiting for approval', fn () => true))->values();
         $rows['salary_revisions'] = collect(app(CompensationOutput::class)->pendingChanges($ids, $end))
             ->map(fn (array $c) => isset($byId[$c['employee_id']]) ? $person($byId[$c['employee_id']], 'Revision from '.($c['effective_from'] ? CarbonImmutable::parse($c['effective_from'])->format('j M Y') : '—').' is '.str_replace('_', ' ', $c['status']), in_array($c['status'], ['submitted', 'under_review'], true)) : null)
             ->filter()->values();
@@ -263,12 +264,12 @@ final class PayrollRunChecklist
         $unpaidTypes = LeaveType::query()->where('is_paid', false)->pluck('id');
         $leave = LeaveRequest::query()->whereIn('employee_id', $ids)->whereDate('from_date', '<=', $to)->whereDate('to_date', '>=', $from)
             ->where(fn ($q) => $q->where('status', 'pending')->orWhere(fn ($u) => $u->where('status', 'approved')->whereIn('leave_type_id', $unpaidTypes)))->orderBy('from_date')->get();
-        $rows['leave'] = $ofRecords($leave, fn (LeaveRequest $r) => ($r->status === 'pending' ? 'Leave waiting for a decision: ' : 'Unpaid leave: ').$r->from_date?->format('j M').($r->to_date && ! $r->to_date->isSameDay($r->from_date) ? ' – '.$r->to_date->format('j M') : '').' ('.($r->isHourly() ? $r->quantityLabel() : rtrim(rtrim(number_format((float) $r->days, 1), '0'), '.').' day(s)').')',
+        $rows['leave'] = $ofRecords($leave, fn (LeaveRequest $r) => ($r->status === 'pending' ? 'Leave waiting for a decision: ' : 'Unpaid leave: ').$r->from_date?->format('j M').($r->to_date && ! $r->to_date->isSameDay($r->from_date) ? ' – '.$r->to_date->format('j M') : '').' ('.($r->isHourly() ? $r->quantityLabel() : rtrim(rtrim(IndianNumber::format((float) $r->days, 1), '0'), '.').' day(s)').')',
             fn (LeaveRequest $r) => $r->status === 'pending');
         $rows['arrears'] = $ofRecords(AttendanceArrear::query()->whereIn('employee_id', $ids)->where('status', 'pending')->whereDate('date', '<', $from)->orderBy('date')->get(),
-            fn (AttendanceArrear $a) => 'Attendance of '.$a->date?->format('j M Y').' corrected ('.((float) $a->delta_days > 0 ? '+' : '').rtrim(rtrim(number_format((float) $a->delta_days, 2), '0'), '.').' day)')
+            fn (AttendanceArrear $a) => 'Attendance of '.$a->date?->format('j M Y').' corrected ('.((float) $a->delta_days > 0 ? '+' : '').rtrim(rtrim(IndianNumber::format((float) $a->delta_days, 2), '0'), '.').' day)')
             ->merge($ofRecords(PayrollAdjustment::query()->whereIn('employee_id', $ids)->when($period, fn ($q) => $q->where('payroll_period_id', $period->id), fn ($q) => $q->whereRaw('1 = 0'))
-                ->whereIn('type', ['arrear', 'recovery', 'correction'])->get(), fn (PayrollAdjustment $a) => ucfirst((string) $a->type).': '.($a->name ?: 'adjustment').' '.number_format((float) $a->amount, 2)))->values();
+                ->whereIn('type', ['arrear', 'recovery', 'correction'])->get(), fn (PayrollAdjustment $a) => ucfirst((string) $a->type).': '.($a->name ?: 'adjustment').' '.IndianNumber::format((float) $a->amount, 2)))->values();
         $taxYear = app(FinancialYear::class)->label($end);
         $declared = EmployeeTaxDeclaration::query()->whereIn('employee_id', $ids)->where('financial_year', $taxYear)->pluck('employee_id')->map(fn ($id) => (int) $id)->all();
         $rows['tax_regime'] = $population->reject(fn (Employee $e) => in_array((int) $e->id, $declared, true))

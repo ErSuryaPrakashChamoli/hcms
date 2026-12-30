@@ -17,6 +17,7 @@ use App\Filament\Support\CustomFieldsSchema;
 use App\Filament\Support\EmployeeFilters;
 use App\Filament\Support\ExpenseRegisters;
 use App\Http\Controllers\ParityFileController;
+use App\Support\Money\IndianNumber;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
@@ -101,7 +102,7 @@ class ExpenseReceiptResource extends Resource
                     ->searchable(query: EmployeeFilters::search('employee')),
                 TextColumn::make('expense_date')->date()->sortable(),
                 TextColumn::make('category.name')->label('Category')->badge()->color('gray'),
-                TextColumn::make('amount')->label('Amount')->state(fn (ExpenseReceipt $r) => $r->type === 'mileage' ? number_format((float) $r->distance_km, 2).' km · '.number_format((float) $r->amount, 2) : $r->currency.' '.number_format((float) $r->amount, 2)),
+                TextColumn::make('amount')->label('Amount')->state(fn (ExpenseReceipt $r) => $r->type === 'mileage' ? IndianNumber::format((float) $r->distance_km, 2).' km · '.IndianNumber::format((float) $r->amount, 2) : $r->currency.' '.IndianNumber::format((float) $r->amount, 2, $r->currency)),
                 TextColumn::make('claimable_amount')->label('Claimable')->numeric(2),
                 TextColumn::make('approved_amount')->label('Approved')->numeric(2)->placeholder('—'),
                 TextColumn::make('flags')->label('Checks')->badge()->color('warning')->placeholder('—')
@@ -174,7 +175,7 @@ class ExpenseReceiptResource extends Resource
      */
     public static function infolist(Schema $schema): Schema
     {
-        $money = fn (ExpenseReceipt $r, mixed $value) => $value === null ? null : $r->currency.' '.number_format((float) $value, 2);
+        $money = fn (ExpenseReceipt $r, mixed $value) => $value === null ? null : $r->currency.' '.IndianNumber::format((float) $value, 2, $r->currency);
         $base = fn () => app(CurrencyRates::class)->baseCurrency();
         $mileage = fn (ExpenseReceipt $r) => $r->type === ExpenseCategory::MILEAGE;
         $link = fn (?string $url, string $text) => $url === null ? $text : new HtmlString('<a class="text-primary-600 underline" href="'.e($url).'">'.e($text).'</a>');
@@ -197,7 +198,7 @@ class ExpenseReceiptResource extends Resource
             Section::make('Amount')->columns(4)->schema([
                 TextEntry::make('amount')->label('Amount')->state(fn (ExpenseReceipt $r) => $money($r, $r->amount)),
                 TextEntry::make('exchange_rate')->label('Exchange rate')->numeric(4)->visible(fn (ExpenseReceipt $r) => $r->currency !== $base()),
-                TextEntry::make('base_amount')->label('Amount (base currency)')->money($base),
+                TextEntry::make('base_amount')->label('Amount (base currency)')->money($base, locale: fn () => IndianNumber::locale($base())),
                 TextEntry::make('limit_amount')->label('Limit when filed')->numeric(2)->placeholder('No limit'),
                 TextEntry::make('over_limit_amount')->label('Over the limit')->numeric(2),
                 TextEntry::make('claimable_amount')->label('Claimable')->numeric(2),
@@ -236,7 +237,7 @@ class ExpenseReceiptResource extends Resource
                 TextEntry::make('gst_supply_type')->label('Supply of')->formatStateUsing(fn (?string $state) => (string) config("humiq.expense.gst_supply_types.{$state}", (string) $state))->placeholder('—'),
                 RepeatableEntry::make('tax_lines')->label('Tax lines')->columnSpanFull()->columns(3)
                     ->state(fn (ExpenseReceipt $r) => $r->taxes()->with('taxType')->get()
-                        ->map(fn ($tax) => ['tax' => $tax->taxType?->name ?? '—', 'rate' => $tax->rate !== null ? number_format((float) $tax->rate, 2).'%' : '—', 'amount' => $money($r, $tax->amount)])->all())
+                        ->map(fn ($tax) => ['tax' => $tax->taxType?->name ?? '—', 'rate' => $tax->rate !== null ? IndianNumber::format((float) $tax->rate, 2).'%' : '—', 'amount' => $money($r, $tax->amount)])->all())
                     ->schema([TextEntry::make('tax')->label('Tax'), TextEntry::make('rate')->label('Rate'), TextEntry::make('amount')->label('Amount')]),
             ]),
             Section::make('Checks')->columns(3)->schema([

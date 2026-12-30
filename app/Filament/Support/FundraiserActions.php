@@ -10,6 +10,7 @@ use App\Domain\Engagement\Services\Fundraisers;
 use App\Domain\Identity\Services\CurrentEmployee;
 use App\Filament\Resources\FundraiserCampaigns\FundraiserCampaignResource;
 use App\Filament\Support\Review\Outcome;
+use App\Support\Money\IndianNumber;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
@@ -163,7 +164,7 @@ final class FundraiserActions
                     $pledge = self::service()->pledge($c, auth()->user(), (string) ($data['amount'] ?? ''), (string) ($data['mode'] ?? 'paid_outside'),
                         $data['payroll_month'] ?? null, (bool) ($data['consent'] ?? false), $data['note'] ?? null);
                     Notification::make()->success()->title('Thank you for your pledge')
-                        ->body(number_format((float) $pledge->amount, 2).' '.$pledge->currency.($pledge->mode === 'one_time_payroll'
+                        ->body(IndianNumber::format((float) $pledge->amount, 2, $pledge->currency).' '.$pledge->currency.($pledge->mode === 'one_time_payroll'
                             ? ' is deducted once in the '.FundraiserCampaign::monthLabel($pledge->payroll_month).' payroll.'
                             : ' to pay as the fundraiser describes.'))->send();
                 } catch (RuntimeException $e) {
@@ -263,7 +264,7 @@ final class FundraiserActions
             }
         };
         $name = trim((string) $get('name'));
-        $target = is_numeric($get('target_amount')) ? trim(((string) $get('currency')).' '.number_format((float) $get('target_amount'), 2)) : '';
+        $target = is_numeric($get('target_amount')) ? trim(((string) $get('currency')).' '.IndianNumber::format((float) $get('target_amount'), 2, (string) $get('currency'))) : '';
         $payroll = (bool) $get('payroll_deduction');
 
         return Outcome::make($creating ? 'What happens when you confirm' : 'What happens when you save')
@@ -326,8 +327,8 @@ final class FundraiserActions
         }
         $t = self::service()->totals($campaign);
 
-        return 'Collected '.number_format($t['collected'], 2).' of '.number_format($t['target'], 2).' '.$campaign->currency
-            .($t['pledged'] > 0 ? ' (and '.number_format($t['pledged'], 2).' pledged)' : '').' · ends '.$campaign->ends_on->format('d M Y').'. Pledge the amount you choose; it is never changed afterwards.';
+        return 'Collected '.IndianNumber::format($t['collected'], 2, $campaign->currency).' of '.IndianNumber::format($t['target'], 2, $campaign->currency).' '.$campaign->currency
+            .($t['pledged'] > 0 ? ' (and '.IndianNumber::format($t['pledged'], 2, $campaign->currency).' pledged)' : '').' · ends '.$campaign->ends_on->format('d M Y').'. Pledge the amount you choose; it is never changed afterwards.';
     }
 
     /** The fundraiser's own page (for Home's "See more"). */

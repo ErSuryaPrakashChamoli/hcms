@@ -17,6 +17,7 @@ use App\Filament\Support\AdvanceRecoveryActions;
 use App\Filament\Support\EmployeeFilters;
 use App\Filament\Support\ExpenseRegisters;
 use App\Http\Controllers\ParityFileController;
+use App\Support\Money\IndianNumber;
 use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Closure;
@@ -107,9 +108,9 @@ class ExpenseAdvanceResource extends Resource
                 TextEntry::make('employee.person.display_name')->label('Employee'),
                 TextEntry::make('status')->badge()->formatStateUsing(fn (string $state) => ExpenseAdvance::STATUSES[$state] ?? $state),
                 TextEntry::make('needed_on')->label('Needed on')->date()->placeholder('—'),
-                TextEntry::make('amount')->label('Asked for')->formatStateUsing(fn (ExpenseAdvance $r) => $r->currency.' '.number_format((float) $r->amount, 2)),
-                TextEntry::make('approved_amount')->label('Approved')->money($base)->placeholder('—'),
-                TextEntry::make('outstanding')->money($base),
+                TextEntry::make('amount')->label('Asked for')->formatStateUsing(fn (ExpenseAdvance $r) => $r->currency.' '.IndianNumber::format((float) $r->amount, 2, $r->currency)),
+                TextEntry::make('approved_amount')->label('Approved')->money($base, locale: fn () => IndianNumber::locale($base()))->placeholder('—'),
+                TextEntry::make('outstanding')->money($base, locale: fn () => IndianNumber::locale($base())),
                 TextEntry::make('settle_by')->label('Settle by')->date()->placeholder('—'),
                 TextEntry::make('recovery_due_on')->label('Recovered through payroll from')->date()->placeholder('Not through payroll'),
                 TextEntry::make('disbursement_channel')->label('Paid')->formatStateUsing(fn (string $state) => match ($state) {
@@ -122,11 +123,11 @@ class ExpenseAdvanceResource extends Resource
                     ->state(fn (ExpenseAdvance $r) => static::tripLink($r))->placeholder('—'),
                 TextEntry::make('filed_by')->label('Requested by')->visible(fn (ExpenseAdvance $r) => (bool) $r->filed_on_behalf)
                     ->state(fn (ExpenseAdvance $r) => ($r->requester?->name ?? 'Someone else').', on the employee\'s behalf'),
-                TextEntry::make('dispensed_so_far')->label('Paid out so far')->money($base)->visible(fn (ExpenseAdvance $r) => $r->dispensed_amount !== null)
+                TextEntry::make('dispensed_so_far')->label('Paid out so far')->money($base, locale: fn () => IndianNumber::locale($base()))->visible(fn (ExpenseAdvance $r) => $r->dispensed_amount !== null)
                     ->state(fn (ExpenseAdvance $r) => $r->dispensedAmount()),
-                TextEntry::make('left_to_dispense')->label('Left to pay out')->money($base)->visible(fn (ExpenseAdvance $r) => $r->remainingToDispense() > 0)
+                TextEntry::make('left_to_dispense')->label('Left to pay out')->money($base, locale: fn () => IndianNumber::locale($base()))->visible(fn (ExpenseAdvance $r) => $r->remainingToDispense() > 0)
                     ->state(fn (ExpenseAdvance $r) => $r->remainingToDispense()),
-                TextEntry::make('lapsed')->label('Lapsed, never paid out')->money($base)->visible(fn (ExpenseAdvance $r) => $r->lapsedAmount() > 0)
+                TextEntry::make('lapsed')->label('Lapsed, never paid out')->money($base, locale: fn () => IndianNumber::locale($base()))->visible(fn (ExpenseAdvance $r) => $r->lapsedAmount() > 0)
                     ->state(fn (ExpenseAdvance $r) => $r->lapsedAmount()),
                 TextEntry::make('disbursement_note')->label('Dispense note')->columnSpanFull()->visible(fn (ExpenseAdvance $r) => filled($r->disbursement_note)),
                 // HROne parity XO-6: recoveries scheduled through payroll (Advance recovery desk) and the employee's ledger.
@@ -218,7 +219,7 @@ class ExpenseAdvanceResource extends Resource
                 // HROne parity XO-5 (D-XO8): the rest of a partly dispensed advance, never paid out, lapses.
                 Action::make('cancelRest')->label('Cancel the rest')->icon('heroicon-m-scissors')->color('gray')
                     ->visible(fn (ExpenseAdvance $r) => $r->remainingToDispense() > 0 && (auth()->user()->can('update', $r) || auth()->user()->can('pay', $r)))
-                    ->modalDescription(fn (ExpenseAdvance $r) => number_format($r->remainingToDispense(), 2).' has not been paid out and will lapse.')
+                    ->modalDescription(fn (ExpenseAdvance $r) => IndianNumber::format($r->remainingToDispense(), 2).' has not been paid out and will lapse.')
                     ->schema([Textarea::make('reason')->required()->maxLength(500)])
                     ->action($run(fn ($r, $d) => $advances()->cancelRemainder($r, $d['reason']), 'The rest of the advance lapsed')),
                 Action::make('cancel')->icon('heroicon-m-arrow-uturn-left')->color('gray')->visible($can('update', 'requested', 'approved'))
@@ -249,7 +250,7 @@ class ExpenseAdvanceResource extends Resource
             ->fillForm(fn (ExpenseAdvance $record) => ['amount' => $left($record), 'on' => today()->toDateString()])
             ->schema(fn (ExpenseAdvance $record) => [
                 TextInput::make('amount')->label('Amount paid out now')->numeric()->minValue(0.01)->maxValue($left($record))->required()->visible($partial())
-                    ->helperText('Up to '.number_format($left($record), 2).', and what is never paid out lapses.'),
+                    ->helperText('Up to '.IndianNumber::format($left($record), 2).', and what is never paid out lapses.'),
                 TextInput::make('reference')->label('Payment reference')->required()->maxLength(120),
                 DatePicker::make('on')->label('Paid on')->native(false)->default(today())->maxDate(today())->required(),
                 Textarea::make('note')->label('Note (optional)')->rows(2)->maxLength(500),
@@ -270,7 +271,7 @@ class ExpenseAdvanceResource extends Resource
     {
         $open = ExpenseAdvanceRecoverySchedule::query()->where('expense_advance_id', $advance->id)->where('status', 'scheduled')->orderBy('recover_in')->get();
 
-        return $open->isEmpty() ? null : $open->map(fn (ExpenseAdvanceRecoverySchedule $s) => $s->monthLabel().' · '.number_format((float) $s->amount, 2))->implode('; ');
+        return $open->isEmpty() ? null : $open->map(fn (ExpenseAdvanceRecoverySchedule $s) => $s->monthLabel().' · '.IndianNumber::format((float) $s->amount, 2))->implode('; ');
     }
 
     /** HROne parity XO-5 (§26.3.2 #7): the advance's trip, linked when the viewer may open it. */

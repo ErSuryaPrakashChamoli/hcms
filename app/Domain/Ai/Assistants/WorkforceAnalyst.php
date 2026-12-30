@@ -8,6 +8,7 @@ use App\Domain\Employment\Models\Employee;
 use App\Domain\Exit\Models\ExitCase;
 use App\Domain\Experience\Services\WorkforcePulse;
 use App\Domain\Identity\Models\User;
+use App\Support\Money\IndianNumber;
 
 /**
  * Workforce Analyst (§94): trends, cost, skills, capacity — narrative over deterministic metrics.
@@ -65,7 +66,7 @@ final class WorkforceAnalyst implements Assistant
     private function summary(User $user): AiAnswer
     {
         $m = $this->metrics->all(['headcount', 'joiners_30d', 'exits_30d', 'attrition_rate', 'absenteeism_rate', 'people_cost', 'high_performers', 'learning_completion'], $user);
-        $fmt = fn ($x) => $x['value'] === null ? 'n/a' : ($x['format'] === 'percent' ? $x['value'].'%' : number_format((float) $x['value'], $x['format'] === 'currency' ? 0 : 0));
+        $fmt = fn ($x) => $x['value'] === null ? 'n/a' : ($x['format'] === 'percent' ? $x['value'].'%' : IndianNumber::format((float) $x['value'], $x['format'] === 'currency' ? 0 : 0));
         $answer = sprintf('Headcount is %s (%s joined, %s left in 30 days). Twelve-month attrition is %s and absenteeism %s. The last finalized payroll cost %s. %s high performer(s) in the latest cycle; mandatory learning completion is %s.',
             $fmt($m['headcount']), $fmt($m['joiners_30d']), $fmt($m['exits_30d']), $fmt($m['attrition_rate']), $fmt($m['absenteeism_rate']), $fmt($m['people_cost']), $fmt($m['high_performers']), $fmt($m['learning_completion']));
 
@@ -113,7 +114,7 @@ final class WorkforceAnalyst implements Assistant
         $series = $this->metrics->series('people_cost', 6)['series'];
         $values = array_values($series)[0];
         $m = $this->metrics->all(['people_cost', 'cost_per_head'], $user);
-        $answer = sprintf('The last finalized payroll cost %s (cost per head %s). Over the last six months monthly people cost was: %s.', $m['people_cost']['value'] === null ? 'n/a' : number_format((float) $m['people_cost']['value']), $m['cost_per_head']['value'] === null ? 'n/a' : number_format((float) $m['cost_per_head']['value']), implode(', ', array_map(fn ($v) => number_format($v), $values)));
+        $answer = sprintf('The last finalized payroll cost %s (cost per head %s). Over the last six months monthly people cost was: %s.', $m['people_cost']['value'] === null ? 'n/a' : IndianNumber::format((float) $m['people_cost']['value']), $m['cost_per_head']['value'] === null ? 'n/a' : IndianNumber::format((float) $m['cost_per_head']['value']), implode(', ', array_map(fn ($v) => IndianNumber::format($v), $values)));
 
         return new AiAnswer($answer, [['label' => 'Finalized payroll runs']], [['label' => 'Payroll overview', 'url' => url('/admin/payroll-control-room')]], 'cost', false, ['people_cost_series' => $values]);
     }

@@ -22,6 +22,7 @@ use App\Filament\Resources\LeaveDonations\LeaveDonationResource;
 use App\Filament\Resources\LeaveEncashments\LeaveEncashmentResource;
 use App\Filament\Resources\LocationRequests\LocationRequestResource;
 use App\Filament\Resources\TimeOfficeRequests\TimeOfficeRequestResource;
+use App\Support\Money\IndianNumber;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
@@ -247,7 +248,7 @@ final class TimeOfficeApprovalSource implements ApprovalSource, DescribesApprova
 
     private function days(float $days): string
     {
-        return rtrim(rtrim(number_format($days, 2), '0'), '.').' day'.($days == 1.0 ? '' : 's');
+        return rtrim(rtrim(IndianNumber::format($days, 2), '0'), '.').' day'.($days == 1.0 ? '' : 's');
     }
 
     private function url(Closure $resolve): ?string

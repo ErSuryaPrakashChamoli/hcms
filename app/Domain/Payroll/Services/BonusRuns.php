@@ -21,6 +21,7 @@ use App\Domain\Payroll\Models\PayrollEntry;
 use App\Domain\Payroll\Models\PayrollRun;
 use App\Domain\Payroll\Support\BonusBasis;
 use App\Domain\Platform\Services\SettingsRepository;
+use App\Support\Money\IndianNumber;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -180,7 +181,7 @@ final class BonusRuns
 
     public static function percent(float $rate): string
     {
-        return rtrim(rtrim(number_format($rate * 100, 2), '0'), '.').'%';
+        return rtrim(rtrim(IndianNumber::format($rate * 100, 2), '0'), '.').'%';
     }
 
     public function find(Company|int $company, string $financialYear): ?BonusRun
@@ -273,7 +274,7 @@ final class BonusRuns
             }
             $ceiling = max(array_map(fn (array $m) => (float) ($m['ceiling'] ?? 0), (array) ($locked->basis['months'] ?? [])) ?: [0]);
             if ($payRate !== null && round($payRate, 2) < round($ceiling, 2)) {
-                throw new RuntimeException('The pay rate cannot be below the calculation ceiling of ₹'.number_format($ceiling).' a month: that would pay less than the statutory bonus.');
+                throw new RuntimeException('The pay rate cannot be below the calculation ceiling of ₹'.IndianNumber::format($ceiling).' a month: that would pay less than the statutory bonus.');
             }
             $locked->fill(['pay_rate_override' => $payRate === null ? null : round($payRate, 2), 'override_reason' => $payRate === null ? null : $reason]);
 

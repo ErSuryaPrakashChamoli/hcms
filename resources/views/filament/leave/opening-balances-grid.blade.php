@@ -20,7 +20,7 @@
             <p class="pos-fmt-lead">Nobody matches: go back and change who it is for.</p>
         @else
             @if ($total > $limit)
-                <p class="pos-fmt-lead">{{ number_format($total) }} employees: one balance for everyone. For a balance each, choose a company or department, or use Upload → Opening leave balance upload.</p>
+                <p class="pos-fmt-lead">{{ \App\Support\Money\IndianNumber::format($total) }} employees: one balance for everyone. For a balance each, choose a company or department, or use Upload → Opening leave balance upload.</p>
             @elseif ($total > 10)
                 <input type="search" class="pos-obg-find" x-model="find" placeholder="Find an employee" aria-label="Find an employee" />
             @endif

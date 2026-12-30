@@ -18,6 +18,7 @@ use App\Domain\Experience\Support\ApprovalItem;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Filament\Resources\CompensationCycles\CompensationCycleResource;
+use App\Support\Money\IndianNumber;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
@@ -157,7 +158,7 @@ final class CompensationCycleApprovalSource implements ApprovalSource, AsksAbout
             $before = $line->previous_ctc_annual ?? $line->base_ctc_annual;
             $detail = $access->mayViewChange($user, $line)
                 ? ($before !== null ? self::money((float) $before, $line->currency).' → ' : '').self::money((float) $line->ctc_annual, $line->currency)
-                    .($line->increase_percent !== null ? ' ('.($line->increase_percent > 0 ? '+' : '').rtrim(rtrim(number_format((float) $line->increase_percent, 2), '0'), '.').'%)' : '')
+                    .($line->increase_percent !== null ? ' ('.($line->increase_percent > 0 ? '+' : '').rtrim(rtrim(IndianNumber::format((float) $line->increase_percent, 2), '0'), '.').'%)' : '')
                 : null;
 
             return ['id' => (int) $line->id, 'label' => trim(($line->employee?->display_name ?? 'Employee').' · '.$line->employee?->employee_code, ' ·'), 'detail' => $detail];
@@ -208,7 +209,7 @@ final class CompensationCycleApprovalSource implements ApprovalSource, AsksAbout
 
     private static function money(float $amount, ?string $currency): string
     {
-        return ($currency ? $currency.' ' : '').number_format($amount, 0);
+        return ($currency ? $currency.' ' : '').IndianNumber::format($amount, 0, $currency);
     }
 
     /** @param  list<string>  $done  "Reviewed", "Reviewed and approved", "Reviewed, approved and executed" */

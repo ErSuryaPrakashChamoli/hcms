@@ -8,6 +8,7 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Payroll\Models\SalaryComponent;
 use App\Domain\Payroll\Models\VariablePayRequest;
 use App\Filament\Resources\VariablePayRequests\VariablePayRequestResource;
+use App\Support\Money\IndianNumber;
 use Illuminate\Database\Eloquent\Model;
 
 /** HROne parity RQ-1: variable pay (Variable pay → "Request variable pay"; for an employee: "For an employee"). */
@@ -115,7 +116,7 @@ final class VariablePayRequestType extends BaseRequestType
     {
         /** @var VariablePayRequest $record */
         return [
-            'title' => $this->join($record->component?->name ?? 'Variable pay', number_format((float) $record->amount, 2), $record->pay_month ? 'pay month '.$record->pay_month : null),
+            'title' => $this->join($record->component?->name ?? 'Variable pay', IndianNumber::format((float) $record->amount, 2), $record->pay_month ? 'pay month '.$record->pay_month : null),
             'detail' => $this->short($record->reason),
         ];
     }

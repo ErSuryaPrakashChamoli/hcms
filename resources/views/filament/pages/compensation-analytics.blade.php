@@ -23,7 +23,7 @@
                 <tbody>
                     @foreach ($s['totals'] as $currency => $t)
                         <tr class="border-t border-gray-200 dark:border-gray-700"><td class="py-1">{{ $currency }}</td><td>{{ $t['people'] }}</td>
-                            @if ($t['suppressed'])<td colspan="3" class="text-gray-500">Suppressed (small group)</td>@else<td>{{ number_format($t['total_fixed'], 2) }}</td><td>{{ number_format($t['average_fixed'], 2) }}</td><td>{{ number_format($t['total_variable_target'], 2) }}</td>@endif
+                            @if ($t['suppressed'])<td colspan="3" class="text-gray-500">Suppressed (small group)</td>@else<td>{{ \App\Support\Money\IndianNumber::format($t['total_fixed'], 2) }}</td><td>{{ \App\Support\Money\IndianNumber::format($t['average_fixed'], 2) }}</td><td>{{ \App\Support\Money\IndianNumber::format($t['total_variable_target'], 2) }}</td>@endif
                         </tr>
                     @endforeach
                 </tbody>
@@ -37,7 +37,7 @@
                         <tbody>
                             @foreach ($rows as $r)
                                 <tr class="border-t border-gray-200 dark:border-gray-700"><td class="py-1">{{ $r['name'] }} <span class="text-xs text-gray-500">{{ $r['currency'] }}</span></td><td>{{ $r['people'] }}</td>
-                                    @if ($r['suppressed'])<td colspan="2" class="text-gray-500">Suppressed</td>@else<td>{{ number_format($r['average_fixed'], 2) }}</td><td>{{ number_format($r['total_fixed'], 2) }}</td>@endif
+                                    @if ($r['suppressed'])<td colspan="2" class="text-gray-500">Suppressed</td>@else<td>{{ \App\Support\Money\IndianNumber::format($r['average_fixed'], 2) }}</td><td>{{ \App\Support\Money\IndianNumber::format($r['total_fixed'], 2) }}</td>@endif
                                 </tr>
                             @endforeach
                         </tbody>

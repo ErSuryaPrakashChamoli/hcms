@@ -18,6 +18,7 @@ use App\Domain\Expense\Support\ExpenseSettings;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Organisation\Enums\ActiveStatus;
+use App\Support\Money\IndianNumber;
 use App\Support\Numbering\NumberSeries;
 use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -372,7 +373,7 @@ final class ExpenseReceipts
             $exceptional = true;
         }
         if ($limit->needsReceipt($baseAmount) && $attachments === []) {
-            throw new ExpenseRuleViolation("Attach the receipt: {$category->name} needs one".($limit->receiptRequiredAbove !== null ? ' above '.number_format($limit->receiptRequiredAbove, 2) : '').'.');
+            throw new ExpenseRuleViolation("Attach the receipt: {$category->name} needs one".($limit->receiptRequiredAbove !== null ? ' above '.IndianNumber::format($limit->receiptRequiredAbove, 2) : '').'.');
         }
 
         // Taxes as printed on the receipt.

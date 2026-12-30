@@ -8,7 +8,7 @@
     <x-pos.step-banner tone="idle" icon="heroicon-o-lock-closed" title="Approved and ready to close" />
     <ul class="pos-run-effects">
         <li><x-filament::icon icon="heroicon-o-lock-closed" class="pos-run-effects-icon" />Attendance and pay inputs are locked</li>
-        <li><x-filament::icon icon="heroicon-o-document-text" class="pos-run-effects-icon" />{{ number_format((int) $run->total('employees')) }} payslips are made</li>
+        <li><x-filament::icon icon="heroicon-o-document-text" class="pos-run-effects-icon" />{{ \App\Support\Money\IndianNumber::format((int) $run->total('employees')) }} payslips are made</li>
         <li><x-filament::icon icon="heroicon-o-arrow-uturn-left" class="pos-run-effects-icon" />It can be reopened until it is paid</li>
     </ul>
 @else

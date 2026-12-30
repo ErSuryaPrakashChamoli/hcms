@@ -7,6 +7,7 @@ use App\Domain\Engagement\Models\FundraiserPledge;
 use App\Domain\Engagement\Services\Fundraisers;
 use App\Domain\Identity\Services\CurrentEmployee;
 use App\Filament\Support\FundraiserActions;
+use App\Support\Money\IndianNumber;
 use App\Support\Tenancy\ViewerClock;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
@@ -39,7 +40,7 @@ class PledgesRelationManager extends RelationManager
                 ->when(! $manages(), fn (Builder $q) => $q->where('employee_id', app(CurrentEmployee::class)->of(auth()->user())?->id ?? 0)))
             ->columns([
                 TextColumn::make('employee.person.display_name')->label('Employee')->description(fn (FundraiserPledge $record) => $record->employee?->employee_code)->visible($manages),
-                TextColumn::make('amount')->state(fn (FundraiserPledge $record) => number_format((float) $record->amount, 2).' '.$record->currency),
+                TextColumn::make('amount')->state(fn (FundraiserPledge $record) => IndianNumber::format((float) $record->amount, 2, $record->currency).' '.$record->currency),
                 TextColumn::make('mode')->label('How')->formatStateUsing(fn (string $state) => FundraiserPledge::MODES[$state] ?? $state)
                     ->description(fn (FundraiserPledge $record) => $record->payroll_month ? 'Payroll of '.FundraiserCampaign::monthLabel($record->payroll_month) : null),
                 TextColumn::make('consent_given_at')->label('Consent given')->dateTime('d M Y H:i')->placeholder('—'),

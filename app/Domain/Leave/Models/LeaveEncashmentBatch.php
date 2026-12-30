@@ -5,6 +5,7 @@ namespace App\Domain\Leave\Models;
 use App\Domain\Audit\Concerns\Auditable;
 use App\Domain\Identity\Models\User;
 use App\Domain\Leave\Support\PayMonth;
+use App\Support\Money\IndianNumber;
 use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -60,7 +61,7 @@ class LeaveEncashmentBatch extends Model
         }
         $days = (float) $this->specified_days;
 
-        return rtrim(rtrim(number_format($days, 2), '0'), '.').' '.($days == 1.0 ? 'day' : 'days');
+        return rtrim(rtrim(IndianNumber::format($days, 2), '0'), '.').' '.($days == 1.0 ? 'day' : 'days');
     }
 
     /** "Nov 2026", or the next pay run when no month was given. */

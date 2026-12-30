@@ -17,6 +17,7 @@ use App\Filament\Support\Pages\Concerns\HasRegisterTools;
 use App\Filament\Support\Pages\PeopleListRecords;
 use App\Filament\Support\RequestChrome;
 use App\Filament\Support\Review\Outcome;
+use App\Support\Money\IndianNumber;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\TextInput;
@@ -207,6 +208,6 @@ class ListExpenseReports extends PeopleListRecords
         }
 
         return ExpenseReceipt::query()->with('category')->where('employee_id', $employee->id)->where('status', 'unreported')->orderBy('expense_date')->get()
-            ->mapWithKeys(fn (ExpenseReceipt $r) => [$r->id => $r->number.' · '.$r->expense_date->format('d M Y').' · '.($r->category?->name ?? '').' · '.number_format((float) $r->claimable_amount, 2)])->all();
+            ->mapWithKeys(fn (ExpenseReceipt $r) => [$r->id => $r->number.' · '.$r->expense_date->format('d M Y').' · '.($r->category?->name ?? '').' · '.IndianNumber::format((float) $r->claimable_amount, 2)])->all();
     }
 }

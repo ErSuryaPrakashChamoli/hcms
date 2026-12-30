@@ -7,8 +7,8 @@
 --}}
 @php
     // Paise only when an amount has any (whole rupees by default since 2026-12-11).
-    $money = fn ($value) => $value === null ? '—' : number_format((float) $value, abs((float) $value - round((float) $value)) >= 0.005 ? 2 : 0);
-    $signed = fn (?float $p) => $p === null ? null : ($p > 0 ? '+' : '').number_format($p, 2).'%';
+    $money = fn ($value) => $value === null ? '—' : \App\Support\Money\IndianNumber::format((float) $value, abs((float) $value - round((float) $value)) >= 0.005 ? 2 : 0);
+    $signed = fn (?float $p) => $p === null ? null : ($p > 0 ? '+' : '').\App\Support\Money\IndianNumber::format($p, 2).'%';
 @endphp
 <div class="pos-sal-preview" data-proposal-preview>
     @if ($failure)

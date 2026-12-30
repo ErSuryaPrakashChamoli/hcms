@@ -61,7 +61,7 @@
                 </div>
                 <p class="text-sm text-gray-600 dark:text-gray-400">
                     Asked {{ $run->created_at?->diffForHumans() }}{{ $run->requester ? ' by '.$run->requester->name : '' }}.
-                    @if ($run->isOpen() && $run->progress() !== null) {{ number_format($run->processed) }} of {{ number_format($run->total) }} people read ({{ $run->progress() }}%). @endif
+                    @if ($run->isOpen() && $run->progress() !== null) {{ \App\Support\Money\IndianNumber::format($run->processed) }} of {{ \App\Support\Money\IndianNumber::format($run->total) }} people read ({{ $run->progress() }}%). @endif
                     @if ($run->status === 'completed' && ! $report) Out of date, run it again before switching to Block. @endif
                 </p>
                 @if ($run->isOpen() && $run->progress() !== null)

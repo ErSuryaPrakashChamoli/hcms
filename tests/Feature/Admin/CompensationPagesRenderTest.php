@@ -52,7 +52,7 @@ it('renders structures, versions, ranges, budgets, cycles and the change queue',
     $cycle = app(CompensationCycles::class)->create(['code' => 'AI', 'name' => 'Annual increment', 'cycle_type' => 'annual_increment', 'company_id' => $this->company->id, 'effective_from' => '2027-04-01', 'default_increase_percent' => 5], $this->admin);
     app(CompensationCycles::class)->populate($cycle, $this->admin);
     $this->get(CompensationCycleResource::getUrl('view', ['record' => $cycle]))->assertOk()->assertSee('Annual increment')->assertSee('Populate');
-    Livewire::test(LinesRelationManager::class, ['ownerRecord' => $cycle->refresh(), 'pageClass' => ViewCompensationCycle::class])->assertOk()->assertSee('630,000.00');
+    Livewire::test(LinesRelationManager::class, ['ownerRecord' => $cycle->refresh(), 'pageClass' => ViewCompensationCycle::class])->assertOk()->assertSee('6,30,000.00');
 });
 
 it('lets a reviewer act from the change queue and shows the Employee 360 tabs', function () {
@@ -64,8 +64,8 @@ it('lets a reviewer act from the change queue and shows the Employee 360 tabs', 
         ->callTableAction('review', $change)->assertNotified();
     expect(CompensationChange::query()->find($change->id)->status)->toBe('under_review');
 
-    Livewire::test(CompensationRelationManager::class, ['ownerRecord' => $this->employee, 'pageClass' => ViewEmployee::class])->assertOk()->assertSee('600,000.00')->assertSee('Current');
-    Livewire::test(CompensationChangesRelationManager::class, ['ownerRecord' => $this->employee, 'pageClass' => ViewEmployee::class])->assertOk()->assertSee('660,000.00');
+    Livewire::test(CompensationRelationManager::class, ['ownerRecord' => $this->employee, 'pageClass' => ViewEmployee::class])->assertOk()->assertSee('6,00,000.00')->assertSee('Current');
+    Livewire::test(CompensationChangesRelationManager::class, ['ownerRecord' => $this->employee, 'pageClass' => ViewEmployee::class])->assertOk()->assertSee('6,60,000.00');
 });
 
 it('lets an administrator fix a structure to chosen dimensions in the structure builder', function () {

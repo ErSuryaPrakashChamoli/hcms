@@ -21,7 +21,7 @@
         </x-filament::section>
         <x-filament::section heading="Average ratings (employee answers, 1–5)">
             @foreach ($a['ratings'] as $dimension => $avg)
-                <div class="flex justify-between py-1 text-sm border-b border-gray-100 dark:border-gray-800 last:border-0"><span>{{ config('humiq.exit.interview_dimensions.' . $dimension) }}</span><span class="font-semibold">{{ $avg === null ? '—' : number_format($avg, 2) }}</span></div>
+                <div class="flex justify-between py-1 text-sm border-b border-gray-100 dark:border-gray-800 last:border-0"><span>{{ config('humiq.exit.interview_dimensions.' . $dimension) }}</span><span class="font-semibold">{{ $avg === null ? '—' : \App\Support\Money\IndianNumber::format($avg, 2) }}</span></div>
             @endforeach
         </x-filament::section>
     </div>

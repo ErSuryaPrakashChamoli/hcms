@@ -14,6 +14,7 @@ use App\Domain\Workforce\Services\WorkforcePlans;
 use App\Filament\Resources\WorkforcePlans\Pages\ManageWorkforcePlans;
 use App\Filament\Support\TalentActions;
 use App\Filament\Support\WorkforceActions;
+use App\Support\Money\IndianNumber;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -108,7 +109,7 @@ class WorkforcePlanResource extends Resource
                     ->schema(fn (WorkforcePlanVersion $record) => $record->lines()->with(['designation', 'organisationNode', 'createdPosition'])->orderBy('effective_date')->get()->map(fn (WorkforcePlanLine $l) => TextEntry::make("l{$l->id}")
                         ->label(config("humiq.workforce.movement_types.{$l->movement_type}.label").' · '.$l->effective_date->toDateString())
                         ->state(trim(sprintf('%d seat(s), %s FTE%s%s%s', $l->headcount, $l->fte, $l->designation ? ' · '.$l->designation->name : '', $l->organisationNode ? ' · '.$l->organisationNode->auditLabel() : '',
-                            auth()->user()->can('workforce.costs') && $l->planned_cost !== null ? ' · '.number_format((float) $l->planned_cost, 2).' '.$record->currency.' ('.config("humiq.workforce.cost_bases.{$l->cost_basis}").')' : '')))
+                            auth()->user()->can('workforce.costs') && $l->planned_cost !== null ? ' · '.IndianNumber::format((float) $l->planned_cost, 2, $record->currency).' '.$record->currency.' ('.config("humiq.workforce.cost_bases.{$l->cost_basis}").')' : '')))
                         ->helperText($l->createdPosition ? 'Proposed position '.$l->createdPosition->code : $l->notes))->all() ?: [TextEntry::make('none')->hiddenLabel()->state('No lines yet.')]),
                 Action::make('forecast')->label('Forecast')->icon(Heroicon::OutlinedChartBar)->color('gray')->modalSubmitAction(false)
                     ->schema(fn (WorkforcePlanVersion $record) => self::forecastEntries($record)),

@@ -14,6 +14,7 @@ use App\Domain\Payroll\Models\PayrollPeriod;
 use App\Domain\Payroll\Models\PayrollRun;
 use App\Domain\Payroll\Models\SalaryComponent;
 use App\Domain\Platform\Services\SettingsRepository;
+use App\Support\Money\IndianNumber;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -207,7 +208,7 @@ final class SalaryArrears implements SalaryArrearsWriter
         $type = $recovery ? 'recovery' : ($component->type === 'reimbursement' ? 'reimbursement' : 'arrear');
         $monthLabel = Carbon::create((int) $month->year, (int) $month->month, 1)->format('M Y');
         // The pay item's code ends the note: a recovery names no pay item (below), and a later change reads it back.
-        $note = "Salary change {$source['reference']} effective ".Carbon::parse($from)->format('j M Y')." · {$month->label()}: paid ".number_format($paid, 2).', due '.number_format($due, 2)
+        $note = "Salary change {$source['reference']} effective ".Carbon::parse($from)->format('j M Y')." · {$month->label()}: paid ".IndianNumber::format($paid, 2).', due '.IndianNumber::format($due, 2)
             .' · pay item '.$component->code;
 
         PayrollAdjustment::query()->create([

@@ -7,6 +7,7 @@ use App\Domain\Employment\Models\Employee;
 use App\Domain\Leave\Models\LeaveBalance;
 use App\Domain\Leave\Models\LeaveRequest;
 use App\Domain\Leave\Services\LeaveYear;
+use App\Support\Money\IndianNumber;
 use Illuminate\Support\Carbon;
 
 /**
@@ -81,7 +82,7 @@ final class LeaveRegister extends Builder
                 if ($d['date'] >= $from && $d['date'] <= $to) {
                     $days += (float) $d['days'];
                     // HCM programme: an hourly type's quantities are hours.
-                    $dates[] = Carbon::parse($d['date'])->format('d-m').(($d['session'] ?? 'full') === 'hours' ? ' ('.rtrim(rtrim(number_format((float) $d['days'], 2), '0'), '.').' h)' : ((float) $d['days'] < 1 ? ' (½)' : ''));
+                    $dates[] = Carbon::parse($d['date'])->format('d-m').(($d['session'] ?? 'full') === 'hours' ? ' ('.rtrim(rtrim(IndianNumber::format((float) $d['days'], 2), '0'), '.').' h)' : ((float) $d['days'] < 1 ? ' (½)' : ''));
                 }
             }
         }

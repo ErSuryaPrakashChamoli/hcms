@@ -8,6 +8,7 @@ use App\Domain\Organisation\Enums\ActiveStatus;
 use App\Domain\Organisation\Models\Location;
 use App\Filament\Resources\AttendanceDevices\Pages\ManageAttendanceDevices;
 use App\Filament\Support\AuditReasonField;
+use App\Support\Money\IndianNumber;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
@@ -151,7 +152,7 @@ class AttendanceDeviceResource extends Resource
         }
         $unknown = count($p['unknown']);
         Notification::make()->info()->persistent()
-            ->title(number_format($p['waiting']).' punch(es) to read')
+            ->title(IndianNumber::format($p['waiting']).' punch(es) to read')
             ->body("Codes: {$p['codes']}, known {$p['matched']}, unknown {$unknown}".($unknown > 0 ? ' — '.implode(', ', array_slice($p['unknown'], 0, 20)).($unknown > 20 ? ', …' : '') : ''))
             ->send();
     }
@@ -171,7 +172,7 @@ class AttendanceDeviceResource extends Resource
             return;
         }
         Notification::make()->success()
-            ->title(number_format($r['accepted']).' punch(es) added')
+            ->title(IndianNumber::format($r['accepted']).' punch(es) added')
             ->body(collect([
                 $r['matched'] > 0 ? "{$r['matched']} earlier punch(es) matched to their employee" : null,
                 $r['duplicates'] > 0 ? "{$r['duplicates']} already there" : null,

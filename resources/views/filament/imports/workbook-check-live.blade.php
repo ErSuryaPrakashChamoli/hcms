@@ -28,7 +28,7 @@
         <div><dt>Started</dt><dd>@if ($live['started_at']){{ $live['started_at']->format('H:i:s') }} <span>· waited {{ \App\Domain\Employment\Imports\Workbooks\CheckProgress::duration($live['waited']) }}</span>@else Not yet <span>· waiting {{ \App\Domain\Employment\Imports\Workbooks\CheckProgress::duration($live['waited']) }}</span>@endif</dd></div>
         <div><dt>Time taken</dt><dd>{{ $live['elapsed'] !== null ? \App\Domain\Employment\Imports\Workbooks\CheckProgress::duration($live['elapsed']) : '—' }}</dd></div>
         <div><dt>Time left</dt><dd>{{ $live['state'] === 'stopped' ? 'Unknown: stopped' : ($live['eta_label'] ?? '—') }}</dd></div>
-        <div><dt>{{ $live['again'] ? 'Rows to check' : 'Rows found' }}</dt><dd>{{ $live['rows'] > 0 ? number_format($live['rows']).' in '.$live['sheets'].' worksheet'.($live['sheets'] === 1 ? '' : 's') : 'Not read yet' }}</dd></div>
+        <div><dt>{{ $live['again'] ? 'Rows to check' : 'Rows found' }}</dt><dd>{{ $live['rows'] > 0 ? \App\Support\Money\IndianNumber::format($live['rows']).' in '.$live['sheets'].' worksheet'.($live['sheets'] === 1 ? '' : 's') : 'Not read yet' }}</dd></div>
         <div><dt>Last activity</dt><dd>{{ $live['quiet'] !== null ? \App\Domain\Employment\Imports\Workbooks\CheckProgress::duration($live['quiet']).' ago' : '—' }}</dd></div>
     </dl>
 

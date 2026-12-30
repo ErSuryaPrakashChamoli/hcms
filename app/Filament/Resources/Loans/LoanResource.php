@@ -16,6 +16,7 @@ use App\Filament\Support\EmployeeFilters;
 use App\Filament\Support\MonthSelect;
 use App\Filament\Support\PayrollRegisters;
 use App\Filament\Support\SendBackActions;
+use App\Support\Money\IndianNumber;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
@@ -86,12 +87,12 @@ class LoanResource extends Resource
                 TextEntry::make('number'),
                 TextEntry::make('employee.person.display_name')->label('Employee'),
                 TextEntry::make('loan_type')->label('Type')->formatStateUsing(fn (Loan $record) => $record->typeLabel()),
-                TextEntry::make('principal')->money(fn () => app(CurrencyRates::class)->baseCurrency()),
+                TextEntry::make('principal')->money(fn () => app(CurrencyRates::class)->baseCurrency(), locale: fn () => IndianNumber::locale(app(CurrencyRates::class)->baseCurrency())),
                 TextEntry::make('interest_rate')->suffix('% a year'),
                 TextEntry::make('installments')->label('Instalments'),
-                TextEntry::make('emi')->label('Monthly recovery')->money(fn () => app(CurrencyRates::class)->baseCurrency()),
+                TextEntry::make('emi')->label('Monthly recovery')->money(fn () => app(CurrencyRates::class)->baseCurrency(), locale: fn () => IndianNumber::locale(app(CurrencyRates::class)->baseCurrency())),
                 TextEntry::make('first_due_month')->label('Recovery from'),
-                TextEntry::make('outstanding')->money(fn () => app(CurrencyRates::class)->baseCurrency()),
+                TextEntry::make('outstanding')->money(fn () => app(CurrencyRates::class)->baseCurrency(), locale: fn () => IndianNumber::locale(app(CurrencyRates::class)->baseCurrency())),
                 TextEntry::make('disbursed_through')->label('Paid out by')->formatStateUsing(fn (string $state) => $state === 'bank' ? 'Bank' : 'Payroll'),
                 TextEntry::make('disbursed_on')->date()->placeholder('Not yet'),
                 TextEntry::make('status')->badge()->formatStateUsing(fn (string $state) => Loan::STATUSES[$state] ?? $state),
@@ -101,7 +102,7 @@ class LoanResource extends Resource
                 TextEntry::make('exceptions')->label('Beyond the loan policy')->state(fn (Loan $record) => $record->exceptionSummary())->placeholder('—')->columnSpan(3)
                     ->visible(fn (Loan $record) => $record->exceptionSummary() !== null),
                 TextEntry::make('requested_terms')->label('Asked for')->columnSpan(3)->visible(fn (Loan $record) => ! empty($record->requested_terms))
-                    ->state(fn (Loan $record) => number_format((float) ($record->requested_terms['principal'] ?? 0), 2).' in '.($record->requested_terms['installments'] ?? '?').' instalment(s) from '.($record->requested_terms['first_due_month'] ?? '?').' at '.($record->requested_terms['interest_rate'] ?? 0).'% a year'),
+                    ->state(fn (Loan $record) => IndianNumber::format((float) ($record->requested_terms['principal'] ?? 0), 2).' in '.($record->requested_terms['installments'] ?? '?').' instalment(s) from '.($record->requested_terms['first_due_month'] ?? '?').' at '.($record->requested_terms['interest_rate'] ?? 0).'% a year'),
                 TextEntry::make('guarantors')->label('Guarantors')->columnSpan(3)->visible(fn (Loan $record) => $record->guarantors()->exists())
                     ->state(fn (Loan $record) => $record->guarantors()->with('employee.person')->get()->map(fn ($g) => ($g->employee?->person?->full_name ?? '—').' ('.strtolower(LoanGuarantor::STATUSES[$g->status] ?? $g->status).')')->implode(', ')),
             ]),

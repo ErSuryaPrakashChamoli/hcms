@@ -53,7 +53,7 @@
                                     <tbody>
                                         @foreach (array_slice($open['rows'], 0, $screenRows) as $row)
                                             <tr>
-                                                @foreach (array_keys($open['columns']) as $column)<td>{{ is_float($row[$column] ?? null) ? number_format($row[$column], 2) : ($row[$column] ?? '') }}</td>@endforeach
+                                                @foreach (array_keys($open['columns']) as $column)<td>{{ is_float($row[$column] ?? null) ? \App\Support\Money\IndianNumber::format($row[$column], 2) : ($row[$column] ?? '') }}</td>@endforeach
                                             </tr>
                                         @endforeach
                                     </tbody>

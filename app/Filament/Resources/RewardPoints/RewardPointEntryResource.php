@@ -6,6 +6,7 @@ use App\Domain\Recognition\Models\RewardPointEntry;
 use App\Domain\Recognition\Services\RewardPoints;
 use App\Filament\Resources\RewardPoints\Pages\ListRewardPointEntries;
 use App\Filament\Support\RewardPointActions;
+use App\Support\Money\IndianNumber;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -75,7 +76,7 @@ class RewardPointEntryResource extends Resource
                 TextColumn::make('points')->numeric()->color(fn (int $state) => $state < 0 ? 'danger' : 'success')->formatStateUsing(fn (int $state) => ($state > 0 ? '+' : '').$state),
                 TextColumn::make('counterpart.person.display_name')->label('From / to')->placeholder('—'),
                 TextColumn::make('note')->label('Message')->limit(60)->wrap()->placeholder('—'),
-                TextColumn::make('amount')->label('Amount')->placeholder('—')->formatStateUsing(fn (RewardPointEntry $record) => $record->amount === null ? null : number_format((float) $record->amount, 2).' '.$record->currency)
+                TextColumn::make('amount')->label('Amount')->placeholder('—')->formatStateUsing(fn (RewardPointEntry $record) => $record->amount === null ? null : IndianNumber::format((float) $record->amount, 2, $record->currency).' '.$record->currency)
                     ->description(fn (RewardPointEntry $record) => $record->kind === 'redeem' ? ($record->payroll_run_id ? 'Paid in payroll' : 'With the next payroll') : null),
             ])
             ->defaultSort('id', 'desc')

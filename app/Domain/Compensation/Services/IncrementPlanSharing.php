@@ -17,6 +17,7 @@ use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\AccessScopes;
 use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Performance\Services\PerformanceRelationships;
+use App\Support\Money\IndianNumber;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -208,7 +209,7 @@ final class IncrementPlanSharing
             // Within the grid: the band's lowest to highest value for this employee.
             $range = $this->calculator->range($cycle, $employee, $current);
             if ($increase < $range['low'] - 0.005 || $increase > $range['high'] + 0.005) {
-                throw new CompensationRuleViolation('The increase must stay within the plan\'s grid for this employee: between '.number_format($range['low'], 2).' and '.number_format($range['high'], 2).' a year.');
+                throw new CompensationRuleViolation('The increase must stay within the plan\'s grid for this employee: between '.IndianNumber::format($range['low'], 2).' and '.IndianNumber::format($range['high'], 2).' a year.');
             }
 
             // Within the team's budget: the team's proposals add up to no more than what the plan gives the team.
@@ -222,7 +223,7 @@ final class IncrementPlanSharing
                 $proposed += $id === (int) $line->id ? $increase : ($open->has($id) ? round((float) $open[$id]->ctc_annual - $bases[$id], 2) : $planned);
             }
             if (round($proposed, 2) > round($pool, 2) + 0.005) {
-                throw new CompensationRuleViolation('Your team\'s proposals would add '.number_format($proposed, 2).' a year, more than the plan gives your team ('.number_format($pool, 2).'). Lower another proposal first.');
+                throw new CompensationRuleViolation('Your team\'s proposals would add '.IndianNumber::format($proposed, 2).' a year, more than the plan gives your team ('.IndianNumber::format($pool, 2).'). Lower another proposal first.');
             }
 
             $values = ['ctc_annual' => round($ctcAnnual, 2), 'base_ctc_annual' => round($base, 2), 'increase_percent' => $base > 0 ? round($increase / $base * 100, 2) : null,

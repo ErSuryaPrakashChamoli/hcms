@@ -4,8 +4,8 @@
     @php($ytd = $this->ytd())
     @php($months = $ytd['months'])
     @php($processed = array_flip($ytd['processed']))
-    @php($money = fn ($v) => number_format((float) $v, 2))
-    @php($cell = fn (string $month, $v) => isset($processed[$month]) ? number_format((float) $v, 2) : '—')
+    @php($money = fn ($v) => \App\Support\Money\IndianNumber::format((float) $v, 2))
+    @php($cell = fn (string $month, $v) => isset($processed[$month]) ? \App\Support\Money\IndianNumber::format((float) $v, 2) : '—')
 
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div class="text-sm text-gray-600" data-ytd-header>

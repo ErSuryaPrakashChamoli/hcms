@@ -7,6 +7,7 @@ use App\Domain\Experience\Enums\RequestStatus;
 use App\Domain\Identity\Models\User;
 use App\Domain\Loans\Models\Loan;
 use App\Filament\Resources\Loans\LoanResource;
+use App\Support\Money\IndianNumber;
 use Illuminate\Database\Eloquent\Model;
 
 /** HROne parity RQ-1: loan or salary advance (Loans → "Request a loan or advance"; on behalf: "Raise on behalf"). */
@@ -108,7 +109,7 @@ final class LoanRequestType extends BaseRequestType
     {
         /** @var Loan $record */
         return [
-            'title' => $this->join($record->number, $record->typeLabel(), number_format((float) $record->principal, 2)),
+            'title' => $this->join($record->number, $record->typeLabel(), IndianNumber::format((float) $record->principal, 2)),
             'detail' => $this->join($record->installments ? $record->installments.' instalment(s)' : null, $this->short($record->reason)),
         ];
     }

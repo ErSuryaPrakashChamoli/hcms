@@ -14,6 +14,7 @@ use App\Domain\ProductFeedback\Enums\ProductIdeaKind;
 use App\Domain\ProductFeedback\Enums\ProductIdeaStatus;
 use App\Domain\ProductFeedback\Models\ProductIdea;
 use App\Domain\ProductFeedback\Policies\ProductIdeaPolicy;
+use App\Support\Money\IndianNumber;
 use App\Support\Storage\FileSafety;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Contracts\Filesystem\Filesystem;
@@ -254,7 +255,7 @@ final class ProductIdeas
             throw new RuntimeException("Describe {$what} in a few more words.");
         }
         if (Str::length($text) > $max) {
-            throw new RuntimeException('Keep '.$what.' to '.number_format($max).' characters.');
+            throw new RuntimeException('Keep '.$what.' to '.IndianNumber::format($max).' characters.');
         }
 
         return $text;

@@ -49,8 +49,8 @@
                     <li>
                         <span class="pos-run-history-when">{{ \App\Support\Tenancy\ViewerClock::at($h['when'])?->format('j M, H:i') }}</span>
                         <span class="pos-run-history-by">{{ $h['by'] }}</span>
-                        <span class="pos-run-history-net">{{ number_format($h['net'], 2) }}</span>
-                        <span class="pos-run-change" data-dir="{{ $h['change'] > 0 ? 'up' : ($h['change'] < 0 ? 'down' : 'flat') }}">{{ $h['change'] === null ? 'First' : ($h['change'] == 0.0 ? 'No change' : ($h['change'] > 0 ? '+' : '−').number_format(abs($h['change']), 2)) }}</span>
+                        <span class="pos-run-history-net">{{ \App\Support\Money\IndianNumber::format($h['net'], 2) }}</span>
+                        <span class="pos-run-change" data-dir="{{ $h['change'] > 0 ? 'up' : ($h['change'] < 0 ? 'down' : 'flat') }}">{{ $h['change'] === null ? 'First' : ($h['change'] == 0.0 ? 'No change' : ($h['change'] > 0 ? '+' : '−').\App\Support\Money\IndianNumber::format(abs($h['change']), 2)) }}</span>
                     </li>
                 @endforeach
             </ol>

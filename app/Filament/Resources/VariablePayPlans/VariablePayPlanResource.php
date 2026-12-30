@@ -9,6 +9,7 @@ use App\Domain\Payroll\Services\VariablePayPlans;
 use App\Domain\Platform\Services\SettingsRepository;
 use App\Filament\Resources\VariablePayPlans\Pages\ListVariablePayPlans;
 use App\Filament\Support\MonthSelect;
+use App\Support\Money\IndianNumber;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
@@ -101,7 +102,7 @@ class VariablePayPlanResource extends Resource
                 TextColumn::make('employee.person.display_name')->label('Employee')->searchable(['people.first_name', 'people.last_name'])->description(fn (VariablePayPlan $r) => $r->employee?->employee_code),
                 TextColumn::make('name')->label('Plan')->state(fn (VariablePayPlan $r) => $r->name ?: $r->component?->name),
                 TextColumn::make('component.name')->label('Pay item')->badge(),
-                TextColumn::make('months')->label('Schedule')->state(fn (VariablePayPlan $r) => collect($r->targets())->map(fn ($t, $m) => $m.': '.number_format($t, 2))->implode(' · '))->wrap(),
+                TextColumn::make('months')->label('Schedule')->state(fn (VariablePayPlan $r) => collect($r->targets())->map(fn ($t, $m) => $m.': '.IndianNumber::format($t, 2))->implode(' · '))->wrap(),
                 TextColumn::make('entered')->label('Payouts entered')->state(fn (VariablePayPlan $r) => $r->requests->whereIn('status', ['pending', 'approved', 'paid'])->count().' of '.count($r->targets())),
                 TextColumn::make('status')->badge()->color(fn (string $state) => $state === 'active' ? 'success' : 'gray'),
             ])
@@ -111,7 +112,7 @@ class VariablePayPlanResource extends Resource
                 Action::make('payout')->label('Enter payout')->icon('heroicon-m-banknotes')->color('success')
                     ->visible(fn (VariablePayPlan $r) => $r->status === 'active' && $open($r)->isNotEmpty() && $plans()->mayEnter(auth()->user(), $r->employee))
                     ->schema(fn (VariablePayPlan $r) => [
-                        Select::make('month')->options($open($r)->map(fn ($t, $m) => $m.' (target '.number_format($t, 2).')')->all())->required()->live()->native(false),
+                        Select::make('month')->options($open($r)->map(fn ($t, $m) => $m.' (target '.IndianNumber::format($t, 2).')')->all())->required()->live()->native(false),
                         TextInput::make('amount')->numeric()->minValue(1)->required()->default(fn (Get $get) => $r->targets()[$get('month')] ?? null),
                         Textarea::make('note')->label('What it is for')->required()->maxLength(500),
                     ])

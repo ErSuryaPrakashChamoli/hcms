@@ -98,7 +98,7 @@
                 </ul>
 
                 @if ($more > 0)
-                    <button type="button" class="pos-match-more" wire:click="showMore">Show {{ min($more, \App\Livewire\Resolution\ReferenceReview::PAGE) }} more <span>of {{ number_format($more) }}</span></button>
+                    <button type="button" class="pos-match-more" wire:click="showMore">Show {{ min($more, \App\Livewire\Resolution\ReferenceReview::PAGE) }} more <span>of {{ \App\Support\Money\IndianNumber::format($more) }}</span></button>
                 @endif
                 @if ($setUps)
                     <p class="pos-match-note"><x-filament::icon icon="heroicon-m-arrow-path" /><button type="button" class="pos-link" wire:click="checkAgain">Check the file again</button></p>
@@ -130,7 +130,7 @@
         </div>
     @endif
     @if ($unlisted > 0)
-        <p class="pos-match-note" data-tone="warning"><x-filament::icon icon="heroicon-m-exclamation-triangle" /><span>{{ number_format($unlisted) }} more names: correct them in your file.</span></p>
+        <p class="pos-match-note" data-tone="warning"><x-filament::icon icon="heroicon-m-exclamation-triangle" /><span>{{ \App\Support\Money\IndianNumber::format($unlisted) }} more names: correct them in your file.</span></p>
     @endif
 
     @if ($rest['settled'] !== [])
@@ -145,14 +145,14 @@
     @endif
     @if ($counts['names_matched'] > 0)
         <div class="pos-match-fold" wire:key="refs-matched">
-            <button type="button" class="pos-match-fold-toggle" wire:click="$toggle('all')" aria-expanded="{{ $all ? 'true' : 'false' }}"><x-filament::icon icon="heroicon-m-sparkles" data-tone="primary" />Matched by HumIQ <span>{{ number_format($counts['names_matched']) }} · {{ $all ? 'Hide' : 'See them' }}</span></button>
+            <button type="button" class="pos-match-fold-toggle" wire:click="$toggle('all')" aria-expanded="{{ $all ? 'true' : 'false' }}"><x-filament::icon icon="heroicon-m-sparkles" data-tone="primary" />Matched by HumIQ <span>{{ \App\Support\Money\IndianNumber::format($counts['names_matched']) }} · {{ $all ? 'Hide' : 'See them' }}</span></button>
             @if ($all)
                 <ul class="pos-match-pairs" role="list">
                     @foreach ($rest['matched'] as $entry)
                         <li wire:key="matched-{{ $entry['key'] }}"><span>{{ $entry['supplied'] }}</span><x-filament::icon icon="heroicon-m-arrow-long-right" /><strong>{{ $entry['record'] ?? '—' }}</strong><em>{{ $entry['warnings'][0] ?? $entry['master_label'] }}</em></li>
                     @endforeach
                 </ul>
-                @if ($unlistedMatched > 0)<p class="pos-match-note"><span>{{ number_format($unlistedMatched) }} more</span></p>@endif
+                @if ($unlistedMatched > 0)<p class="pos-match-note"><span>{{ \App\Support\Money\IndianNumber::format($unlistedMatched) }} more</span></p>@endif
             @endif
         </div>
     @endif

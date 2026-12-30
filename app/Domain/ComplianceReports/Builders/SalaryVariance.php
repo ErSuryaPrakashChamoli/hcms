@@ -6,6 +6,7 @@ use App\Domain\ComplianceReports\Support\ReportContext;
 use App\Domain\ComplianceReports\Support\ReportSheet;
 use App\Domain\Payroll\Models\PayrollEntry;
 use App\Domain\Payroll\Models\PayrollRun;
+use App\Support\Money\IndianNumber;
 use Illuminate\Support\Collection;
 
 /**
@@ -92,7 +93,7 @@ final class SalaryVariance extends Builder
         return $before->keys()->merge($now->keys())->unique()
             ->map(fn ($code) => [$code, round(($now[$code] ?? 0) - ($before[$code] ?? 0), 2)])
             ->filter(fn ($c) => abs($c[1]) >= 0.01)
-            ->map(fn ($c) => $c[0].' '.($c[1] > 0 ? '+' : '').number_format($c[1], 2))
+            ->map(fn ($c) => $c[0].' '.($c[1] > 0 ? '+' : '').IndianNumber::format($c[1], 2))
             ->implode('; ');
     }
 

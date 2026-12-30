@@ -11,6 +11,7 @@ use App\Domain\Workflow\Enums\TaskStatus;
 use App\Domain\Workflow\Models\WorkflowInstance;
 use App\Domain\Workflow\Models\WorkflowTask;
 use App\Filament\Resources\ExpenseReceipts\ExpenseReceiptResource;
+use App\Support\Money\IndianNumber;
 use Closure;
 use Filament\Forms\Components\DatePicker;
 use Filament\Tables\Filters\BaseFilter;
@@ -271,7 +272,7 @@ final class ExpenseRegisters
                 'number' => $url !== null ? new HtmlString('<a class="text-primary-600 underline" href="'.e($url).'">'.e($other->number).'</a>') : $other->number,
                 'employee' => $other->employee?->display_name,
                 'date' => $other->expense_date?->format('j M Y'),
-                'amount' => $other->currency.' '.number_format((float) $other->amount, 2).' · '.(ExpenseReceipt::STATUSES[$other->status] ?? $other->status),
+                'amount' => $other->currency.' '.IndianNumber::format((float) $other->amount, 2, $other->currency).' · '.(ExpenseReceipt::STATUSES[$other->status] ?? $other->status),
                 'why' => implode('; ', $reasons).(isset($match['score']) && $match['score'] !== null ? ' ('.$match['score'].'%)' : ''),
             ];
         }

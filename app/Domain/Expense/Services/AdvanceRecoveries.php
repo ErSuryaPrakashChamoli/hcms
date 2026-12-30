@@ -13,6 +13,7 @@ use App\Domain\Expense\Policies\ExpensePolicy;
 use App\Domain\Expense\Support\ExpenseCommitments;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Support\Money\IndianNumber;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -59,7 +60,7 @@ final class AdvanceRecoveries
             $free = $this->unscheduled($locked);
             $amount = round($amount, 2);
             if ($amount <= 0 || $amount > $free + 0.004) {
-                throw new ExpenseRuleViolation("Recover between 0.01 and what is outstanding on {$locked->number} and not yet scheduled (".number_format($free, 2).').');
+                throw new ExpenseRuleViolation("Recover between 0.01 and what is outstanding on {$locked->number} and not yet scheduled (".IndianNumber::format($free, 2).').');
             }
 
             return $this->create($locked, $for, $amount, $note, $actor);
@@ -96,7 +97,7 @@ final class AdvanceRecoveries
             }
             $amount = $amount === null ? $total : round($amount, 2);
             if ($amount <= 0 || $amount > $total + 0.004) {
-                throw new ExpenseRuleViolation('Recover between 0.01 and what is outstanding and not yet scheduled for '.self::label($for).' ('.number_format($total, 2).').');
+                throw new ExpenseRuleViolation('Recover between 0.01 and what is outstanding and not yet scheduled for '.self::label($for).' ('.IndianNumber::format($total, 2).').');
             }
             $schedules = collect();
             foreach ($advances as $advance) {
@@ -130,7 +131,7 @@ final class AdvanceRecoveries
             $amount = $amount === null ? round((float) $locked->amount, 2) : round($amount, 2);
             $before = $locked->monthLabel();
             if ($for === $locked->recover_in->toDateString() && abs($amount - (float) $locked->amount) < 0.005) {
-                throw new ExpenseRuleViolation("This recovery of {$advance->number} is already for {$before} (".number_format($amount, 2).').');
+                throw new ExpenseRuleViolation("This recovery of {$advance->number} is already for {$before} (".IndianNumber::format($amount, 2).').');
             }
             $others = $this->openSchedules($advance)->reject(fn (ExpenseAdvanceRecoverySchedule $s) => (int) $s->id === (int) $locked->id);
             if ($others->contains(fn (ExpenseAdvanceRecoverySchedule $s) => $s->recover_in->toDateString() === $for)) {
@@ -138,11 +139,11 @@ final class AdvanceRecoveries
             }
             $free = round((float) $advance->outstanding - (float) $others->sum(fn (ExpenseAdvanceRecoverySchedule $s) => (float) $s->amount), 2);
             if ($amount <= 0 || $amount > $free + 0.004) {
-                throw new ExpenseRuleViolation("Recover between 0.01 and what is outstanding on {$advance->number} and not yet scheduled (".number_format(max(0, $free), 2).').');
+                throw new ExpenseRuleViolation("Recover between 0.01 and what is outstanding on {$advance->number} and not yet scheduled (".IndianNumber::format(max(0, $free), 2).').');
             }
             $after = self::label($for);
-            $change = $before === $after ? "Recovery amount changed ({$after}): ".number_format((float) $locked->amount, 2).' → '.number_format($amount, 2)
-                : "Recovery month changed: {$before} → {$after}".(abs($amount - (float) $locked->amount) >= 0.005 ? '; '.number_format((float) $locked->amount, 2).' → '.number_format($amount, 2) : '');
+            $change = $before === $after ? "Recovery amount changed ({$after}): ".IndianNumber::format((float) $locked->amount, 2).' → '.IndianNumber::format($amount, 2)
+                : "Recovery month changed: {$before} → {$after}".(abs($amount - (float) $locked->amount) >= 0.005 ? '; '.IndianNumber::format((float) $locked->amount, 2).' → '.IndianNumber::format($amount, 2) : '');
             $locked->withAuditReason($change)->update(['recover_in' => $for, 'amount' => $amount, 'scheduled_by' => $actor->id] + ($note !== null ? ['note' => $note] : []));
 
             return $locked->refresh();
@@ -186,7 +187,7 @@ final class AdvanceRecoveries
             }
             $amount = $amount === null ? $total : round($amount, 2);
             if ($amount <= 0 || $amount > $total + 0.004) {
-                throw new ExpenseRuleViolation('Recover between 0.01 and what is outstanding ('.number_format($total, 2).').');
+                throw new ExpenseRuleViolation('Recover between 0.01 and what is outstanding ('.IndianNumber::format($total, 2).').');
             }
             $done = [];
             foreach ($advances as $advance) {
@@ -298,7 +299,7 @@ final class AdvanceRecoveries
             'expense_advance_id' => $advance->id, 'employee_id' => $advance->employee_id, 'recover_in' => $for, 'amount' => $amount, 'status' => 'scheduled',
             'note' => $note, 'scheduled_by' => $actor->id,
         ]);
-        $schedule->withAuditReason("Recovery of {$advance->number} scheduled: ".self::label($for).' payroll, '.number_format($amount, 2))->save();
+        $schedule->withAuditReason("Recovery of {$advance->number} scheduled: ".self::label($for).' payroll, '.IndianNumber::format($amount, 2))->save();
 
         return $schedule;
     }

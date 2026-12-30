@@ -6,6 +6,7 @@ use App\Domain\Audit\Concerns\Auditable;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Concerns\ScopedByEmployee;
 use App\Domain\Identity\Models\User;
+use App\Support\Money\IndianNumber;
 use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -44,8 +45,8 @@ class EmployeePfOption extends Model
     public function summary(): string
     {
         $vpf = match ($this->vpf_mode) {
-            'percent' => 'VPF '.rtrim(rtrim(number_format((float) $this->vpf_value, 2), '0'), '.').'% of PF wages',
-            'amount' => 'VPF '.number_format((float) $this->vpf_value, 2).' a month',
+            'percent' => 'VPF '.rtrim(rtrim(IndianNumber::format((float) $this->vpf_value, 2), '0'), '.').'% of PF wages',
+            'amount' => 'VPF '.IndianNumber::format((float) $this->vpf_value, 2).' a month',
             default => 'No VPF',
         };
 

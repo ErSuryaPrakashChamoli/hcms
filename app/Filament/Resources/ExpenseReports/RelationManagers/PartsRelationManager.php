@@ -6,6 +6,7 @@ use App\Domain\Expense\Models\ExpenseReceipt;
 use App\Domain\Expense\Models\ExpenseReportPart;
 use App\Domain\Expense\Services\ExpenseReports;
 use App\Filament\Resources\ExpenseReports\ExpenseReportResource;
+use App\Support\Money\IndianNumber;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
@@ -53,7 +54,7 @@ class PartsRelationManager extends RelationManager
             ->recordActions([
                 Action::make('approve')->icon('heroicon-m-check')->color('success')->visible($decidable)
                     ->fillForm(fn (ExpenseReportPart $record) => ['lines' => $record->receipts()->with('category')->get()->map(fn (ExpenseReceipt $r) => [
-                        'id' => $r->id, 'line' => $r->number.' · '.$r->expense_date->format('d M').' · '.($r->category?->name ?? ''), 'claimable' => number_format((float) $r->claimable_amount, 2),
+                        'id' => $r->id, 'line' => $r->number.' · '.$r->expense_date->format('d M').' · '.($r->category?->name ?? ''), 'claimable' => IndianNumber::format((float) $r->claimable_amount, 2),
                         'amount' => (float) $r->claimable_amount, 'note' => null,
                     ])->all()])
                     ->schema([

@@ -17,6 +17,7 @@ use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Notifications\Services\Notifier;
 use App\Support\Csv\SpreadsheetCell;
+use App\Support\Money\IndianNumber;
 use App\Support\Numbering\NumberSeries;
 use App\Support\Storage\FileSafety;
 use App\Support\Tenancy\TenantContext;
@@ -1167,7 +1168,7 @@ final class DocumentBulkUploads
 
     private static function mb(int $bytes): string
     {
-        return rtrim(rtrim(number_format($bytes / 1048576, 1), '0'), '.').' MB';
+        return rtrim(rtrim(IndianNumber::format($bytes / 1048576, 1), '0'), '.').' MB';
     }
 
     /** @param  list<list<string>>  $rows */

@@ -8,6 +8,7 @@ use App\Domain\Compensation\Support\CompensationSnapshot;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Enterprise\Services\CurrencyRates;
 use App\Domain\Identity\Models\User;
+use App\Support\Money\IndianNumber;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Radio;
@@ -95,7 +96,7 @@ final class AssignSalaryOperation extends BaseBulkOperation
                     ->default($current?->ctcAnnual),
                 TextInput::make('increase_percent')->label('Increase (%)')->numeric()->minValue(-99.99)->maxValue(1000)->suffix('%')->live(onBlur: true)
                     ->visible(fn (Get $get) => $get('ctc_mode') === 'percent')->required(fn (Get $get) => $get('ctc_mode') === 'percent')
-                    ->helperText(fn (Get $get) => $current !== null && is_numeric($get('increase_percent')) ? 'New annual CTC: '.$current->currency.' '.number_format(SalaryAssignments::revise($current->ctcAnnual, (float) $get('increase_percent')), 2).', from '.number_format($current->ctcAnnual, 2) : 'On the CTC in force on the effective date.'),
+                    ->helperText(fn (Get $get) => $current !== null && is_numeric($get('increase_percent')) ? 'New annual CTC: '.$current->currency.' '.IndianNumber::format(SalaryAssignments::revise($current->ctcAnnual, (float) $get('increase_percent')), 2, $current->currency).', from '.IndianNumber::format($current->ctcAnnual, 2, $current->currency) : 'On the CTC in force on the effective date.'),
                 Select::make('currency')->options(array_combine($currencies, $currencies) ?: [])->required(fn (Get $get) => $get('ctc_mode') === 'amount')
                     ->visible(fn (Get $get) => $get('ctc_mode') === 'amount')->default($current?->currency ?? $base),
                 ...($many ? [] : [

@@ -17,6 +17,7 @@ use App\Domain\Expense\Services\TravelRequests;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Organisation\Enums\ActiveStatus;
 use App\Domain\Platform\Services\SettingsRepository;
+use App\Support\Money\IndianNumber;
 use Carbon\CarbonImmutable;
 use Closure;
 use Filament\Forms\Components\Checkbox;
@@ -174,16 +175,16 @@ final class ExpenseReceiptForm
         $parts = [];
         if ($limit->limit !== null) {
             $unit = $limit->unit === 'km' ? ' km' : '';
-            $parts[] = 'Limit '.number_format((float) $limit->limit, 2).$unit.' '.strtolower((string) config('humiq.expense.periods.'.$limit->period, $limit->period)).', '.number_format((float) $limit->remaining, 2).$unit.' left';
+            $parts[] = 'Limit '.IndianNumber::format((float) $limit->limit, 2).$unit.' '.strtolower((string) config('humiq.expense.periods.'.$limit->period, $limit->period)).', '.IndianNumber::format((float) $limit->remaining, 2).$unit.' left';
         }
         if ($limit->frequency !== null) {
             $parts[] = $limit->frequency['remaining'].' of '.$limit->frequency['count'].' claim(s) left';
         }
         if ($limit->receiptRequired) {
-            $parts[] = $limit->receiptRequiredAbove !== null ? 'receipt needed above '.number_format($limit->receiptRequiredAbove, 2) : 'receipt needed';
+            $parts[] = $limit->receiptRequiredAbove !== null ? 'receipt needed above '.IndianNumber::format($limit->receiptRequiredAbove, 2) : 'receipt needed';
         }
         if ($category->isMileage()) {
-            $parts[] = number_format((float) $category->rate_per_km, 2).' per km';
+            $parts[] = IndianNumber::format((float) $category->rate_per_km, 2).' per km';
         }
 
         return $parts === [] ? null : implode(' · ', $parts);

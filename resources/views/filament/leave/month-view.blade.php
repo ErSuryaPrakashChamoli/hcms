@@ -12,11 +12,11 @@
                         @foreach ($table['months'] as $key => $label)
                             <tr class="border-t border-gray-200 dark:border-gray-700" data-month="{{ $key }}">
                                 <td class="py-1">{{ $label }}</td>
-                                <td class="text-right tabular-nums">{{ rtrim(rtrim(number_format($type['months'][$key]['added'], 2), '0'), '.') }}</td>
-                                <td class="text-right tabular-nums">{{ rtrim(rtrim(number_format($type['months'][$key]['subtracted'], 2), '0'), '.') }}</td>
+                                <td class="text-right tabular-nums">{{ rtrim(rtrim(\App\Support\Money\IndianNumber::format($type['months'][$key]['added'], 2), '0'), '.') }}</td>
+                                <td class="text-right tabular-nums">{{ rtrim(rtrim(\App\Support\Money\IndianNumber::format($type['months'][$key]['subtracted'], 2), '0'), '.') }}</td>
                             </tr>
                         @endforeach
-                        <tr class="border-t border-gray-200 font-semibold dark:border-gray-700"><td class="py-1">Total</td><td class="text-right tabular-nums">{{ rtrim(rtrim(number_format($type['added'], 2), '0'), '.') }}</td><td class="text-right tabular-nums">{{ rtrim(rtrim(number_format($type['subtracted'], 2), '0'), '.') }}</td></tr>
+                        <tr class="border-t border-gray-200 font-semibold dark:border-gray-700"><td class="py-1">Total</td><td class="text-right tabular-nums">{{ rtrim(rtrim(\App\Support\Money\IndianNumber::format($type['added'], 2), '0'), '.') }}</td><td class="text-right tabular-nums">{{ rtrim(rtrim(\App\Support\Money\IndianNumber::format($type['subtracted'], 2), '0'), '.') }}</td></tr>
                     </tbody>
                 </table>
             </div>

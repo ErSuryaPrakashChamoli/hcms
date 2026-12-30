@@ -2,8 +2,8 @@
 @php
     $story = $this->story();
     $people = $this->employees();
-    $money = fn ($v) => number_format((float) $v, 2);
-    $signed = fn ($v) => ($v > 0 ? '+' : ($v < 0 ? '−' : '')).number_format(abs((float) $v), 2);
+    $money = fn ($v) => \App\Support\Money\IndianNumber::format((float) $v, 2);
+    $signed = fn ($v) => ($v > 0 ? '+' : ($v < 0 ? '−' : '')).\App\Support\Money\IndianNumber::format(abs((float) $v), 2);
 @endphp
 <div class="pos-step-review" data-review>
     @include('filament.payroll.run-money', ['split' => $story])
@@ -29,7 +29,7 @@
                     @forelse ($people['rows'] as $p)
                         <tr wire:key="person-{{ $p['id'] }}" data-status="{{ $p['status'] }}">
                             <td><strong>{{ $p['name'] }}</strong><small>{{ collect([$p['code'], $p['department']])->filter()->implode(' · ') }}</small>@if ($p['issue'])<small class="pos-run-issue">{{ $p['issue'] }}</small>@endif</td>
-                            <td class="is-num">{{ rtrim(rtrim(number_format($p['paid_days'], 2), '0'), '.') }}@if ($p['lop_days'] > 0)<small>{{ rtrim(rtrim(number_format($p['lop_days'], 2), '0'), '.') }} LOP</small>@endif</td>
+                            <td class="is-num">{{ rtrim(rtrim(\App\Support\Money\IndianNumber::format($p['paid_days'], 2), '0'), '.') }}@if ($p['lop_days'] > 0)<small>{{ rtrim(rtrim(\App\Support\Money\IndianNumber::format($p['lop_days'], 2), '0'), '.') }} LOP</small>@endif</td>
                             <td class="is-num">{{ $money($p['earnings']) }}</td><td class="is-num">{{ $money($p['deductions']) }}</td>
                             <td class="is-num"><strong>{{ $money($p['net']) }}</strong></td>
                             @if ($r['previous'])<td class="is-num"><span class="pos-run-change" data-dir="{{ $p['change'] > 0 ? 'up' : ($p['change'] < 0 ? 'down' : 'flat') }}">{{ $p['change'] === null ? 'New' : ($p['change'] == 0.0 ? 'Same' : $signed($p['change'])) }}</span></td>@endif
@@ -42,7 +42,7 @@
             </table>
         </div>
         @if ($people['total'] > count($people['rows']))
-            <button type="button" class="pos-step-link" wire:click="morePeople">Show more ({{ number_format($people['total'] - count($people['rows'])) }})</button>
+            <button type="button" class="pos-step-link" wire:click="morePeople">Show more ({{ \App\Support\Money\IndianNumber::format($people['total'] - count($people['rows'])) }})</button>
         @endif
     </section>
 

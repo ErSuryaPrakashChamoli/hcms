@@ -1,7 +1,7 @@
 <x-filament-panels::page>
     {{-- HROne parity PO-22: the bonus dashboard of a company and accounting year (BonusProcessing). --}}
     @php($summary = $this->summary())
-    @php($money = fn ($v) => number_format((float) $v, 2))
+    @php($money = fn ($v) => \App\Support\Money\IndianNumber::format((float) $v, 2))
 
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div class="flex flex-wrap items-end gap-4">

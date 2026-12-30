@@ -6,6 +6,7 @@ use App\Domain\Audit\Concerns\Auditable;
 use App\Domain\Identity\Concerns\ScopedByEmployee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Support\Money\IndianNumber;
 use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -138,7 +139,7 @@ class EmploymentChangeRequest extends Model
         return implode(', ', $parts);
     }
 
-    /** "Pay +10%" / "Pay → 1,200,000.00 a year", or null when no pay change was asked for. */
+    /** "Pay +10%" / "Pay → 12,00,000.00 a year", or null when no pay change was asked for. */
     public function payLabel(): ?string
     {
         $pay = (array) ($this->pay ?? []);
@@ -147,7 +148,7 @@ class EmploymentChangeRequest extends Model
         }
 
         return ($pay['ctc_mode'] ?? null) === 'percent'
-            ? 'Pay +'.rtrim(rtrim(number_format((float) ($pay['increase_percent'] ?? 0), 2), '0'), '.').'%'
-            : 'Pay → '.number_format((float) ($pay['ctc_annual'] ?? 0), 2).' a year';
+            ? 'Pay +'.rtrim(rtrim(IndianNumber::format((float) ($pay['increase_percent'] ?? 0), 2), '0'), '.').'%'
+            : 'Pay → '.IndianNumber::format((float) ($pay['ctc_annual'] ?? 0), 2).' a year';
     }
 }
