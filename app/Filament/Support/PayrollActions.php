@@ -85,7 +85,7 @@ final class PayrollActions
             Action::make('calculate')->label(fn (PayrollRun $record) => $record->status === 'draft' ? 'Calculate' : 'Recalculate')->icon(Heroicon::OutlinedCalculator)->color('primary')
                 ->visible(fn (PayrollRun $record) => $record->isEditable() && auth()->user()->can('payroll.calculate'))
                 ->requiresConfirmation()->modalDescription(fn (PayrollRun $record) => self::withAttendanceNotice('Existing results for this run are replaced.', $record))
-                ->action(fn (PayrollRun $record) => self::run(fn () => app(PayrollRuns::class)->calculate(self::ready($record), auth()->user()), fn (PayrollRun $r) => "Calculated for {$r->total('employees')} employee(s); {$r->exception_count} with exceptions")),
+                ->action(fn (PayrollRun $record) => self::calculate($record)),
             // HROne parity PO-4 (§25.6.1 #3): the same calculation queued as CalculatePayrollRun; the person is told when it is done.
             Action::make('calculateInBackground')->label(fn (PayrollRun $record) => $record->status === 'draft' ? 'Calculate in background' : 'Recalculate in background')->icon(Heroicon::OutlinedClock)->color('gray')
                 ->visible(fn (PayrollRun $record) => $record->isEditable() && auth()->user()->can('payroll.calculate'))
@@ -181,6 +181,12 @@ final class PayrollActions
      * Streamline S2 (ST-3, ST-4): the run starts only on a month whose attendance is done and whose pre-payroll checks are
      * ticked (each as the organisation requires); the refusal names what is left and where it is done.
      */
+    /** Calculate the run now and say how it went (the Calculate button, here and in Run payroll). */
+    public static function calculate(PayrollRun $run): void
+    {
+        self::run(fn () => app(PayrollRuns::class)->calculate(self::ready($run), auth()->user()), fn (PayrollRun $r) => "Calculated for {$r->total('employees')} employee(s); {$r->exception_count} with exceptions");
+    }
+
     private static function ready(PayrollRun $run): PayrollRun
     {
         $run->loadMissing('period');

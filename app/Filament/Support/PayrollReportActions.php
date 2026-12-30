@@ -69,6 +69,14 @@ final class PayrollReportActions
             ->action(fn (PayrollRun $record, array $data, Action $action) => self::fromForm($record, $data, null, 'all', $action));
     }
 
+    /** One ready layout of everybody in the run, without a menu (the files of Run payroll). */
+    public static function ready(PayrollRun $run, string $layout, string $format): StreamedResponse
+    {
+        abort_unless(array_key_exists($layout, PayrollReport::LAYOUTS) && array_key_exists($format, PayrollReport::FORMATS), 404);
+
+        return self::download($run, app(PayrollReport::class)->layout($layout, $run), $layout, $format, null, 'all');
+    }
+
     // --- The form ----------------------------------------------------------------------------------------------------
 
     /**

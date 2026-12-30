@@ -31,6 +31,13 @@ final class PayrollCorrections
         'lop' => ['Loss of pay days', 'heroicon-o-calendar-days'],
     ];
 
+    /** The columns of the panel: heading => the drawers and screens in it, in order. */
+    public const GROUPS = [
+        'Pay' => ['earning', 'arrear', 'salary', 'variable', 'claims', 'adjustments'],
+        'Days' => ['lop', 'attendance', 'attendance_status', 'attendance_arrears'],
+        'Deductions and holds' => ['statutory', 'loans', 'advances', 'hold'],
+    ];
+
     /** @return list<array{key: string, label: string, icon: string, url: string}> */
     public static function links(PayrollRun $run): array
     {

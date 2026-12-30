@@ -8,22 +8,28 @@
 @endphp
 <div class="pos-step-group" data-corrections>
     @if ($changed !== null)
-        <x-pos.step-banner tone="warning" :title="$changed" sub="Recalculate to include it." />
+        <x-pos.step-banner tone="warning" :title="$changed" sub="Calculate again to include it." />
     @endif
-    <div class="pos-step-facts">
-        @if ($canAdd)
-            @foreach (PayrollCorrections::DRAWERS as $type => [$label, $icon])
-                <button type="button" class="pos-step-fact is-link" data-correct="{{ $type }}" wire:click="mountAction('addPay', { type: '{{ $type }}' })">
-                    <span class="pos-step-fact-icon" aria-hidden="true"><x-filament::icon :icon="$icon" class="pos-step-fact-svg" /></span>
-                    <span class="pos-step-fact-text"><strong>{{ $label }}</strong></span>
-                </button>
-            @endforeach
-        @endif
-        @foreach (PayrollCorrections::links($run) as $link)
-            <a href="{{ $link['url'] }}" target="_blank" rel="noopener" class="pos-step-fact is-link" data-correct="{{ $link['key'] }}">
-                <span class="pos-step-fact-icon" aria-hidden="true"><x-filament::icon :icon="$link['icon']" class="pos-step-fact-svg" /></span>
-                <span class="pos-step-fact-text"><strong>{{ $link['label'] }}</strong></span>
-            </a>
+    @php($links = collect(PayrollCorrections::links($run))->keyBy('key'))
+    <div class="pos-run-fixes">
+        @foreach (PayrollCorrections::GROUPS as $heading => $keys)
+            @php($shown = array_filter($keys, fn (string $k) => isset(PayrollCorrections::DRAWERS[$k]) ? $canAdd : $links->has($k)))
+            @if ($shown !== [])
+                <div class="pos-run-fix-group">
+                    <h4>{{ $heading }}</h4>
+                    <ul>
+                        @foreach ($shown as $key)
+                            <li>
+                                @if (isset(PayrollCorrections::DRAWERS[$key]))
+                                    <button type="button" class="pos-run-fix" data-correct="{{ $key }}" wire:click="mountAction('addPay', { type: '{{ $key }}' })"><x-filament::icon :icon="PayrollCorrections::DRAWERS[$key][1]" class="pos-run-fix-icon" />{{ PayrollCorrections::DRAWERS[$key][0] }}<x-filament::icon icon="heroicon-m-plus" class="pos-run-fix-end" /></button>
+                                @else
+                                    <a href="{{ $links[$key]['url'] }}" target="_blank" rel="noopener" class="pos-run-fix" data-correct="{{ $key }}"><x-filament::icon :icon="$links[$key]['icon']" class="pos-run-fix-icon" />{{ $links[$key]['label'] }}<x-filament::icon icon="heroicon-m-arrow-up-right" class="pos-run-fix-end" /></a>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
         @endforeach
     </div>
     @if ($upload)

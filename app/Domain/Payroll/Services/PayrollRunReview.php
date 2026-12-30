@@ -5,6 +5,7 @@ namespace App\Domain\Payroll\Services;
 use App\Domain\Payroll\Models\PayrollEntry;
 use App\Domain\Payroll\Models\PayrollEntryLine;
 use App\Domain\Payroll\Models\PayrollRun;
+use Illuminate\Support\Collection;
 
 /**
  * Streamline review (8D): what a calculated month looks like before it is approved and closed — the totals with the
@@ -44,9 +45,7 @@ final class PayrollRunReview
             'pt' => (float) ($totals['pt'] ?? 0), 'tds' => (float) ($totals['tds'] ?? 0), 'reimbursements' => $reimbursements, 'recoveries' => $recoveries,
         ];
 
-        $previousRun = PayrollRun::query()->with('period')->where('company_id', $run->company_id)->whereIn('status', PaidPay::FINAL)
-            ->whereHas('period', fn ($q) => $q->where(fn ($q) => $q->where('year', '<', $run->period->year)->orWhere(fn ($q) => $q->where('year', $run->period->year)->where('month', '<', $run->period->month))))
-            ->get()->sortByDesc(fn (PayrollRun $r) => $r->period->year * 100 + $r->period->month)->first();
+        $previousRun = $this->previousRun($run);
         $previous = $previousRun === null ? null : ['label' => $previousRun->period->label(), 'totals' => [
             'employees' => (int) $previousRun->total('employees'), 'gross' => (float) $previousRun->total('gross'), 'net' => (float) $previousRun->total('net'),
             'employer_cost' => (float) $previousRun->total('employer_cost'), 'tds' => (float) $previousRun->total('tds'),
@@ -75,7 +74,7 @@ final class PayrollRunReview
                 }
                 $was = $before[$entry->employee_id];
                 $delta = round((float) $entry->net_pay - $was, 2);
-                if (abs($delta) >= self::VARIANCE_AMOUNT && ($was == 0.0 || abs($delta) / abs($was) >= self::VARIANCE_SHARE)) {
+                if (self::unusual($was, $delta)) {
                     $variances[] = ['code' => $entry->employee?->employee_code, 'name' => $entry->employee?->person?->full_name, 'before' => $was, 'now' => (float) $entry->net_pay,
                         'change' => $delta, 'share' => $was == 0.0 ? null : round($delta / abs($was) * 100, 1)];
                 }
@@ -92,5 +91,33 @@ final class PayrollRunReview
             'variances' => array_slice($variances, 0, self::VARIANCE_ROWS), 'variance_count' => count($variances),
             'new_in_run' => $newInRun, 'missing_from_run' => $missing,
         ];
+    }
+
+    /** Whether a net pay moved enough from last month's to be looked at. */
+    public static function unusual(float $was, float $change): bool
+    {
+        return abs($change) >= self::VARIANCE_AMOUNT && ($was == 0.0 || abs($change) / abs($was) >= self::VARIANCE_SHARE);
+    }
+
+    /** The company's last closed month before this run's. */
+    public function previousRun(PayrollRun $run): ?PayrollRun
+    {
+        return $this->earlierRuns($run)->first();
+    }
+
+    /** @return Collection<int, PayrollRun> the company's closed months before this run's, the latest first */
+    public function earlierRuns(PayrollRun $run): Collection
+    {
+        $run->loadMissing('period');
+
+        return $this->closedBefore((int) $run->company_id, (int) $run->period->year, (int) $run->period->month);
+    }
+
+    /** @return Collection<int, PayrollRun> the closed months before a pay month, the latest first */
+    public function closedBefore(int $companyId, int $year, int $month): Collection
+    {
+        return PayrollRun::query()->with('period')->where('company_id', $companyId)->whereIn('status', PaidPay::FINAL)
+            ->whereHas('period', fn ($q) => $q->where(fn ($q) => $q->where('year', '<', $year)->orWhere(fn ($q) => $q->where('year', $year)->where('month', '<', $month))))
+            ->get()->sortByDesc(fn (PayrollRun $r) => $r->period->year * 100 + $r->period->month)->values();
     }
 }

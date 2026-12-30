@@ -49,6 +49,99 @@ const go = (url) => {
  */
 const components = {};
 
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rupees = (value) => Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/* A figure that counts from the one last shown under the same name to the new one. */
+const counted = {};
+components.posCount = (name, value) => ({
+        text: rupees(value),
+        init() {
+            const from = counted[name] ?? 0;
+            counted[name] = value;
+            if (calm() || from === value || document.hidden) return;
+            const start = performance.now();
+            const tick = (now) => {
+                const t = Math.min(1, (now - start) / 900);
+                this.text = rupees(from + (value - from) * (1 - Math.pow(1 - t, 4)));
+                if (t < 1) requestAnimationFrame(tick);
+            };
+            this.text = rupees(from);
+            requestAnimationFrame(tick);
+        },
+});
+
+/* Run payroll: calculates with the server's own count of how far it is, and brings each step into view. */
+components.posPayrollRun = () => ({
+        busy: false,
+        finished: false,
+        done: 0,
+        total: 0,
+        net: 0,
+        timer: null,
+        money: rupees,
+        get pct() { return this.total ? Math.min(100, Math.round((this.done / this.total) * 100)) : 0; },
+        init() {
+            this.$watch('$wire.step', (step, before) => {
+                if (!before || step === before) return;
+                this.$nextTick(() => {
+                    this.showStep();
+                    this.$refs.title?.focus({ preventScroll: true });
+                    if (this.$root.getBoundingClientRect().top < 0) this.$root.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' });
+                });
+            });
+            this.$nextTick(() => this.showStep());
+            // A calculation already going (in the background, or started in another window) is shown too.
+            this.ask().then((state) => { if (state?.running) this.watch(); });
+        },
+        destroy() { clearTimeout(this.timer); },
+        // On a narrow screen the track scrolls sideways: bring the open step to its middle.
+        showStep() {
+            const track = this.$root.querySelector('.pos-run-track-nav');
+            const at = track?.querySelector('[aria-current="step"]')?.closest('li');
+            if (at) track.scrollTo({ left: at.offsetLeft - (track.clientWidth - at.offsetWidth) / 2, behavior: calm() ? 'auto' : 'smooth' });
+        },
+        async ask() {
+            const url = this.$root.dataset.progress;
+            if (!url) return null;
+            try {
+                const response = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                if (!response.ok) return null;
+                const state = await response.json();
+                if (state.running && state.total) [this.done, this.total, this.net] = [state.done, state.total, state.net];
+                return state;
+            } catch (e) { return null; }
+        },
+        async calculate() {
+            if (this.busy) return;
+            [this.busy, this.finished, this.done, this.total, this.net] = [true, false, 0, 0, 0];
+            this.$nextTick(() => this.$refs.calc?.focus());
+            const poll = async () => { if (!this.busy || this.finished) return; await this.ask(); if (this.busy && !this.finished) this.timer = setTimeout(poll, 350); };
+            this.timer = setTimeout(poll, 150);
+            try {
+                await this.$wire.calculateNow();
+                clearTimeout(this.timer);
+                this.finished = true;
+                if (this.total) { this.done = this.total; await new Promise((ok) => setTimeout(ok, calm() ? 0 : 450)); }
+            } catch (e) {
+                // Livewire has shown the error itself.
+            } finally {
+                clearTimeout(this.timer);
+                [this.busy, this.done, this.total, this.net] = [false, this.done, 0, 0];
+            }
+        },
+        // The background calculation: look now and then until it has started and ended (at most a minute for it to start).
+        watch(seen = false, tries = 0) {
+            clearTimeout(this.timer);
+            this.timer = setTimeout(async () => {
+                const state = await this.ask();
+                if (state?.running) return this.watch(true, 0);
+                if (seen) { [this.done, this.total, this.net] = [0, 0, 0]; return quiet(this.$wire.refreshed()); }
+                if (tries < 30) this.watch(false, tries + 1);
+            }, 2000);
+        },
+});
+
 /* Command center (⌘K / Ctrl+K) */
 components.posCommand = (initialMode = 'all') => ({
         isOpen: false,

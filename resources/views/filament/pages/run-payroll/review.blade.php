@@ -1,71 +1,120 @@
-{{-- Streamline review (8D): the calculated month before approval — headline tiles with the change from the last closed
-     month, the statutory and other totals as a ledger, and the unusual net pay changes. --}}
+{{-- The result: where the money goes, why it moved, everybody in it, and the totals. Needs $r (PayrollRunReview) and $runUrl. --}}
 @php
     $t = $r['totals'];
+    $story = $this->story();
+    $people = $this->employees();
     $money = fn ($v) => number_format((float) $v, 2);
-    $pct = fn ($v) => $v === null ? null : (($v > 0 ? '+' : '').number_format($v, 1).'%');
+    $signed = fn ($v) => ($v > 0 ? '+' : ($v < 0 ? '−' : '')).number_format(abs((float) $v), 2);
+    $bridge = $story['bridge'];
+    $scale = $bridge ? max(1, $bridge['from']['amount'], $bridge['to'], $bridge['from']['amount'] + collect($bridge['steps'])->where('amount', '>', 0)->sum('amount')) : 1;
 @endphp
 <div class="pos-step-review" data-review>
-    <dl class="pos-step-stats">
-        @foreach ([
-            ['Employees', number_format($t['employees']), $r['change']['employees'] ?? null, false],
-            ['Gross earnings', $money($t['gross']), $r['change']['gross'] ?? null, false],
-            ['Net payable', $money($t['net']), $r['change']['net'] ?? null, true],
-            ['Employer cost', $money($t['employer_cost']), $r['change']['employer_cost'] ?? null, false],
-        ] as [$label, $value, $change, $key])
-            <div @class(['pos-step-stat', 'is-key' => $key]) data-tone="idle">
-                <dt>{{ $label }}</dt><dd>{{ $value }}</dd>
-                @if ($r['previous'] && $pct($change) !== null)
-                    <span class="pos-step-delta" data-dir="{{ $change > 0 ? 'up' : ($change < 0 ? 'down' : 'flat') }}">
-                        <x-filament::icon :icon="$change > 0 ? 'heroicon-m-arrow-trending-up' : ($change < 0 ? 'heroicon-m-arrow-trending-down' : 'heroicon-m-minus')" class="pos-step-delta-icon" />
-                        {{ $pct($change) }} on {{ $r['previous']['label'] }}
-                    </span>
-                @endif
-            </div>
-        @endforeach
-    </dl>
-
-    <section class="pos-step-group" aria-label="Totals">
-        <h3 class="pos-step-subhead">Totals</h3>
-        <dl class="pos-step-ledger">
-            @foreach ([
-                ['Total deductions', $money($t['deductions'])], ['Loss of pay (days)', number_format($t['lop_days'], 1)],
-                ['PF (employees)', $money($t['pf_employee'])], ['PF (employer, with admin)', $money($t['pf_employer'])],
-                ['ESI (employee and employer)', $money($t['esi'])], ['Professional tax', $money($t['pt'])],
-                ['TDS', $money($t['tds'])], ['Reimbursements paid', $money($t['reimbursements'])],
-                ['Loan and advance recoveries', $money($t['recoveries'])], ['New joiners / leavers in the run', $r['joiners'].' / '.$r['leavers']],
-                ['Blocking exceptions / warnings', $r['exceptions'].' / '.$r['warnings']],
-                ['New in this run / not in it since last month', $r['previous'] ? $r['new_in_run'].' / '.$r['missing_from_run'] : '—'],
-            ] as [$label, $value])
-                <div><dt>{{ $label }}</dt><dd>{{ $value }}</dd></div>
+    <section class="pos-run-money" aria-label="Where the money goes">
+        <div class="pos-run-money-head">
+            <h3 class="pos-step-subhead">Where the money goes</h3>
+            <p><span>Employer cost</span> <strong>{{ $money($story['cost']) }}</strong></p>
+        </div>
+        <div class="pos-run-split" aria-hidden="true">
+            @foreach ($story['split'] as $part)<span data-part="{{ $part['key'] }}" style="flex-grow: {{ max(0.4, $part['share']) }}; --i: {{ $loop->index }}"></span>@endforeach
+        </div>
+        <dl class="pos-run-legend">
+            @foreach ($story['split'] as $part)
+                <div data-part="{{ $part['key'] }}"><dt>{{ $part['label'] }}</dt><dd><strong>{{ $money($part['amount']) }}</strong><span>{{ $part['share'] }}%</span></dd></div>
             @endforeach
         </dl>
     </section>
 
-    @if (! $r['previous'])
-        <p class="pos-step-note">No earlier closed month to compare with.</p>
-    @elseif ($r['variances'] === [])
-        <p class="pos-step-note is-good"><x-filament::icon icon="heroicon-m-check-circle" class="pos-step-note-icon" /> No net pay change of 20% and 1,000 or more from {{ $r['previous']['label'] }}.</p>
-    @else
-        <section class="pos-step-group" aria-label="Unusual net pay changes">
-            <h3 class="pos-step-subhead">Unusual net pay changes from {{ $r['previous']['label'] }} <span>{{ $r['variance_count'] }}</span></h3>
-            <div class="pos-step-table-wrap" tabindex="0" role="region" aria-label="Unusual net pay changes">
-                <table class="pos-step-table">
-                    <thead><tr><th>Code</th><th>Name</th><th class="is-num">{{ $r['previous']['label'] }}</th><th class="is-num">Now</th><th class="is-num">Change</th></tr></thead>
-                    <tbody>
-                        @foreach ($r['variances'] as $v)
-                            <tr>
-                                <td class="is-code">{{ $v['code'] }}</td><td>{{ $v['name'] }}</td>
-                                <td class="is-num">{{ $money($v['before']) }}</td><td class="is-num">{{ $money($v['now']) }}</td>
-                                <td class="is-num" data-dir="{{ $v['change'] > 0 ? 'up' : 'down' }}">{{ $money($v['change']) }} ({{ $pct($v['share']) ?? '—' }})</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+    <div class="pos-run-pair">
+        <section class="pos-step-group" aria-label="Why it changed">
+            <h3 class="pos-step-subhead">Why net pay changed</h3>
+            @if (! $bridge)
+                <p class="pos-step-note">No earlier closed month to compare with.</p>
+            @else
+                @php
+                    $at = $bridge['from']['amount'];
+                @endphp
+                <ol class="pos-run-bridge" data-bridge>
+                    <li data-kind="total"><span>{{ $bridge['from']['label'] }}</span><i aria-hidden="true"><b style="left: 0; width: {{ round($at / $scale * 100, 2) }}%"></b></i><strong>{{ $money($at) }}</strong></li>
+                    @foreach ($bridge['steps'] as $s)
+                        @php
+                            $from = min($at, $at + $s['amount']);
+                            $at += $s['amount'];
+                        @endphp
+                        <li data-kind="{{ $s['amount'] < 0 ? 'down' : 'up' }}">
+                            <span>{{ $s['label'] }} <small>{{ $s['people'] }}</small></span>
+                            <i aria-hidden="true"><b style="left: {{ round(max(0, $from) / $scale * 100, 2) }}%; width: {{ round(abs($s['amount']) / $scale * 100, 2) }}%"></b></i>
+                            <strong>{{ $signed($s['amount']) }}</strong>
+                        </li>
+                    @endforeach
+                    <li data-kind="total" data-now><span>{{ $this->monthLabel() }}</span><i aria-hidden="true"><b style="left: 0; width: {{ round(max(0, $bridge['to']) / $scale * 100, 2) }}%"></b></i><strong>{{ $money($bridge['to']) }}</strong></li>
+                </ol>
+            @endif
         </section>
-    @endif
-    @if ($runUrl)
-        <a href="{{ $runUrl }}" wire:navigate class="pos-step-link">Open the run for each employee's breakdown<x-filament::icon icon="heroicon-m-arrow-up-right" class="pos-step-link-icon" /></a>
-    @endif
+        <section class="pos-step-group" aria-label="By department">
+            <h3 class="pos-step-subhead">Cost by department</h3>
+            <ol class="pos-run-depts" data-departments>
+                @foreach (array_slice($story['departments'], 0, 7) as $d)
+                    <li><span>{{ $d['label'] }} <small>{{ $d['people'] }}</small></span><i aria-hidden="true"><b style="width: {{ $d['share'] }}%"></b></i><strong>{{ $money($d['cost']) }}</strong></li>
+                @endforeach
+                @if (count($story['departments']) > 7)
+                    @php($rest = collect($story['departments'])->slice(7))
+                    <li><span>{{ $rest->count() }} more <small>{{ $rest->sum('people') }}</small></span><i aria-hidden="true"></i><strong>{{ $money($rest->sum('cost')) }}</strong></li>
+                @endif
+            </ol>
+        </section>
+    </div>
+
+    <section class="pos-step-group" aria-label="Employees">
+        <div class="pos-run-people-head">
+            <h3 class="pos-step-subhead">Employees</h3>
+            <div class="pos-run-chips" role="group" aria-label="Show">
+                @foreach (\App\Filament\Pages\RunPayroll::PEOPLE_FILTERS as $key => $label)
+                    @if ($key === 'all' || ($people['counts'][$key] ?? 0) > 0)
+                        <button type="button" wire:click="filterPeople('{{ $key }}')" aria-pressed="{{ $this->show === $key ? 'true' : 'false' }}" data-filter="{{ $key }}">{{ $label }} <span>{{ $people['counts'][$key] ?? 0 }}</span></button>
+                    @endif
+                @endforeach
+            </div>
+            <label class="pos-run-find"><span class="sr-only">Find an employee</span><x-filament::icon icon="heroicon-m-magnifying-glass" class="pos-run-find-icon" /><input type="search" wire:model.live.debounce.300ms="find" placeholder="Name, code or department"></label>
+        </div>
+        <div class="pos-step-table-wrap" tabindex="0" role="region" aria-label="Employees in the run">
+            <table class="pos-step-table pos-run-people">
+                <thead><tr><th>Employee</th><th class="is-num">Paid days</th><th class="is-num">Earnings</th><th class="is-num">Deductions</th><th class="is-num">Net pay</th>@if ($r['previous'])<th class="is-num">On {{ $r['previous']['label'] }}</th>@endif<th><span class="sr-only">Open</span></th></tr></thead>
+                <tbody>
+                    @forelse ($people['rows'] as $p)
+                        <tr wire:key="person-{{ $p['id'] }}" data-status="{{ $p['status'] }}">
+                            <td><strong>{{ $p['name'] }}</strong><small>{{ collect([$p['code'], $p['department']])->filter()->implode(' · ') }}</small>@if ($p['issue'])<small class="pos-run-issue">{{ $p['issue'] }}</small>@endif</td>
+                            <td class="is-num">{{ rtrim(rtrim(number_format($p['paid_days'], 2), '0'), '.') }}@if ($p['lop_days'] > 0)<small>{{ rtrim(rtrim(number_format($p['lop_days'], 2), '0'), '.') }} LOP</small>@endif</td>
+                            <td class="is-num">{{ $money($p['earnings']) }}</td><td class="is-num">{{ $money($p['deductions']) }}</td>
+                            <td class="is-num"><strong>{{ $money($p['net']) }}</strong></td>
+                            @if ($r['previous'])<td class="is-num"><span class="pos-run-change" data-dir="{{ $p['change'] > 0 ? 'up' : ($p['change'] < 0 ? 'down' : 'flat') }}">{{ $p['change'] === null ? 'New' : ($p['change'] == 0.0 ? 'Same' : $signed($p['change'])) }}</span></td>@endif
+                            <td class="is-num"><button type="button" class="pos-prc-link" wire:click="mountAction('breakdown', { entry: {{ $p['id'] }} })" aria-label="Breakdown of {{ $p['name'] }}">Breakdown</button></td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="7" class="pos-run-none">Nobody here</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        @if ($people['total'] > count($people['rows']))
+            <button type="button" class="pos-step-link" wire:click="morePeople">Show more ({{ number_format($people['total'] - count($people['rows'])) }})</button>
+        @endif
+    </section>
+
+    <details class="pos-run-more">
+        <summary>All totals<x-filament::icon icon="heroicon-m-chevron-down" class="pos-pay-chevron" /></summary>
+        <dl class="pos-step-ledger">
+            @foreach ([
+                ['Gross earnings', $money($t['gross'])], ['Net payable', $money($t['net'])],
+                ['Total deductions', $money($t['deductions'])], ['Loss of pay (days)', number_format($t['lop_days'], 1)],
+                ['PF (employees)', $money($t['pf_employee'])], ['PF (employer, with admin)', $money($t['pf_employer'])],
+                ['ESI (employee and employer)', $money($t['esi'])], ['Professional tax', $money($t['pt'])],
+                ['TDS', $money($t['tds'])], ['Reimbursements paid', $money($t['reimbursements'])],
+                ['Loan and advance recoveries', $money($t['recoveries'])], ['Joiners / leavers in the month', $r['joiners'].' / '.$r['leavers']],
+            ] as [$label, $value])
+                <div><dt>{{ $label }}</dt><dd>{{ $value }}</dd></div>
+            @endforeach
+        </dl>
+    </details>
+
+    @include('filament.pages.run-payroll.files')
 </div>

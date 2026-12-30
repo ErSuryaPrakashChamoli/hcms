@@ -178,7 +178,7 @@ class EntriesRelationManager extends RelationManager
      *
      * @return array<string, string>
      */
-    private static function dayAdjustments(PayrollEntry $entry): array
+    public static function dayAdjustments(PayrollEntry $entry): array
     {
         $manual = (float) ($entry->inputs['manual_lop'] ?? 0);
         $attendance = $entry->inputs['attendance_paid_day_adjustment'] ?? null;

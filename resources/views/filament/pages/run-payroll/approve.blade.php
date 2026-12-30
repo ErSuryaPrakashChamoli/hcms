@@ -5,8 +5,8 @@
     @php
         [$tone, $icon, $title, $sub] = match ($run->status) {
             'draft' => ['na', 'heroicon-o-calculator', 'Calculate the month first', null],
-            'calculated' => ['idle', 'heroicon-o-shield-check', 'Validate the result', 'A run with blocking exceptions cannot go further.'],
-            'validated' => ['pending', 'heroicon-o-clock', 'Waiting for approval', 'Someone other than the person who ran it approves it.'],
+            'calculated' => ['idle', 'heroicon-o-shield-check', 'Look through the result, then validate it', null],
+            'validated' => ['pending', 'heroicon-o-clock', 'Waiting for approval', null],
             default => ['clear', 'heroicon-o-check-badge', 'Approved'.($run->approved_at ? ' on '.$run->approved_at->format('j M Y') : ''), null],
         };
     @endphp
@@ -52,15 +52,16 @@
         </x-pos.step-banner>
     @endif
 
-    @if ($r = $this->review())
+    @if ($run->status !== 'draft' && ($changed = $this->changedSince()) !== null)
+        <x-pos.step-banner tone="warning" :title="$changed" sub="Calculate again to include it." />
+    @endif
+
+    @if ($run->status !== 'draft' && ($r = $this->review()))
         @include('filament.pages.run-payroll.review', ['r' => $r, 'runUrl' => $this->runUrl()])
     @endif
 
     <div class="pos-step-actions">
-        @if ($this->validateAction->isVisible()) {{ $this->validateAction }} @endif
-        @if ($this->approveAction->isVisible()) {{ $this->approveAction }} @endif
         @if ($this->reopenAction->isVisible()) {{ $this->reopenAction }} @endif
-        @if ($run->status !== 'draft' && $this->reportAction->isVisible()) {{ $this->reportAction }} @endif
         @if ($run->isEditable() && $run->status !== 'draft')
             <x-filament::button color="gray" icon="heroicon-o-pencil-square" wire:click="goTo('calculate')">Add or correct</x-filament::button>
         @endif

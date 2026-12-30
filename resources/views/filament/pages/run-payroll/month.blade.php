@@ -1,43 +1,18 @@
-{{-- Step 1 · Pay month: the month as a calendar card with where payroll stands, three facts, and Start when it has no run. --}}
+{{-- Step 1 · Pay month: its dates and pay date, and the months before it. --}}
 @php
     [$year, $monthNo] = $this->period();
-    $date = $year > 0 && $monthNo > 0 ? \Carbon\CarbonImmutable::create($year, $monthNo, 1) : null;
     $dates = \App\Filament\Support\PayrollActions::periodDates($this->companyId(), $year, $monthNo);
-    $statusLabel = $run ? (['finalized' => 'Closed'][$run->status] ?? ucfirst($run->status)) : 'Not started';
-    $statusTone = match ($run?->status) { null => 'na', 'draft' => 'idle', 'calculated', 'validated', 'approved' => 'pending', default => 'clear' };
-    $upNext = collect($steps)->first(fn (array $s) => $s['key'] !== 'month' && $s['state'] !== 'done');
+    $a = $this->attendance();
+    $before = $this->monthsBefore();
 @endphp
-
-<div class="pos-step-hero">
-    @if ($date)
-        <div class="pos-step-cal" aria-hidden="true"><span>{{ $date->format('M') }}</span><strong>{{ $date->format('Y') }}</strong></div>
-    @endif
-    <div class="pos-step-hero-text">
-        <p class="pos-step-hero-title">{{ $date?->format('F Y') }}</p>
-        <p class="pos-step-hero-sub">{{ $this->companies()[$this->companyId()] ?? '—' }}@if ($dates) · {{ \Illuminate\Support\Str::after($dates, 'Covers ') }}@endif</p>
+<dl class="pos-run-facts">
+    <div><dt>Pay period</dt><dd>{{ $dates ? \Illuminate\Support\Str::after($dates, 'Covers ') : '—' }}</dd></div>
+    <div><dt>People</dt><dd>{{ number_format((int) ($a['employees'] ?? 0)) }}</dd></div>
+    <div><dt>Pay date</dt><dd>{{ $run?->period?->payment_date?->format('j M Y') ?? 'Month end' }}</dd>
+        @if ($run && $this->paymentDateAction->isVisible())<dd class="pos-run-facts-act">{{ $this->paymentDateAction }}</dd>@endif
     </div>
-    <span class="pos-step-pill" data-tone="{{ $statusTone }}">{{ $statusLabel }}@if ($run?->reopen_count > 0) · reopened {{ $run->reopen_count }}×@endif</span>
-</div>
-
-<div class="pos-step-facts">
-    <div class="pos-step-fact">
-        <span class="pos-step-fact-icon" aria-hidden="true"><x-filament::icon icon="heroicon-o-banknotes" class="pos-step-fact-svg" /></span>
-        <span class="pos-step-fact-text"><span>Payment date</span><strong>{{ $run?->period?->payment_date?->format('j M Y') ?? 'Month end' }}</strong></span>
-    </div>
-    <div class="pos-step-fact">
-        <span class="pos-step-fact-icon" aria-hidden="true"><x-filament::icon icon="heroicon-o-document-text" class="pos-step-fact-svg" /></span>
-        <span class="pos-step-fact-text"><span>Payslips</span><strong>{{ $run?->payslips_published_at ? 'Published '.$run->payslips_published_at->format('j M') : ($run?->isLocked() ? 'Ready to publish' : 'Not issued yet') }}</strong></span>
-    </div>
-    @if ($upNext)
-        <button type="button" class="pos-step-fact is-link" wire:click="goTo('{{ $upNext['key'] }}')">
-            <span class="pos-step-fact-icon" aria-hidden="true"><x-filament::icon icon="heroicon-o-arrow-right-circle" class="pos-step-fact-svg" /></span>
-            <span class="pos-step-fact-text"><span>Up next</span><strong>{{ $upNext['label'] }}</strong></span>
-        </button>
-    @endif
-</div>
-
-@if (! $run)
-    <x-pos.step-banner tone="idle" :title="'Start '.$date?->format('F Y')">
-        <x-slot:aside>@if ($this->startRunAction->isVisible()) {{ $this->startRunAction }} @endif</x-slot:aside>
-    </x-pos.step-banner>
+    <div><dt>Payslips</dt><dd>{{ $run?->payslips_published_at ? 'Published '.$run->payslips_published_at->format('j M') : ($run?->isLocked() ? 'Ready to publish' : 'Not issued yet') }}</dd></div>
+</dl>
+@if (count($before) > 0)
+    @include('filament.pages.run-payroll.trend', ['months' => $before, 'title' => 'Net pay so far'])
 @endif

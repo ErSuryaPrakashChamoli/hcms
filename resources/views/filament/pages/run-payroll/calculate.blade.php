@@ -1,15 +1,12 @@
-{{-- Step 4 · Run payroll: what still stops the run (with a jump to where it is fixed), or the calculated totals. --}}
+{{-- Step 4 · Run payroll: what still stops it, everything that can be added or corrected first, and each calculation so far. --}}
 @if (! $run)
-    <x-pos.step-wait icon="heroicon-o-play-circle" :title="$this->monthLabel().' has not started'">
-        @if ($this->startRunAction->isVisible()) {{ $this->startRunAction }} @endif
-    </x-pos.step-wait>
+    <x-pos.step-wait icon="heroicon-o-play-circle" :title="$this->monthLabel().' has not started'" />
 @else
     @php
         $blockers = $run->isEditable() ? $this->blockers() : [];
         $attendanceBlocks = collect($blockers)->contains(fn (string $r) => str_starts_with($r, 'Attendance first'));
         $checksBlock = collect($blockers)->contains(fn (string $r) => ! str_starts_with($r, 'Attendance first'));
-        $totals = $run->totals ?? [];
-        $money = fn ($v) => number_format((float) $v, 2);
+        $story = $this->story();
     @endphp
 
     @if ($blockers !== [])
@@ -22,48 +19,49 @@
                     <li><strong>{{ $what }}</strong>@if ($why) {{ $why }}@endif</li>
                 @endforeach
             </ul>
-            <x-slot:aside>
-                @if ($attendanceBlocks)
-                    <x-filament::button size="sm" color="gray" icon="heroicon-m-arrow-left" wire:click="goTo('attendance')">Attendance</x-filament::button>
-                @endif
-                @if ($checksBlock)
-                    <x-filament::button size="sm" color="gray" icon="heroicon-m-arrow-left" wire:click="goTo('checks')">Pre-payroll checks</x-filament::button>
-                @endif
-            </x-slot:aside>
+            @if ($attendanceBlocks && $checksBlock)
+                <x-slot:aside>
+                    <x-filament::button size="sm" color="gray" wire:click="goTo('attendance')">Attendance</x-filament::button>
+                    <x-filament::button size="sm" color="gray" wire:click="goTo('checks')">Pre-payroll checks</x-filament::button>
+                </x-slot:aside>
+            @endif
         </x-pos.step-banner>
-    @elseif ($run->calculated_at)
-        <x-pos.step-banner tone="clear" icon="heroicon-o-calculator" :title="'Calculated '.\App\Support\Tenancy\ViewerClock::at($run->calculated_at)?->format('j M Y, H:i')" />
-    @else
-        <x-pos.step-banner tone="idle" icon="heroicon-o-calculator" title="Ready to calculate" />
+    @elseif (! $run->isEditable())
+        <x-pos.step-banner tone="clear" icon="heroicon-o-calculator" :title="'Calculated '.\App\Support\Tenancy\ViewerClock::at($run->calculated_at)?->format('j M Y, H:i')">
+            <x-slot:aside>@if ($this->reopenAction->isVisible()) {{ $this->reopenAction }} @endif</x-slot:aside>
+        </x-pos.step-banner>
+    @elseif ($run->calculated_at === null)
+        <x-pos.step-banner tone="idle" icon="heroicon-o-bolt" title="Ready to calculate" />
     @endif
 
-    @if ($run->calculated_at)
-        <dl class="pos-step-stats">
-            <div class="pos-step-stat" data-tone="idle"><dt>Employees</dt><dd>{{ number_format((int) ($totals['employees'] ?? 0)) }}</dd></div>
-            <div class="pos-step-stat" data-tone="idle"><dt>Gross</dt><dd>{{ $money($totals['gross'] ?? 0) }}</dd></div>
-            <div class="pos-step-stat" data-tone="idle"><dt>Deductions</dt><dd>{{ $money($totals['deductions'] ?? 0) }}</dd></div>
-            <div class="pos-step-stat is-key"><dt>Net pay</dt><dd>{{ $money($totals['net'] ?? 0) }}</dd></div>
-            <div class="pos-step-stat" data-tone="idle"><dt>Employer cost</dt><dd>{{ $money($totals['employer_cost'] ?? 0) }}</dd></div>
-            <div class="pos-step-stat" data-tone="{{ (int) $run->exception_count > 0 ? 'warning' : 'clear' }}"><dt>With exceptions</dt><dd>{{ number_format((int) $run->exception_count) }}</dd></div>
-        </dl>
+    @if ($run->isEditable())
+        <section class="pos-step-group" aria-label="Add or correct">
+            <h3 class="pos-step-subhead">Add or correct</h3>
+            @include('filament.payroll.corrections', ['run' => $run])
+        </section>
+    @endif
+
+    @if ($story && $story['history'] !== [])
+        <section class="pos-step-group" aria-label="Calculations">
+            <h3 class="pos-step-subhead">Calculations</h3>
+            <ol class="pos-run-history" data-history>
+                @foreach ($story['history'] as $h)
+                    <li>
+                        <span class="pos-run-history-when">{{ \App\Support\Tenancy\ViewerClock::at($h['when'])?->format('j M, H:i') }}</span>
+                        <span class="pos-run-history-by">{{ $h['by'] }}</span>
+                        <span class="pos-run-history-net">{{ number_format($h['net'], 2) }}</span>
+                        <span class="pos-run-change" data-dir="{{ $h['change'] > 0 ? 'up' : ($h['change'] < 0 ? 'down' : 'flat') }}">{{ $h['change'] === null ? 'First' : ($h['change'] == 0.0 ? 'No change' : ($h['change'] > 0 ? '+' : '−').number_format(abs($h['change']), 2)) }}</span>
+                    </li>
+                @endforeach
+            </ol>
+        </section>
     @endif
 
     <div class="pos-step-actions">
-        @if ($this->calculateAction->isVisible()) {{ $this->calculateAction }} @endif
-        @if ($this->calculateInBackgroundAction->isVisible()) {{ $this->calculateInBackgroundAction }} @endif
+        @if ($this->calculateInBackgroundAction->isVisible() && $blockers === []) {{ $this->calculateInBackgroundAction }} @endif
         @if ($this->reportAction->isVisible()) {{ $this->reportAction }} @endif
-        @if ($this->paymentDateAction->isVisible()) {{ $this->paymentDateAction }} @endif
         @if ($url = $this->runUrl())
-            <a href="{{ $url }}" wire:navigate class="pos-step-link">Review each employee on the run<x-filament::icon icon="heroicon-m-arrow-up-right" class="pos-step-link-icon" /></a>
+            <a href="{{ $url }}" wire:navigate class="pos-step-link">Open the run<x-filament::icon icon="heroicon-m-arrow-up-right" class="pos-step-link-icon" /></a>
         @endif
     </div>
-
-    @if ($run->isEditable())
-        <p class="pos-step-subhead">Add or correct</p>
-        @include('filament.payroll.corrections', ['run' => $run])
-    @elseif ($this->reopenAction->isVisible())
-        <x-pos.step-banner tone="pending" icon="heroicon-o-lock-open" title="Reopen the run to correct it">
-            <x-slot:aside>{{ $this->reopenAction }}</x-slot:aside>
-        </x-pos.step-banner>
-    @endif
 @endif

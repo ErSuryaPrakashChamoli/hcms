@@ -125,6 +125,15 @@ final class PayrollRuns
         app(Entitlements::class)->observe(Capability::Payroll, 'payroll.run.calculate');
         $run->loadMissing('period');
 
+        try {
+            return $this->calculateLocked($run, $actor);
+        } finally {
+            app(PayrollRunProgress::class)->finish($run);
+        }
+    }
+
+    private function calculateLocked(PayrollRun $run, ?User $actor): PayrollRun
+    {
         return DB::transaction(function () use ($run, $actor) {
             // One calculation at a time per run; a finalized run is never recalculated.
             $run = PayrollRun::query()->whereKey($run->getKey())->lockForUpdate()->firstOrFail()->loadMissing('period');
@@ -142,7 +151,10 @@ final class PayrollRuns
             $skipped = PayrollRunChecklist::leavesOut((int) $run->company_id, (int) $run->period->year, (int) $run->period->month);
             $chosen = collect($run->left_out ?? [])->where('chosen', true)->keyBy('employee_id');
 
+            $progress = app(PayrollRunProgress::class);
+            [$done, $people] = [0, $this->populationQuery($run)->count()];
             foreach ($this->populationQuery($run)->orderBy('id')->lazyById(200) as $employee) {
+                $progress->report($run, $done++, $people, $totals['net']);
                 $c = $this->calculator->calculate($employee, $run->period);
                 if ($c->blocking() && ($chosen->has($employee->id) || ($skipped($employee) && array_intersect(array_column($c->exceptions, 'type'), ['no_salary', 'no_structure']) !== []))) {
                     $leftOut[] = ['employee_id' => (int) $employee->id, 'code' => (string) $employee->employee_code, 'name' => (string) ($employee->person?->full_name ?? $employee->employee_code),

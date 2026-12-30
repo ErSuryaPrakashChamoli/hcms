@@ -35,6 +35,20 @@
         @endunless
     </x-pos.step-banner>
 
+    @php($days = $this->attendanceDays())
+    @if ($days !== [] && $a['employees'] > 0)
+        <section class="pos-step-group" aria-label="Day by day">
+            <h3 class="pos-step-subhead">Day by day</h3>
+            <ol class="pos-run-days" data-days>
+                @foreach ($days as $day)
+                    <li data-state="{{ $day['state'] }}" style="--pct: {{ $day['people'] > 0 ? round($day['done'] / $day['people'] * 100) : 0 }}" title="{{ $day['label'] }}: {{ $day['done'] }} of {{ $day['people'] }}">
+                        <i aria-hidden="true"><b></b></i><span aria-hidden="true">{{ $day['day'] }}</span><span class="sr-only">{{ $day['label'] }}: {{ $day['done'] }} of {{ $day['people'] }} processed</span>
+                    </li>
+                @endforeach
+            </ol>
+        </section>
+    @endif
+
     <dl class="pos-step-stats">
         <div class="pos-step-stat" data-tone="idle">
             <dt>People in the month</dt><dd>{{ number_format($a['employees']) }}</dd>
@@ -52,8 +66,8 @@
     </dl>
 
     <div class="pos-step-actions">
-        @if ($this->processAttendanceAction->isVisible()) {{ $this->processAttendanceAction }} @endif
-        @if ($a['close_enabled'] && ! $a['closed'])
+        @if ($this->nextUp()['name'] !== 'processAttendance' && ! $a['running'] && $this->processAttendanceAction->isVisible()) {{ $this->processAttendanceAction }} @endif
+        @if ($a['close_enabled'] && ! $a['closed'] && $this->nextUp()['name'] !== 'closeAttendance')
             @if ($this->closeAttendanceAction->isVisible()) {{ $this->closeAttendanceAction }} @endif
         @endif
         @if ($a['skipped'])

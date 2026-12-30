@@ -12,11 +12,16 @@ use App\Domain\Payroll\Models\PayrollRun;
 use App\Domain\Payroll\Services\PayrollRunChecklist;
 use App\Domain\Payroll\Services\PayrollRunReview;
 use App\Domain\Payroll\Services\PayrollRuns;
+use App\Domain\Payroll\Services\PayrollRunStory;
 use App\Filament\Resources\PayrollRuns\PayrollRunResource;
+use App\Filament\Resources\PayrollRuns\RelationManagers\EntriesRelationManager;
 use App\Filament\Support\Pages\Concerns\FixesPayrollChecks;
 use App\Filament\Support\Pages\Concerns\RunsSeveralCompanies;
+use App\Filament\Support\PayBreakdown;
 use App\Filament\Support\PayrollActions;
 use App\Filament\Support\PayrollCheckFixes;
+use App\Filament\Support\PayrollCorrections;
+use App\Filament\Support\PayrollReportActions;
 use App\Support\Tenancy\TenantContext;
 use BackedEnum;
 use Carbon\CarbonImmutable;
@@ -24,6 +29,7 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -63,13 +69,13 @@ class RunPayroll extends Page
     /** step key => [label, what happens in it] */
     public const STEPS = [
         'month' => ['Pay month', ''],
-        'attendance' => ['Attendance', 'Process every day, then close the month.'],
+        'attendance' => ['Attendance', ''],
         'checks' => ['Pre-payroll checks', ''],
         'calculate' => ['Run payroll', ''],
-        'approve' => ['Review and approve', 'Someone else approves the run.'],
-        'close' => ['Close payroll', 'Locks the month.'],
-        'publish' => ['Publish payslips', 'Employees can then see their payslips.'],
-        'pay' => ['Pay', 'Bank file, journal voucher, mark as paid.'],
+        'approve' => ['Review and approve', ''],
+        'close' => ['Close payroll', ''],
+        'publish' => ['Publish payslips', ''],
+        'pay' => ['Pay', ''],
     ];
 
     #[Url]
@@ -95,6 +101,21 @@ class RunPayroll extends Page
     private ?array $reviewMemo = null;
 
     private ?PayrollCheckFixes $fixesMemo = null;
+
+    private ?array $storyMemo = null;
+
+    private ?array $peopleMemo = null;
+
+    /** The employees of the result: which ones (a key of PEOPLE_FILTERS), a name or code, and how many are shown. */
+    public string $show = 'all';
+
+    public string $find = '';
+
+    public int $rows = self::PEOPLE_ROWS;
+
+    public const PEOPLE_ROWS = 12;
+
+    public const PEOPLE_FILTERS = ['all' => 'Everyone', 'issues' => 'To look at', 'changed' => 'Big changes', 'new' => 'New', 'lop' => 'Loss of pay', 'added' => 'Pay added'];
 
     public static function canAccess(): bool
     {
@@ -219,6 +240,7 @@ class RunPayroll extends Page
     {
         Cache::forget($this->snapshotKey('attendance'));
         Cache::forget($this->snapshotKey('items'));
+        Cache::forget($this->snapshotKey('days'));
         [$this->attendanceMemo, $this->itemsMemo, $this->people, $this->runRead, $this->runMemo, $this->fixesMemo] = [null, null, [], false, null, null];
     }
 
@@ -382,6 +404,176 @@ class RunPayroll extends Page
         return $this->reviewMemo ??= app(PayrollRunReview::class)->summary($run);
     }
 
+    /** @return array<string, mixed>|null where the money goes, why it moved, departments, earlier months, each calculation (PayrollRunStory) */
+    public function story(): ?array
+    {
+        $run = $this->run();
+        if (! $this->ready || $run === null || $run->calculated_at === null) {
+            return null;
+        }
+
+        return $this->storyMemo ??= app(PayrollRunStory::class)->of($run);
+    }
+
+    /** @return array{counts: array<string, int>, rows: list<array<string, mixed>>, total: int} the result's employees, as filtered */
+    public function employees(): array
+    {
+        $run = $this->run();
+        if ($run === null || $run->calculated_at === null) {
+            return ['counts' => [], 'rows' => [], 'total' => 0];
+        }
+        $all = collect($this->peopleMemo ??= app(PayrollRunStory::class)->people($run));
+        $counts = ['all' => $all->count()];
+        foreach (array_keys(self::PEOPLE_FILTERS) as $key) {
+            $counts[$key] ??= $all->filter(fn (array $p) => in_array($key, $p['tags'], true))->count();
+        }
+        $find = mb_strtolower(trim($this->find));
+        $rows = $all->when($this->show !== 'all', fn ($c) => $c->filter(fn (array $p) => in_array($this->show, $p['tags'], true)))
+            ->when($find !== '', fn ($c) => $c->filter(fn (array $p) => str_contains(mb_strtolower($p['code'].' '.$p['name'].' '.$p['department']), $find)));
+
+        return ['counts' => $counts, 'rows' => $rows->take(max(self::PEOPLE_ROWS, $this->rows))->values()->all(), 'total' => $rows->count()];
+    }
+
+    public function filterPeople(string $key): void
+    {
+        $this->show = array_key_exists($key, self::PEOPLE_FILTERS) ? $key : 'all';
+        $this->rows = self::PEOPLE_ROWS;
+    }
+
+    public function updatedFind(): void
+    {
+        $this->rows = self::PEOPLE_ROWS;
+    }
+
+    public function morePeople(): void
+    {
+        $this->rows += 50;
+    }
+
+    /** @return list<array<string, mixed>> each day of the pay month with how many people have it processed */
+    public function attendanceDays(): array
+    {
+        if (! $this->ready || $this->companyId() === null) {
+            return [];
+        }
+        [$year, $month] = $this->period();
+
+        return $this->snapshot('days', function () use ($year, $month) {
+            [$start, $end] = app(AttendanceMonthCloses::class)->window((int) $this->companyId(), $year, $month);
+
+            return app(PayrollRunStory::class)->attendanceDays((int) $this->companyId(), CarbonImmutable::parse($start), CarbonImmutable::parse($end));
+        });
+    }
+
+    /** @return list<array{label: string, net: float, current: bool}> the company's closed months before this one, the latest last */
+    public function monthsBefore(): array
+    {
+        [$year, $month] = $this->period();
+
+        return $this->companyId() === null ? [] : app(PayrollRunReview::class)->closedBefore($this->companyId(), $year, $month)->take(6)->reverse()
+            ->map(fn (PayrollRun $r) => ['label' => $r->period->label(), 'net' => (float) $r->total('net'), 'current' => false])->values()->all();
+    }
+
+    /** What was recorded after the calculation, so the result on screen is out of date (null = it is current). */
+    public function changedSince(): ?string
+    {
+        return ($run = $this->run()) === null ? null : PayrollCorrections::changed($run);
+    }
+
+    /**
+     * The one thing to do next on the open step, for the bar at the bottom: an action of this page, the calculation, another
+     * step, or nothing but a line saying what is waited for. There is never more than one, so nothing is missed.
+     *
+     * @return array{do: string, name: ?string, label: ?string, hint: ?string} do = action | calculate | go | check | month | none
+     */
+    public function nextUp(): array
+    {
+        $say = fn (string $do, ?string $name = null, ?string $label = null, ?string $hint = null) => ['do' => $do, 'name' => $name, 'label' => $label, 'hint' => $hint];
+        $action = fn (string $name, ?string $hint, ?string $otherwise = null) => $this->{$name.'Action'}->isVisible() ? $say('action', $name, null, $hint) : $say('none', null, null, $otherwise ?? $hint);
+        $keys = array_keys(self::STEPS);
+        $after = $keys[(int) array_search($this->step, $keys, true) + 1] ?? null;
+        $on = $after === null ? $say('none') : $say('go', $after, self::STEPS[$after][0]);
+        if (! $this->ready || $this->companyId() === null) {
+            return $say('none');
+        }
+        $run = $this->run();
+
+        return match ($this->step) {
+            'month' => $run === null ? $action('startRun', null, 'Not started') : $on,
+            'attendance' => $this->nextForAttendance($say, $action, $on),
+            'checks' => ($open = collect($this->items())->filter(PayrollRunChecklist::isOpen(...)))->isEmpty() || collect($this->blockers())->reject(fn (string $r) => str_starts_with($r, 'Attendance first'))->isEmpty() ? $on
+                : $say('check', $open->sortBy(fn (array $i) => $i['status'] === PayrollRunChecklist::BLOCKED ? 0 : 1)->first()['key'], 'Next check', $open->count().' to look at'),
+            'calculate' => match (true) {
+                $run === null => $action('startRun', null, 'Not started'),
+                ! $run->isEditable() => $on,
+                $this->blockers() !== [] => ($to = collect($this->blockers())->contains(fn (string $r) => str_starts_with($r, 'Attendance first')) ? 'attendance' : 'checks') === 'attendance'
+                    ? $say('go', $to, 'Finish attendance', count($this->blockers()).' to finish first') : $say('go', $to, 'Finish the checks', count($this->blockers()).' to finish first'),
+                ! $this->calculateAction->isVisible() => $say('none', null, null, 'Waiting for payroll to be calculated'),
+                $run->status === 'draft' => $say('calculate', null, $run->calculated_at === null ? 'Calculate pay' : 'Calculate again', $run->calculated_at === null ? null : 'The run has to be calculated again'),
+                $this->changedSince() !== null => $say('calculate', null, 'Calculate again', $this->changedSince()),
+                default => $on,
+            },
+            'approve' => match ($run?->status) {
+                null, 'draft' => $say('go', 'calculate', 'Go to Run payroll', 'Calculate the month first'),
+                'calculated' => match (true) {
+                    $this->changedSince() !== null => $say('go', 'calculate', 'Go to Run payroll', $this->changedSince()),
+                    $run->entries()->where('status', 'exception')->exists() => $say('go', 'checks', 'Fix them', 'Some people cannot be paid yet'),
+                    default => $action('validate', null, 'Waiting for the run to be validated'),
+                },
+                'validated' => $run->created_by !== null && $run->created_by === auth()->id() ? $say('none', null, null, 'Someone else has to approve it') : $action('approve', null, 'Waiting for approval'),
+                default => $on,
+            },
+            'close' => match (true) {
+                $run?->isLocked() => $on,
+                $run?->status === 'approved' => $action('finalize', null, 'Waiting for payroll to be closed'),
+                default => $say('go', 'approve', 'Go to Review and approve', 'Approve the month first'),
+            },
+            'publish' => match (true) {
+                ! $run?->isLocked() => $say('go', 'close', 'Go to Close payroll', 'Close the month first'),
+                $run->payslips_published_at !== null => $on,
+                default => $action('publishPayslips', null, 'Waiting for payslips to be published'),
+            },
+            'pay' => match (true) {
+                ! $run?->isLocked() => $say('go', 'close', 'Go to Close payroll', 'Close the month first'),
+                $run->status !== 'paid' => $action('markPaid', null, 'Waiting for the salaries to be paid'),
+                ($next = $this->monthAfter()) !== null => $say('month', $next, 'Open '.CarbonImmutable::parse($next.'-01')->format('F Y')),
+                default => $say('none'),
+            },
+            default => $on,
+        };
+    }
+
+    private function nextForAttendance(\Closure $say, \Closure $action, array $on): array
+    {
+        $a = $this->attendance();
+
+        return match (true) {
+            $a === null, isset($a['error']) => $say('none'),
+            $a['done'], $a['skipped'] => $on,
+            $a['running'] => $say('none', null, null, 'Attendance is being processed'),
+            $a['ended'] && $a['incomplete'] > 0 && $this->processAttendanceAction->isVisible() => $action('processAttendance', $a['incomplete'].' '.Str::plural('person', $a['incomplete']).' to process'),
+            $a['ended'] && $a['incomplete'] === 0 && $a['close_enabled'] && ! $a['closed'] => $action('closeAttendance', 'Everyone is processed', 'Waiting for the attendance month to be closed'),
+            ! $this->attendanceRequired() => $on,
+            default => $say('none', null, null, $a['ended'] ? 'Attendance is not complete' : $a['label'].' has not ended yet'),
+        };
+    }
+
+    /** The month after the open one, when it can be run. */
+    private function monthAfter(): ?string
+    {
+        [$year, $month] = $this->period();
+        $next = CarbonImmutable::create($year, $month, 1)->addMonthNoOverflow()->format('Y-m');
+
+        return array_key_exists($next, $this->monthOptions()) ? $next : null;
+    }
+
+    public function openMonth(string $month): void
+    {
+        $this->month = $month;
+        $this->updatedMonth();
+        $this->step = 'month';
+    }
+
     // --- Actions ------------------------------------------------------------------------------------------------------
 
     public function startRunAction(): Action
@@ -440,6 +632,41 @@ class RunPayroll extends Page
             });
     }
 
+    /** Calculate from the bar at the bottom: the page shows how far it is while this runs (posPayrollRun, humiq.js). */
+    public function calculateNow(): void
+    {
+        $run = $this->run();
+        abort_unless($run !== null && $run->isEditable() && (auth()->user()?->can('payroll.calculate') ?? false), 403);
+        PayrollActions::calculate($run);
+        $this->afterChange();
+    }
+
+    /** A calculation in the background has ended: read the month again and open the step it is at. */
+    public function refreshed(): void
+    {
+        $this->afterChange();
+    }
+
+    /** One person's pay, line by line, as on the run page. */
+    public function breakdownAction(): Action
+    {
+        $entry = fn (array $arguments) => $this->run()?->entries()->with(['employee.person', 'lines', 'run.period'])->find((int) ($arguments['entry'] ?? 0));
+
+        return Action::make('breakdown')->modalSubmitAction(false)->modalCancelActionLabel('Close')->modalWidth(Width::FiveExtraLarge)
+            ->modalHeading(fn (array $arguments) => $entry($arguments)?->employee?->auditLabel() ?? 'Breakdown')
+            ->modalContent(function (array $arguments) use ($entry) {
+                abort_unless(($found = $entry($arguments)) !== null, 404);
+
+                return view('filament.payroll.breakdown', ['pay' => PayBreakdown::of($found), 'dayAdjustments' => EntriesRelationManager::dayAdjustments($found)]);
+            });
+    }
+
+    /** A ready layout of the payroll report (PayrollReport::LAYOUTS), in one click. */
+    public function layoutFileAction(): Action
+    {
+        return Action::make('layoutFile')->action(fn (array $arguments) => PayrollReportActions::ready($this->run() ?? abort(404), (string) ($arguments['layout'] ?? ''), (string) ($arguments['format'] ?? '')));
+    }
+
     public function calculateAction(): Action
     {
         return $this->runAction('calculate');
@@ -447,7 +674,7 @@ class RunPayroll extends Page
 
     public function calculateInBackgroundAction(): Action
     {
-        return $this->runAction('calculateInBackground');
+        return $this->runAction('calculateInBackground')->after(fn () => $this->dispatch('payroll-queued'));
     }
 
     public function validateAction(): Action
@@ -477,12 +704,12 @@ class RunPayroll extends Page
 
     public function reopenMonthAction(): Action
     {
-        return $this->runAction('reopenMonth');
+        return $this->runAction('reopenMonth')->color('gray');
     }
 
     public function reopenAction(): Action
     {
-        return $this->runAction('reopen');
+        return $this->runAction('reopen')->color('gray');
     }
 
     public function bankFileAction(): Action
@@ -497,12 +724,17 @@ class RunPayroll extends Page
 
     public function markPaidAction(): Action
     {
-        return $this->runAction('markPaid');
+        return $this->runAction('markPaid')->after(function () {
+            $this->afterChange();
+            if ($this->run()?->status === 'paid') {
+                $this->dispatch('payroll-paid');
+            }
+        });
     }
 
     public function paymentDateAction(): Action
     {
-        return $this->runAction('paymentDate');
+        return $this->runAction('paymentDate')->label('Change')->link();
     }
 
     public function addPayAction(): Action
@@ -597,7 +829,7 @@ class RunPayroll extends Page
     private function afterChange(): void
     {
         $this->recount();
-        $this->reviewMemo = null;
+        [$this->reviewMemo, $this->storyMemo, $this->peopleMemo] = [null, null, null];
         if ($this->ready) {
             $this->step = $this->firstOpenStep();
         }

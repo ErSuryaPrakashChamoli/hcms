@@ -103,6 +103,16 @@ Entries and lines of finalized/paid runs refuse update and delete; adjustments o
 - **Close, then publish** (decision ST-2): Close payroll is the old finalize. Payslips reach employees only once published (`PayslipPublishing::publish()`, `payroll.publish`, `payslips_published_at` on the run; `Payslip::published()` on every employee surface) — or as the month closes with `payroll.payslips.release` = `at_close`. Each published payslip fires `payroll.payslip_published`, which tells the employee (it used to be `payroll.payslip_generated`, at finalize). Months closed before 2026-11-05 count as published when they closed.
 - **Full and final settlement and the month's run never both pay the final month**: `PayrollRuns::settledInFinalSettlement()` leaves out of the run a leaver whose approved or paid settlement carries that month's salary (listed by the checklist), and `FinalSettlements::approve()` refuses a settlement whose salary lines a payroll run closed after its calculation already paid.
 
+### 9b. How the guided run looks and answers (2026-12-30)
+
+- **Header** (`run-payroll/header`): company and month, net pay with the change on the month before, steps done, and the eight steps on one track.
+- **Bar at the bottom** (`run-payroll/dock`): the one thing to do next, from `RunPayroll::nextUp()`. When something was recorded after the calculation it says "Calculate again"; the person who prepared the run is told somebody else has to approve it.
+- **Calculating**: `PayrollRuns::calculate()` reports to `PayrollRunProgress` (the `file` cache store, so the count is visible while the calculation's transaction is open) and the page asks `payroll-runs.progress` for it. The count is display only; nothing reads it to decide anything.
+- **Results** (`PayrollRunStory`): where the money goes, why net pay changed since the last closed month (new, left, paid more, paid less; the parts add up to the difference), cost by department, months before, every calculation with who ran it and the net, and the employees with filters, search and the breakdown.
+- **Files** (`run-payroll/files`): the two report layouts as Excel and CSV, chosen columns, and once closed the bank file and the journal voucher.
+- **Correcting and running again**: Add or correct is on the Run payroll step (`PayrollCorrections::GROUPS`: pay, days, deductions and holds). Approved and closed runs are reopened first, as in §7.
+- Motion stops under `prefers-reduced-motion`. Styles are theme section AB (`.pos-run-*`); the scripts are `posPayrollRun` and `posCount` in `resources/js/humiq.js`, so a deployment needs the asset build.
+
 ## 10. Adjustments
 
 `payroll_adjustments` with status (approved | pending), approver, source reference and reference period. With `payroll.adjustments.require_approval` on, new adjustments are pending until someone other than the creator approves (`PAYROLL_ADJUSTMENT_APPROVED`); every creation is audited (`PAYROLL_ADJUSTED`).

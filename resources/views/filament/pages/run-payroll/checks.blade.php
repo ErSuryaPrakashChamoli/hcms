@@ -65,7 +65,8 @@
     </div>
 
     @if ($attention->isNotEmpty())
-        <section class="pos-prc-group" aria-label="{{ $tone === 'clear' ? 'Looked at' : 'Needs a look' }}" x-data="{ open: null }">
+        <section class="pos-prc-group" aria-label="{{ $tone === 'clear' ? 'Looked at' : 'Needs a look' }}" x-data="{ open: null }"
+            x-on:open-check.window="open = $event.detail; $nextTick(() => { const row = $el.querySelector(`[data-check='${open}']`); row?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); row?.querySelector('.pos-prc-toggle')?.focus({ preventScroll: true }) })">
             <div class="pos-prc-group-top">
                 <h3 class="pos-prc-group-title">{{ $tone === 'clear' ? 'Looked at' : 'Needs a look' }} <span>{{ $attention->count() }}</span></h3>
                 @if ($canSkip && $attention->filter($isOpen)->count() > 1)

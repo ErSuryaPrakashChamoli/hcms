@@ -19,6 +19,7 @@ use App\Http\Controllers\Letters\HeldController;
 use App\Http\Controllers\MyDocumentsZipController;
 use App\Http\Controllers\Offboarding\ExportDownloadController;
 use App\Http\Controllers\ParityFileController;
+use App\Http\Controllers\PayrollRunProgressController;
 use App\Http\Controllers\PayslipPdfController;
 use App\Http\Controllers\PayslipPrintController;
 use App\Http\Controllers\SettingFileController;
@@ -58,6 +59,12 @@ Route::post('/admin/exit-tenant', ExitTenantController::class)
 Route::get('/documents/{document}/download', DocumentDownloadController::class)
     ->middleware($protected)
     ->name('documents.download');
+
+// Owner, 2026-12-30: how far a payroll calculation has come, while Run payroll waits for it.
+Route::get('/payroll-runs/{run}/progress', PayrollRunProgressController::class)
+    ->middleware($protected)
+    ->whereNumber('run')
+    ->name('payroll-runs.progress');
 
 // HROne parity MS-2: "Download all" on My profile — the signed-in person's own documents as one ZIP (no parameters).
 Route::get('/me/documents/download-all', MyDocumentsZipController::class)

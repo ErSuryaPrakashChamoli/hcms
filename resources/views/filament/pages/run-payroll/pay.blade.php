@@ -1,4 +1,4 @@
-{{-- Step 8 · Pay: three numbered tasks (bank file, journal voucher, mark as paid), each with its own button. --}}
+{{-- Step 8 · Pay: the files to send, then paid. --}}
 @if (! $run || ! $run->isLocked())
     <x-pos.step-wait title="Close payroll first" go="close" go-label="Close payroll" />
 @else
@@ -10,24 +10,22 @@
         $everyonePaid = $paymentsLabel === null || $payments->unpaid($run) === 0;
     @endphp
     @if ($paid)
-        <x-pos.step-banner tone="clear" icon="heroicon-o-banknotes" :title="'Marked paid'.($run->paid_at ? ' on '.$run->paid_at->format('j M Y') : '')" />
+        <div class="pos-run-finale" data-finale x-data="{ party: false }" x-on:payroll-paid.window="party = true">
+            <template x-if="party"><div class="pos-run-confetti" aria-hidden="true"><template x-for="n in 28"><i x-bind:style="`--n: ${n}`"></i></template></div></template>
+            <span class="pos-run-finale-icon" aria-hidden="true"><x-filament::icon icon="heroicon-m-check" class="pos-run-finale-svg" /></span>
+            <p class="pos-run-finale-title">{{ $this->monthLabel() }} is paid</p>
+            <p class="pos-run-finale-sub">{{ number_format((float) $run->total('net'), 2) }} to {{ number_format((int) $run->total('employees')) }} {{ \Illuminate\Support\Str::plural('employee', (int) $run->total('employees')) }}{{ $run->paid_at ? ' on '.$run->paid_at->format('j M Y') : '' }}</p>
+            @unless ($run->payslips_published_at)
+                <x-filament::button color="gray" wire:click="goTo('publish')">Publish payslips</x-filament::button>
+            @endunless
+        </div>
+    @else
+        <x-pos.step-banner tone="idle" icon="heroicon-o-banknotes" title="Send the bank file, then mark the salaries paid">
+            @if ($paymentsLabel)<p class="pos-step-note" data-payments>{{ $paymentsLabel }}</p>@endif
+        </x-pos.step-banner>
     @endif
-    <ol class="pos-step-tasks">
-        <li class="pos-step-task">
-            <span class="pos-step-task-n" aria-hidden="true">1</span>
-            <span class="pos-step-task-text"><strong>Bank file</strong></span>
-            @if ($this->bankFileAction->isVisible()) {{ $this->bankFileAction }} @endif
-        </li>
-        <li class="pos-step-task">
-            <span class="pos-step-task-n" aria-hidden="true">2</span>
-            <span class="pos-step-task-text"><strong>Journal voucher</strong></span>
-            @if ($this->journalVoucherAction->isVisible()) {{ $this->journalVoucherAction }} @endif
-        </li>
-        <li class="pos-step-task" @if ($paid) data-done @endif>
-            <span class="pos-step-task-n" aria-hidden="true">@if ($paid)<x-filament::icon icon="heroicon-m-check" class="pos-step-task-check" />@else 3 @endif</span>
-            <span class="pos-step-task-text"><strong>Mark as paid</strong><span data-payments>{{ $paid && $everyonePaid ? 'Done.' : ($paymentsLabel ?? 'Once the transfers have gone out.') }}</span></span>
-            @if ($this->markPaidAction->isVisible()) {{ $this->markPaidAction }} @endif
-        </li>
-    </ol>
-    <div class="pos-step-actions">{{ $this->reportAction }}</div>
+    @if ($paid && ! $everyonePaid)
+        <p class="pos-step-note" data-payments>{{ $paymentsLabel }}</p>
+    @endif
+    @include('filament.pages.run-payroll.files')
 @endif
