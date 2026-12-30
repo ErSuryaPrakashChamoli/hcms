@@ -51,7 +51,19 @@
                             <h2 class="pos-run-stage-title"><span>{{ $loop->iteration }}</span>{{ $step['label'] }}@if ($step['optional'])<small>Optional</small>@endif</h2>
                             <dl class="pos-run-counts">
                                 @foreach ($step['counters'] as $counter)
-                                    <div @if (in_array($counter['value'], [0, null], true)) data-none @endif><dt>{{ $counter['label'] }}</dt><dd>{{ $counter['value'] ?? '—' }}</dd></div>
+                                    @php
+                                        $value = $counter['value'];
+                                        $of = is_string($value) && preg_match('/^(\d+) of (\d+)$/', $value, $m) ? [(int) $m[1], (int) $m[2]] : null;
+                                        $answer = in_array($value, ['Yes', 'No'], true) ? $value : null;
+                                    @endphp
+                                    <div @if (in_array($value, [0, null], true)) data-none @endif @if ($of || $answer) data-look="{{ $of ? 'ring' : 'answer' }}" @endif @if ($answer === 'Yes' || ($of && $of[1] > 0 && $of[0] >= $of[1])) data-done @endif>
+                                        @if ($of)
+                                            <span class="pos-run-count-ring" style="--pct: {{ $of[1] > 0 ? min(100, round($of[0] / $of[1] * 100)) : 0 }}" aria-hidden="true"></span>
+                                        @elseif ($answer)
+                                            <span class="pos-run-answer" aria-hidden="true"><x-filament::icon :icon="$answer === 'Yes' ? 'heroicon-m-check' : 'heroicon-o-shield-check'" /></span>
+                                        @endif
+                                        <dt>{{ $counter['label'] }}</dt><dd>{{ $value ?? '—' }}</dd>
+                                    </div>
                                 @endforeach
                             </dl>
                         </div>

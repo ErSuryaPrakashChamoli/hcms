@@ -38,6 +38,13 @@ final class PayrollCorrections
         'Deductions and holds' => ['statutory', 'loans', 'advances', 'hold'],
     ];
 
+    /** The look of each column: heading => [colour (theme --pos-hue-*), icon]. */
+    public const LOOKS = [
+        'Pay' => ['teal', 'heroicon-o-banknotes'],
+        'Days' => ['blue', 'heroicon-o-calendar'],
+        'Deductions and holds' => ['coral', 'heroicon-o-receipt-refund'],
+    ];
+
     /** @return list<array{key: string, label: string, icon: string, url: string}> */
     public static function links(PayrollRun $run): array
     {
