@@ -52,6 +52,7 @@ use App\Filament\Resources\WorkflowInstances\WorkflowInstanceResource;
 use App\Filament\Support\AuditReasonField;
 use App\Filament\Support\Employee360Drawers;
 use App\Filament\Support\EmploymentChangeActions;
+use App\Filament\Support\JoiningDateActions;
 use App\Filament\Support\Pages\PeopleViewRecord;
 use App\Filament\Support\PlacementActions;
 use App\Filament\Support\SavesCustomFields;
@@ -353,6 +354,7 @@ class ViewEmployee extends PeopleViewRecord
                 $this->lifecycleAction(),
                 $this->markJoinedAction(),
                 $this->requestJoiningApprovalAction(),
+                JoiningDateActions::correct(),
                 // HROne parity WO-4: an upcoming joiner's joining date, not joining, all documents, the profile-completion mail.
                 ...UpcomingJoinerActions::all(),
                 $this->startOnboardingAction(),

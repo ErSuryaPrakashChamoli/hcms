@@ -239,24 +239,64 @@ final class CompensationChanges
     }
 
     /**
+     * The closed payroll months putting this change into effect reaches, to ask about arrears; null when there are none (or
+     * back-dated arrears are switched off, and the date is refused).
+     *
+     * @return array{months: string, payout: string}|null
+     */
+    public function arrearsReach(CompensationChange $change): ?array
+    {
+        $writer = app(SalaryArrearsWriter::class);
+
+        return $change->effective_from !== null && $writer->enabled() ? self::closedMonths($writer->reach((int) $change->employee_id, $change->effective_from->copy())) : null;
+    }
+
+    /** @param  array{months: string, payout: string}  $reach */
+    public static function arrearsUnanswered(array $reach): string
+    {
+        return $reach['months'].' payroll is closed. Choose whether to pay the difference as arrears.';
+    }
+
+    /**
+     * @param  array{months: list<array{label: string}>, payout: string}|null  $reach
+     * @return array{months: string, payout: string}|null
+     */
+    private static function closedMonths(?array $reach): ?array
+    {
+        if ($reach === null) {
+            return null;
+        }
+        $labels = array_column($reach['months'], 'label');
+
+        return ['months' => count($labels) === 1 ? $labels[0] : $labels[0].' to '.end($labels), 'payout' => $reach['payout']];
+    }
+
+    /**
      * The executor's step: write the approved change into the canonical timeline. A change whose date
      * has come is effective at once; a later one is scheduled until the effective-date processor runs.
+     *
+     * Owner, 2026-12-30: a change that reaches months whose payroll is closed is never paid (or recovered) as arrears
+     * without being asked: $arrears is the executor's answer, and without one such a change is refused.
      */
-    public function schedule(CompensationChange $change, User $actor): CompensationChange
+    public function schedule(CompensationChange $change, User $actor, ?bool $arrears = null): CompensationChange
     {
         $this->authorise($actor, 'compensation.execute');
         $this->assertNotActor($change, $actor, ['proposer', 'reviewer', 'approver'], 'execute');
 
-        return $this->transition($change, ['approved'], $actor, function (CompensationChange $change, Employee $employee) use ($actor) {
+        return $this->transition($change, ['approved'], $actor, function (CompensationChange $change, Employee $employee) use ($actor, $arrears) {
             $this->assertNotActor($change, $actor, ['proposer', 'reviewer', 'approver'], 'execute');
             // The employee may have left (or the date may now be past) since the decision.
             $this->assertEligible($employee, $change->effective_from->copy(), $change->change_type);
             $this->assertCorrectionTargetsEffective($change);
             $row = $this->writer->write($change, $actor);
             // Owner, 2026-11-27: a change dated in a month whose payroll is finalised has each such month's difference
-            // paid as arrears in the next open month (nothing when no closed month is reached).
+            // paid as arrears in the next open month (nothing when no closed month is reached), when the executor says so.
+            $reach = self::closedMonths(app(SalaryArrearsWriter::class)->reach((int) $change->employee_id, $change->effective_from->copy(), true));
+            if ($reach !== null && $arrears === null) {
+                throw new CompensationRuleViolation(self::arrearsUnanswered($reach));
+            }
             try {
-                $arrears = app(SalaryArrearsWriter::class)->record((int) $change->employee_id, $change->effective_from->copy(), ['type' => 'compensation_change', 'id' => (int) $change->id, 'reference' => (string) $change->reference], $actor);
+                $recorded = $reach === null || ! $arrears ? null : app(SalaryArrearsWriter::class)->record((int) $change->employee_id, $change->effective_from->copy(), ['type' => 'compensation_change', 'id' => (int) $change->id, 'reference' => (string) $change->reference], $actor);
             } catch (CompensationRuleViolation $e) {
                 throw $e;
             } catch (RuntimeException $e) {
@@ -269,7 +309,11 @@ final class CompensationChanges
                 ...($dueNow ? ['effective_at' => now(), 'effected_by' => $actor->id] : []),
             ]);
             $this->audit->record(AuditAction::Scheduled, 'compensation', $change, [['field' => 'status', 'before' => 'approved', 'after' => 'scheduled']], null, actor: $actor, effectiveDate: $change->effective_from, metadata: ['reference' => $change->reference, 'assignment_id' => $row->id]
-                + ($arrears['months'] !== [] ? ['arrears' => ['months' => $arrears['months'], 'paid_in' => $arrears['payout'], 'lines' => count($arrears['lines'])]] : []));
+                + match (true) {
+                    $reach === null => [],
+                    $recorded === null => ['arrears' => ['declined' => true, 'months' => $reach['months']]],
+                    default => ['arrears' => ['months' => $recorded['months'], 'paid_in' => $recorded['payout'], 'lines' => count($recorded['lines'])]],
+                });
             $recipients = array_values(array_unique([(int) $change->proposed_by, (int) $change->approved_by]));
             $this->event($change->change_type === 'correction' ? 'compensation.change.corrected' : 'compensation.change.scheduled', $change, $employee, $recipients);
             if ($dueNow) {

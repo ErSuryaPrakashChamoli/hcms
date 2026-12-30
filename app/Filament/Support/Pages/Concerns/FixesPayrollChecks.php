@@ -19,6 +19,7 @@ use App\Domain\Payroll\Services\PayrollRuns;
 use App\Domain\Payroll\Services\SalaryHolds;
 use App\Filament\Pages\RunPayroll;
 use App\Filament\Support\AuditReasonField;
+use App\Filament\Support\Compensation\ArrearsQuestion;
 use App\Filament\Support\Compensation\AssignSalaryMany;
 use App\Filament\Support\Compensation\SalaryChangeWizard;
 use App\Filament\Support\ProfileChangeActions;
@@ -150,7 +151,10 @@ trait FixesPayrollChecks
 
     public function approveWaitingAction(): Action
     {
-        return $this->decideAction('approveWaiting', 'Approve', 'approve')->color('success')->schema([Textarea::make('note')->maxLength(500)]);
+        return $this->decideAction('approveWaiting', 'Approve', 'approve')->color('success')->schema(fn (array $arguments) => [
+            ArrearsQuestion::field(fn () => ($item = $this->waiting($arguments)) === null ? null : app(ApprovalDecisions::class)->arrearsQuestion(auth()->user(), $item)),
+            Textarea::make('note')->maxLength(500),
+        ]);
     }
 
     public function rejectWaitingAction(): Action
@@ -188,7 +192,7 @@ trait FixesPayrollChecks
     {
         return Action::make($name)->label($label)->requiresConfirmation()->modalHeading(fn (array $arguments) => $label.($this->waiting($arguments)?->title !== null ? ' · '.$this->waiting($arguments)->title : ''))
             ->modalDescription(fn (array $arguments) => collect([$this->waiting($arguments)?->subject, $this->waiting($arguments)?->reason])->filter()->implode(' · ') ?: null)
-            ->action(fn (array $arguments, array $data) => $this->attempt(fn () => app(ApprovalDecisions::class)->decide(auth()->user(), (string) ($arguments['item'] ?? ''), $decision, $data['note'] ?? null), $decision === 'approve' ? 'Approved' : 'Rejected'));
+            ->action(fn (array $arguments, array $data) => $this->attempt(fn () => app(ApprovalDecisions::class)->decide(auth()->user(), (string) ($arguments['item'] ?? ''), $decision, $data['note'] ?? null, arrears: ArrearsQuestion::answer($data)), $decision === 'approve' ? 'Approved' : 'Rejected'));
     }
 
     private function waiting(array $arguments): ?ApprovalItem

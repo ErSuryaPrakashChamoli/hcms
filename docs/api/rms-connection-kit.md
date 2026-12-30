@@ -448,7 +448,7 @@ To your receiver, subscribed to:
 | `employee.created` | The joiner exists (or HR linked an earlier employee: `returning: true`). Carries `employee_id`, `employee_code`, `source: rms`, `external_references`. |
 | `employee.joined` | HR marked them as joined (or re-employed them). Carries `effective_date` and `joining_date`. `employee_code` is their employee code, made at this moment: until then it is a temporary ID, so match people by `employee_id`. |
 | `employee.not_joined` | They will not join (HR, or your withdrawal / decline). Carries `not_joined_reason` (code) and its label. |
-| `employee.joining_date_changed` | The expected joining date moved in HumIQ. Carries `expected_joining_date` and the previous one. |
+| `employee.joining_date_changed` | The expected joining date moved in HumIQ. Carries `expected_joining_date` and the previous one. Sent also when HR corrects the date of someone who already joined: `joining_date` is then given too. |
 | `handover.on_hold` | An event of yours is parked. Carries your references and `reasons` [{`code`, `action_by` (`sender`: send it again with the value fixed; `humiq`: HR settles it), `message`}]. |
 | `handover.rejected` | An event of yours was refused (`reason` = its error code, `message`) or given up after retries (`status: given_up`, `reason: processing_failed`). |
 | `document.correction_requested` | HR rejected a document you sent. Carries `document` {`id`, `type`, `file_name`, `sha256`} and HR's `correction`: send a corrected file with your next event. |

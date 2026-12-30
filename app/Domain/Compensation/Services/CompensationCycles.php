@@ -17,6 +17,7 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\AccessScopes;
 use App\Domain\Identity\Support\PermissionName;
+use App\Domain\Payroll\Contracts\PayrollClosureReader;
 use App\Domain\Performance\Contracts\PerformanceOutcomesReader;
 use App\Domain\Workforce\Services\ChecksOrganisationScope;
 use App\Domain\Workforce\Services\OrganisationDimensions;
@@ -510,15 +511,39 @@ final class CompensationCycles
     }
 
     /**
-     * Execute every approved line under one operation id, in one transaction: either every line enters
-     * the compensation timeline or none does. Idempotent: an executed cycle returns its operation id.
+     * The closed payroll months executing the cycle reaches, to ask about arrears: the line that reaches furthest back.
+     *
+     * @return array{months: string, payout: string}|null
      */
-    public function execute(CompensationCycle $cycle, User $actor): string
+    public function arrearsReach(CompensationCycle $cycle): ?array
+    {
+        $closed = app(PayrollClosureReader::class)->latestClosedPeriodEnd();
+        if ($closed === null) {
+            return null;
+        }
+        $lines = CompensationChange::query()->withoutGlobalScope(AccessScope::class)->where('compensation_cycle_id', $cycle->id)
+            ->whereIn('status', ['submitted', 'under_review', 'approved'])->whereDate('effective_from', '<=', $closed->toDateString())
+            ->orderBy('effective_from')->orderBy('id')->get(['id', 'employee_id', 'effective_from']);
+        foreach ($lines as $line) {
+            if (($reach = $this->changes->arrearsReach($line)) !== null) {
+                return $reach;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Execute every approved line under one operation id, in one transaction: either every line enters
+     * the compensation timeline or none does. Idempotent: an executed cycle returns its operation id. $arrears answers
+     * for every line that reaches a closed payroll month (CompensationChanges::schedule refuses one without an answer).
+     */
+    public function execute(CompensationCycle $cycle, User $actor, ?bool $arrears = null): string
     {
         $this->authorise($actor, 'compensation.execute');
         $this->assertNotActor($cycle, $actor, ['prepared_by', 'reviewed_by', 'approved_by'], 'execute');
 
-        return DB::transaction(function () use ($cycle, $actor) {
+        return DB::transaction(function () use ($cycle, $actor, $arrears) {
             $current = CompensationCycle::query()->withoutGlobalScope(AccessScope::class)->whereKey($cycle->id)->lockForUpdate()->firstOrFail();
             if ($current->status === 'executed') {
                 $cycle->setRawAttributes($current->getAttributes(), true);
@@ -533,8 +558,8 @@ final class CompensationCycles
             $this->assertNotActor($cycle, $actor, ['prepared_by', 'reviewed_by', 'approved_by'], 'execute');
             $lines = $this->lines($cycle, ['approved']);
 
-            $operationId = $this->audit->operation('compensation', "Execute compensation cycle {$cycle->code}", function () use ($lines, $actor) {
-                $this->changes->quietly(fn () => $lines->each(fn (CompensationChange $c) => $this->changes->schedule($c, $actor)));
+            $operationId = $this->audit->operation('compensation', "Execute compensation cycle {$cycle->code}", function () use ($lines, $actor, $arrears) {
+                $this->changes->quietly(fn () => $lines->each(fn (CompensationChange $c) => $this->changes->schedule($c, $actor, $arrears)));
 
                 return ['succeeded' => $lines->count(), 'ids' => $lines->pluck('id')->all()];
             }, entityType: CompensationChange::class);

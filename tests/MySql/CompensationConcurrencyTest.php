@@ -190,7 +190,7 @@ function raceFinalizeAgainstBackDatedChange(): array
     $change = ($test->approved)('2026-09-16', 660000, 'market_adjustment');
 
     $results = race([
-        fn () => $test->changes->schedule(($test->fresh)($change->id), $test->actors['executor']),
+        fn () => $test->changes->schedule(($test->fresh)($change->id), $test->actors['executor'], true),
         fn () => app(PayrollRuns::class)->finalize(PayrollRun::query()->findOrFail($run->id), $payrollApprover),
     ], slow: compensationSlowEvents());
 

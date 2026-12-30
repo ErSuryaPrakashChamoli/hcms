@@ -4,6 +4,7 @@ namespace App\Domain\Experience\Services;
 
 use App\Domain\Attendance\Services\Regularisations;
 use App\Domain\Compensation\Services\CompensationChanges;
+use App\Domain\Experience\Contracts\AsksAboutArrears;
 use App\Domain\Experience\Contracts\DecidesInParts;
 use App\Domain\Experience\Models\InboxDecision;
 use App\Domain\Experience\Support\ApprovalItem;
@@ -33,15 +34,32 @@ final class ApprovalDecisions
 
     /**
      * @param  list<int>|null  $parts  the parts ticked on an item decided in parts (a pay review cycle's employees); null = the whole item
+     * @param  bool|null  $arrears  whether back-dated pay is paid as arrears, when the item asks (arrearsQuestion)
      * @return string a short confirmation for the person
      *
      * @throws AuthorizationException when the item is not (or no longer) decidable by the user
      * @throws InvalidArgumentException when the decision needs a reason that is missing
      * @throws RuntimeException from the domain service (already decided, balance, duties…)
      */
-    public function decide(User $user, string $id, string $decision, ?string $note = null, ?array $parts = null): string
+    public function decide(User $user, string $id, string $decision, ?string $note = null, ?array $parts = null, ?bool $arrears = null): string
     {
-        return $this->decideItem($user, $this->center->find($user, $id), $decision, $note, $parts);
+        return $this->decideItem($user, $this->center->find($user, $id), $decision, $note, $parts, $arrears);
+    }
+
+    /**
+     * Owner, 2026-12-30: the closed payroll months approving this item reaches, to ask about arrears; null = nothing to ask.
+     *
+     * @return array{months: string, payout: string}|null
+     */
+    public function arrearsQuestion(User $user, ApprovalItem $item): ?array
+    {
+        foreach (ApprovalCenter::sources() as $source) {
+            if ($source instanceof AsksAboutArrears && in_array($item->type, $source->types(), true)) {
+                return $source->arrearsQuestion($item, $user);
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -116,7 +134,7 @@ final class ApprovalDecisions
     }
 
     /** @param  list<int>|null  $parts */
-    private function decideItem(User $user, ?ApprovalItem $item, string $decision, ?string $note, ?array $parts = null): string
+    private function decideItem(User $user, ?ApprovalItem $item, string $decision, ?string $note, ?array $parts = null, ?bool $arrears = null): string
     {
         if ($item === null || ! $item->can($decision)) {
             $this->metrics->record('approval.failed');
@@ -130,10 +148,13 @@ final class ApprovalDecisions
 
         // HROne setup parity P3: sending back returns the request to its requester (RequestReturns checks it is offered).
         $partsSource = $parts !== null && in_array($decision, ['approve', 'reject'], true) ? $this->partsSource($item) : null;
+        if ($partsSource instanceof AsksAboutArrears) {
+            $partsSource = $partsSource->withArrears($arrears);
+        }
         $act = fn (User $as) => match (true) {
             $decision === 'send_back' => tap('Sent back to the requester', fn () => app(RequestReturns::class)->sendBack($item, $as, (string) $note)),
             $partsSource !== null => $partsSource->decideParts($item, $as, $decision, array_values(array_map('intval', (array) $parts)), $note),
-            default => $this->apply($item, $as, $decision, $note),
+            default => $this->apply($item, $as, $decision, $note, $arrears),
         };
         try {
             $message = $item->isDelegated() ? $this->onBehalf($item, $user, $act) : $act($user);
@@ -192,18 +213,18 @@ final class ApprovalDecisions
     }
 
     /** HROne parity: decisions on items listed by a tagged ApprovalSource go back to that source. */
-    private function extension(ApprovalItem $item, User $user, string $decision, ?string $note): string
+    private function extension(ApprovalItem $item, User $user, string $decision, ?string $note, ?bool $arrears): string
     {
         foreach (ApprovalCenter::sources() as $source) {
             if (in_array($item->type, $source->types(), true)) {
-                return $source->decide($item, $user, $decision, $note);
+                return ($source instanceof AsksAboutArrears ? $source->withArrears($arrears) : $source)->decide($item, $user, $decision, $note);
             }
         }
 
         throw new AuthorizationException('Unsupported item.');
     }
 
-    private function apply(ApprovalItem $item, User $user, string $decision, ?string $note): string
+    private function apply(ApprovalItem $item, User $user, string $decision, ?string $note, ?bool $arrears = null): string
     {
         $record = $item->record;
 
@@ -230,7 +251,7 @@ final class ApprovalDecisions
             'letter' => tap($decision === 'approve' ? 'Letter approved' : 'Letter rejected', fn () => $decision === 'approve'
                 ? app(Letters::class)->approve($record, $user, $note)
                 : app(Letters::class)->reject($record, $user, (string) $note)),
-            default => $this->extension($item, $user, $decision, $note),
+            default => $this->extension($item, $user, $decision, $note, $arrears),
         };
     }
 }

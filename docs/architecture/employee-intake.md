@@ -94,3 +94,21 @@ Full design: [rms-integration.md](rms-integration.md) §11.
 | `app/Http/Controllers/Api/V1/EmployeeController.php` | `lifecycle` → `ConfirmJoiningAction` for joiners (422 with the reasons) |
 | `config/humiq.php`, `config/humiq_setup.php`, `SetupCatalogue` | Settings, Setup fields, options |
 | `tests/Feature/Intake/*` | Joining gate and formal hand-over tests |
+
+## Correcting the joining date after joining (2026-12-30)
+
+`JoiningDateCorrections` (Employee 360 → Action → Correct joining date) is for someone who has joined and not left; an
+upcoming joiner's date moves through "Change joining date" or "Mark as joined". It needs `employee.lifecycle`, access to
+the record and a reason, and nobody corrects their own date.
+
+- Moved in one transaction: `joining_date`, the probation end (while on probation, same length), and the position, reporting
+  lines and work schedule that start on the old date. Rows that start on another day are left alone.
+- Leave: `LeaveAccrual::joiningMoved()` posts what is missing and one correcting entry per leave type for the current leave
+  year. Credits that are not what the policy gave are left for HR. Earlier leave years are not changed.
+- Salary: only Compensation writes it. For an earlier date, when the first salary starts on the old date, the same salary
+  from the new date can be sent for approval. Whether its closed months are paid as arrears is asked when it takes effect.
+- Never changed: closed payroll, attendance on file, onboarding plans and the lifecycle log (append-only: "Joined" keeps the
+  day it was recorded with). The review step lists what is left for HR (`JoiningDateMonths` for the payroll months).
+- Refused: a future date, after confirmation or leaving, after the first position ended, or while an earlier position here
+  was still held.
+- Webhook: `employee.joining_date_changed`, with `joining_date` as well as `expected_joining_date`.

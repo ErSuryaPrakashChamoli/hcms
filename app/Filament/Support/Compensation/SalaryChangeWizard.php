@@ -693,9 +693,9 @@ final class SalaryChangeWizard
 
         if (($arrears = self::arrears($employee, $proposal, null)) !== null) {
             $outcome->fact('Arrears', $arrears['enabled']
-                ? 'Paid in '.$arrears['payout'].' payroll for '.($arrears['count'] === 1 ? $arrears['first'] : $arrears['first'].' to '.$arrears['last'])
+                ? 'Asked before they are paid in '.$arrears['payout'].' payroll, for '.($arrears['count'] === 1 ? $arrears['first'] : $arrears['first'].' to '.$arrears['last'])
                 : 'Not paid: payroll is finalised through '.$arrears['through_label'].' and back-dated arrears are off, so this date is refused',
-                $arrears['enabled'] ? 'The difference for each closed month is paid or recovered.' : null);
+                null);
         }
 
         return $outcome

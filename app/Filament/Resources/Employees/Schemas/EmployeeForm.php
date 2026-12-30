@@ -73,7 +73,7 @@ class EmployeeForm
                     ->schema([
                         TextInput::make('employee_code')->required()->maxLength(32)->alphaDash()->unique(ignoreRecord: true, modifyRuleUsing: TenantUnique::rule()),
                         self::deviceUserIdField(),
-                        DatePicker::make('joining_date')->native(false)->disabled()->dehydrated(false)->helperText('Set at hire; change via lifecycle actions.'),
+                        DatePicker::make('joining_date')->native(false)->disabled()->dehydrated(false)->helperText('Change it on the profile: Action → Correct joining date.'),
                         DatePicker::make('probation_end_date')->native(false),
                         Select::make('user_id')
                             ->label('Login user')

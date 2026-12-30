@@ -77,7 +77,7 @@
     @if ($arrears)
         @if ($arrears['enabled'])
             <p class="pos-sal-impact-note" data-impact-arrears>
-                Back-dated: arrears for {{ $arrears['count'] === 1 ? $arrears['first'] : $arrears['first'].' to '.$arrears['last'] }} are paid in {{ $arrears['payout'] }} payroll@if (abs($arrears['monthly']) >= 0.5), about {{ SalaryFormat::signed($arrears['estimate'], $arrears['currency']) }} in gross pay@endif.
+                Back-dated: arrears for {{ $arrears['count'] === 1 ? $arrears['first'] : $arrears['first'].' to '.$arrears['last'] }} are asked about before they are paid in {{ $arrears['payout'] }} payroll@if (abs($arrears['monthly']) >= 0.5), about {{ SalaryFormat::signed($arrears['estimate'], $arrears['currency']) }} in gross pay@endif.
             </p>
         @else
             <p class="pos-sal-impact-note" data-tone="warning" data-impact-arrears>Payroll is finalised through {{ $arrears['through_label'] }}, so this date will be refused.</p>

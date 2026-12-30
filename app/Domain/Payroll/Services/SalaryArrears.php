@@ -48,9 +48,9 @@ final class SalaryArrears implements SalaryArrearsWriter
         return (bool) $this->settings->get('payroll.arrears.back_dated', true);
     }
 
-    public function reach(int $employeeId, CarbonInterface $from): ?array
+    public function reach(int $employeeId, CarbonInterface $from, bool $current = false): ?array
     {
-        $entries = $this->closedEntries($employeeId, $from);
+        $entries = $this->closedEntries($employeeId, $from, $current);
         if ($entries->isEmpty()) {
             return null;
         }

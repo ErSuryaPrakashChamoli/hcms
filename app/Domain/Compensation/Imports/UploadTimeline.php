@@ -66,7 +66,7 @@ final class UploadTimeline
         if ($arrears->enabled()) {
             $reach = $arrears->reach((int) $employee->id, $date);
 
-            return ['create', $reach === null ? null : 'Arrears from '.$reach['months'][0]['label'].' to '.end($reach['months'])['label'].' are paid in '.$reach['payout'].' payroll.'];
+            return ['create', $reach === null ? null : 'Arrears from '.$reach['months'][0]['label'].' to '.end($reach['months'])['label'].' are asked about before they are paid in '.$reach['payout'].' payroll.'];
         }
         $closed = $this->closure->closedOnOrAfter((int) $employee->id, $date);
         if ($closed !== null) {

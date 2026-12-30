@@ -15,6 +15,7 @@ use App\Filament\Pages\IncrementCalculator as IncrementCalculatorPage;
 use App\Filament\Resources\CompensationCycles\Pages\ManageCompensationCycles;
 use App\Filament\Resources\CompensationCycles\Pages\ViewCompensationCycle;
 use App\Filament\Resources\CompensationCycles\RelationManagers\LinesRelationManager;
+use App\Filament\Support\Compensation\ArrearsQuestion;
 use App\Filament\Support\CompensationActions;
 use App\Filament\Support\IncrementCalculatorWizard;
 use App\Filament\Support\TalentActions;
@@ -107,7 +108,8 @@ class CompensationCycleResource extends Resource
             Action::make('execute')->label('Execute')->icon('heroicon-m-play')->color('warning')->requiresConfirmation()
                 ->modalDescription('Every line changes pay, or none if one cannot be executed.')
                 ->visible(fn (CompensationCycle $record) => $record->status === 'approved' && auth()->user()->can('compensation.execute') && CompensationDuties::mayAct(auth()->id(), $record->prepared_by, [$record->reviewed_by, $record->approved_by]))
-                ->action(fn (CompensationCycle $record) => CompensationActions::run(fn () => $service()->execute($record, $user()), fn ($op) => "Cycle executed (operation {$op})")),
+                ->schema([ArrearsQuestion::field(fn (CompensationCycle $record) => $service()->arrearsReach($record))])
+                ->action(fn (CompensationCycle $record, array $data) => CompensationActions::run(fn () => $service()->execute($record, $user(), ArrearsQuestion::answer($data)), fn ($op) => "Cycle executed (operation {$op})")),
             Action::make('cancel')->label('Cancel')->icon('heroicon-m-no-symbol')->color('danger')
                 ->visible(fn (CompensationCycle $record) => in_array($record->status, ['draft', 'submitted', 'under_review', 'approved'], true) && ((int) $record->prepared_by === (int) auth()->id() || auth()->user()->can('compensation.approve')))
                 ->schema([Textarea::make('reason')->required()])

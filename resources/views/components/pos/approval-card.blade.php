@@ -9,6 +9,8 @@
     $thread = $discussion ? app(\App\Domain\Workflow\Services\TaskComments::class)->thread(\App\Domain\Workflow\Services\TaskComments::threadSubject($item)) : collect();
     // Owner, 2026-12-08: the parts that can be decided one by one (a pay review cycle's employees), all ticked to start.
     $parts = $compact ? [] : app(\App\Domain\Experience\Services\ApprovalDecisions::class)->parts(auth()->user(), $item);
+    // Owner, 2026-12-30: back-dated pay is never taken as arrears without asking.
+    $arrears = $compact || ! $item->can('approve') ? null : app(\App\Domain\Experience\Services\ApprovalDecisions::class)->arrearsQuestion(auth()->user(), $item);
     $partIds = array_map(fn (array $p) => (string) $p['id'], $parts);
 @endphp
 {{--
@@ -17,7 +19,7 @@
     reject or send back). Decisions go through ApprovalDecisions to the owning domain service.
 --}}
 <article {{ $attributes->class(['pos-approval-card', 'pos-card']) }} data-approval-id="{{ $item->id }}" data-group="{{ $group }}" tabindex="-1"
-    x-data="{ mode: null, note: '', picked: @js($partIds), total: {{ count($partIds) }} }"
+    x-data="{ mode: null, note: '', arrears: null, picked: @js($partIds), total: {{ count($partIds) }} }"
     x-on:pos-approval-shortcut.window="if ($event.detail.id === @js($item->id)) { mode = $event.detail.decision; $nextTick(() => $refs.note?.focus()) }"
     aria-labelledby="pos-appr-{{ md5($item->id) }}">
     <header class="flex flex-wrap items-center gap-2">
@@ -106,7 +108,16 @@
         @if (! $compact && ! $item->can('request_change') && ! $item->can('send_back') && ($item->can('approve') || $item->can('reject')))
             <p class="pos-meta mt-3" x-show="mode === null">This kind of request can’t be sent back in HumIQ.</p>
         @endif
-        <form class="pos-decide" x-show="mode !== null" x-cloak x-on:submit.prevent="$wire.decide(@js($item->id), mode, note, total > 0 && picked.length < total ? picked : null)" x-on:keydown.escape.stop="mode = null">
+        <form class="pos-decide" x-show="mode !== null" x-cloak x-on:submit.prevent="$wire.decide(@js($item->id), mode, note, total > 0 && picked.length < total ? picked : null, mode === 'approve' && arrears !== null ? arrears === 'yes' : null)" x-on:keydown.escape.stop="mode = null">
+            @if ($arrears !== null)
+                <fieldset class="mb-3" x-show="mode === 'approve'" data-arrears-question>
+                    <legend class="pos-label">{{ \App\Filament\Support\Compensation\ArrearsQuestion::label($arrears) }}</legend>
+                    <div class="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                        <label class="pos-body-sm inline-flex items-center gap-1.5"><input type="radio" name="arrears-{{ md5($item->id) }}" value="yes" x-model="arrears" :required="mode === 'approve'"> Yes, in {{ $arrears['payout'] }} payroll</label>
+                        <label class="pos-body-sm inline-flex items-center gap-1.5"><input type="radio" name="arrears-{{ md5($item->id) }}" value="no" x-model="arrears"> No arrears</label>
+                    </div>
+                </fieldset>
+            @endif
             <label class="pos-label" :for="'note-{{ md5($item->id) }}'">
                 <span x-text="mode === 'approve' || mode === 'complete' ? 'Note (optional)' : 'Reason (required, the requester sees it)'"></span>
             </label>

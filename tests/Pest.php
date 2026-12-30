@@ -149,7 +149,7 @@ function compensationActors(): array
  *
  * @param  array<string, float>  $componentValues
  */
-function compensate(Employee $employee, float $ctcAnnual, string $from, array $componentValues = ['CONV' => 1600], string $changeType = 'hire', string $reason = 'test', string $structureCode = 'STANDARD'): EmployeeSalaryAssignment
+function compensate(Employee $employee, float $ctcAnnual, string $from, array $componentValues = ['CONV' => 1600], string $changeType = 'hire', string $reason = 'test', string $structureCode = 'STANDARD', ?bool $arrears = true): EmployeeSalaryAssignment
 {
     $actors = compensationActors();
     $changes = app(CompensationChanges::class);
@@ -158,7 +158,7 @@ function compensate(Employee $employee, float $ctcAnnual, string $from, array $c
     $changes->submit($change, $actors['proposer']);
     $changes->review($change, $actors['reviewer']);
     $changes->approve($change, $actors['approver']);
-    $changes->schedule($change, $actors['executor']);
+    $changes->schedule($change, $actors['executor'], $arrears);
 
     return EmployeeSalaryAssignment::query()->withoutGlobalScopes([AccessScope::class])->findOrFail($change->employee_salary_assignment_id);
 }

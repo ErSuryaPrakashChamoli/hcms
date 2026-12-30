@@ -5,10 +5,12 @@ namespace App\Domain\Experience\Sources;
 use App\Domain\Compensation\Models\CompensationChange;
 use App\Domain\Compensation\Models\CompensationCycle;
 use App\Domain\Compensation\Services\CompensationAccess;
+use App\Domain\Compensation\Services\CompensationChanges;
 use App\Domain\Compensation\Services\CompensationCycles;
 use App\Domain\Compensation\Support\CompensationDuties;
 use App\Domain\Compensation\Support\CycleProgress;
 use App\Domain\Experience\Contracts\ApprovalSource;
+use App\Domain\Experience\Contracts\AsksAboutArrears;
 use App\Domain\Experience\Contracts\DecidesInParts;
 use App\Domain\Experience\Contracts\DescribesApprovalKinds;
 use App\Domain\Experience\Contracts\TellsItsTrail;
@@ -36,11 +38,28 @@ use Throwable;
  * employees: approving rejects the ones left unticked first (CompensationCycles::leaveOut), rejecting rejects only the
  * ticked ones and leaves the rest waiting.
  */
-final class CompensationCycleApprovalSource implements ApprovalSource, DecidesInParts, DescribesApprovalKinds, TellsItsTrail
+final class CompensationCycleApprovalSource implements ApprovalSource, AsksAboutArrears, DecidesInParts, DescribesApprovalKinds, TellsItsTrail
 {
     public const TYPE = 'compensation_cycle';
 
     private const LABELS = ['review' => 'reviewed', 'approve' => 'approved', 'execute' => 'executed'];
+
+    /** The person's answer about arrears, for this decision only (withArrears). */
+    private ?bool $arrears = null;
+
+    public function arrearsQuestion(ApprovalItem $item, User $user): ?array
+    {
+        return $item->record instanceof CompensationCycle && in_array('execute', self::steps($item->record, $user), true)
+            ? app(CompensationCycles::class)->arrearsReach($item->record) : null;
+    }
+
+    public function withArrears(?bool $arrears): static
+    {
+        $source = clone $this;
+        $source->arrears = $arrears;
+
+        return $source;
+    }
 
     public function types(): array
     {
@@ -88,13 +107,18 @@ final class CompensationCycleApprovalSource implements ApprovalSource, DecidesIn
             throw new AuthorizationException('Unsupported decision.');
         }
 
+        // Asked before any step is taken, so an unanswered question leaves the cycle as it was.
+        if ($this->arrears === null && ($reach = $this->arrearsQuestion($item, $user)) !== null) {
+            throw new InvalidArgumentException(CompensationChanges::arrearsUnanswered($reach));
+        }
+
         $done = [];
         foreach (self::steps($cycle, $user) as $step) {
             try {
                 match ($step) {
                     'review' => $cycles->review($cycle, $user),
                     'approve' => $cycles->approve($cycle, $user),
-                    'execute' => $cycles->execute($cycle, $user),
+                    'execute' => $cycles->execute($cycle, $user, $this->arrears),
                 };
                 $cycle->refresh();
                 $done[] = self::LABELS[$step];

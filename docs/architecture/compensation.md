@@ -627,6 +627,12 @@ payroll was finalised was refused ("pay the difference as an arrear") by `Assign
 4. `PayrollMonthReopen::blocker` refuses to reopen a month whose difference waits as arrears (the new salary would be
    paid twice) until those arrears are deleted on Payroll → Adjustments.
 
+5. Owner, 2026-12-30: arrears are never taken without asking. `CompensationChanges::schedule(…, ?bool $arrears)` refuses a
+   change that reaches a closed month until the executor answers; "No" writes the salary and records no arrears (kept in
+   the audit metadata as `declined`). Asked by `ArrearsQuestion` on Execute of a change and of a cycle (uploads), and by the
+   approval card (`AsksAboutArrears`); bulk approval cannot answer, so it refuses such a cycle. One answer covers a whole
+   cycle. A later change reaching the same month asks again, and its difference includes what was declined.
+
 The wizard's Compare step shows the closed months, the paying month and a rough figure (change in gross × months from
 the date); its Review says the same. Salary history → Compare lists the arrears a change recorded (month, pay item,
 amount, paying month, status). With the setting off, everything behaves as before (refused).

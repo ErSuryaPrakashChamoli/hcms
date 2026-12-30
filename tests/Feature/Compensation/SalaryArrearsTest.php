@@ -1,9 +1,18 @@
 <?php
 
+use App\Domain\Audit\Enums\AuditAction;
+use App\Domain\Audit\Models\AuditEvent;
+use App\Domain\Compensation\Imports\SalaryImports;
 use App\Domain\Compensation\Imports\UploadTimeline;
 use App\Domain\Compensation\Models\CompensationChange;
+use App\Domain\Compensation\Models\CompensationCycle;
 use App\Domain\Compensation\Models\SalaryStructure;
+use App\Domain\Compensation\Services\CompensationChanges;
+use App\Domain\Compensation\Support\CompensationDuties;
+use App\Domain\Employment\Imports\EmployeeImports;
 use App\Domain\Employment\Models\EmployeeBankAccount;
+use App\Domain\Experience\Services\ApprovalCenter;
+use App\Domain\Experience\Services\ApprovalDecisions;
 use App\Domain\Payroll\Contracts\SalaryArrearsWriter;
 use App\Domain\Payroll\Models\PayrollAdjustment;
 use App\Domain\Payroll\Models\PayrollEntry;
@@ -14,7 +23,15 @@ use App\Domain\Payroll\Services\PayrollMonthReopen;
 use App\Domain\Payroll\Services\PayrollRuns;
 use App\Domain\Payroll\Services\SalaryArrears;
 use App\Domain\Platform\Services\SettingsRepository;
+use App\Filament\Pages\Inbox;
+use App\Filament\Resources\Employees\Pages\ViewEmployee;
+use App\Filament\Resources\Employees\RelationManagers\CompensationChangesRelationManager;
+use Filament\Facades\Filament;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\ViewErrorBag;
+use Livewire\Livewire;
 
 require_once __DIR__.'/../Workflow/WorkflowTestHelpers.php';
 require_once __DIR__.'/../Payroll/PayrollTestHelpers.php';
@@ -124,4 +141,64 @@ it('lists the arrears a change recorded for its own page', function () {
     $change = CompensationChange::query()->where('employee_id', $this->employee->id)->where('change_type', 'revision')->sole();
     $rows = SalaryArrears::recordedFor($change->id);
     expect(collect($rows)->firstWhere('name', 'Basic arrear Sep 2026'))->toMatchArray(['amount' => 5000.0, 'payout' => 'Oct 2026', 'status' => 'approved']);
+});
+
+it('takes no arrears without asking, and none when the answer is no', function () {
+    $changes = app(CompensationChanges::class);
+    expect(fn () => compensate($this->employee, 750000, '2026-09-01', ['CONV' => 1600], 'revision', 'Back-dated', arrears: null))
+        ->toThrow(RuntimeException::class, 'Sep 2026 payroll is closed. Choose whether to pay the difference as arrears.');
+    $change = CompensationChange::query()->where('employee_id', $this->employee->id)->latest('id')->first();
+    expect($change->status)->toBe('approved')->and(($this->arrears)())->toHaveCount(0)
+        ->and($changes->arrearsReach($change))->toBe(['months' => 'Sep 2026', 'payout' => 'Oct 2026']);
+
+    // The Execute button asks, with nothing chosen beforehand.
+    $executor = tenantUser($this->tenant, ['compensation.*', 'employee.*']);
+    $this->actingAs($executor);
+    Filament::getPanel('admin')->boot();
+    $page = fn () => Livewire::test(CompensationChangesRelationManager::class, ['ownerRecord' => $this->employee, 'pageClass' => ViewEmployee::class]);
+    $page()->callTableAction('schedule', $change)->assertHasTableActionErrors(['arrears' => 'required']);
+    $page()->callTableAction('schedule', $change, ['arrears' => 'no'])->assertHasNoTableActionErrors();
+
+    $event = AuditEvent::query()->where('action', AuditAction::Scheduled->value)->latest('id')->first();
+    expect($change->fresh()->status)->toBe('effective')->and(($this->arrears)())->toHaveCount(0)
+        ->and($event->metadata['arrears']['declined'])->toBeTrue()
+        ->and($changes->arrearsReach($change->fresh()))->not->toBeNull();
+});
+
+it('asks nothing when no closed month is reached', function () {
+    expect(compensate($this->employee, 750000, '2026-10-01', ['CONV' => 1600], 'revision', 'From October', arrears: null)->effective_from->toDateString())->toBe('2026-10-01');
+});
+
+it('asks in the inbox before an uploaded salary is put into effect, and takes no step without an answer', function () {
+    Storage::fake('local');
+    config(['humiq.documents.disk' => 'local']);
+    app(SettingsRepository::class)->set(CompensationDuties::SETTING, 2);
+    $uploader = tenantUser($this->tenant, ['compensation.cycles', 'compensation.propose', 'compensation.view']);
+    $second = tenantUser($this->tenant, ['compensation.review', 'compensation.approve', 'compensation.execute', 'compensation.view']);
+    $this->actingAs($uploader);
+    $upload = function () use ($uploader): CompensationCycle {
+        $imports = app(SalaryImports::class);
+        $path = EmployeeImports::directory().'/'.uniqid().'.csv';
+        Storage::disk('local')->put($path, "Employee code,Salary structure,Annual CTC,Effective from,CONV\n{$this->employee->employee_code},STANDARD,750000,2026-09-01,1600\n");
+        $import = $imports->inspect($imports->register($path, 'raise.csv', $uploader));
+        $import = $imports->run($imports->approve($imports->validate($imports->map($import, $import->mapping)), $uploader, 'Raise'), $uploader);
+
+        return CompensationCycle::query()->findOrFail($import->options['compensation_cycle_id']);
+    };
+    $cycle = $upload();
+    $id = 'compensation_cycle:'.$cycle->id;
+    $this->actingAs($second);
+
+    expect(fn () => app(ApprovalDecisions::class)->decide($second, $id, 'approve'))->toThrow(InvalidArgumentException::class, 'Choose whether to pay the difference as arrears')
+        ->and($cycle->fresh()->status)->toBe('submitted');
+
+    Livewire::test(Inbox::class, ['item' => $id])->call('decide', $id, 'approve', null, null, null)->assertHasErrors('note.'.$id);
+    view()->share('errors', new ViewErrorBag);
+    $card = Blade::render('<x-pos.approval-card :item="$item" />', ['item' => app(ApprovalCenter::class)->find($second, $id)]);
+    expect($card)->toContain('data-arrears-question')->toContain('Sep 2026 payroll is closed. Pay the difference as arrears?')->toContain('Yes, in Oct 2026 payroll')
+        ->and($cycle->fresh()->status)->toBe('submitted');
+
+    Livewire::test(Inbox::class)->call('decide', $id, 'approve', null, null, true)->assertHasNoErrors();
+    expect($cycle->fresh()->status)->toBe('executed')
+        ->and((float) ($this->arrears)()->firstWhere('name', 'Basic arrear Sep 2026')->amount)->toBe(5000.0);
 });

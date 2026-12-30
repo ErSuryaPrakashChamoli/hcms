@@ -6,6 +6,7 @@ use App\Domain\Compensation\Models\CompensationChange;
 use App\Domain\Compensation\Services\CompensationChanges;
 use App\Domain\Compensation\Support\CompensationDuties;
 use App\Domain\Identity\Models\User;
+use App\Filament\Support\Compensation\ArrearsQuestion;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Textarea;
@@ -44,18 +45,19 @@ final class CompensationActions
             self::step('return', 'Return to proposer', 'heroicon-m-arrow-uturn-left', fn (CompensationChange $c, User $u) => in_array($c->status, CompensationChange::PENDING, true) && ($u->hasPermission('compensation.review') || $u->hasPermission('compensation.approve')) && (int) $c->proposed_by !== (int) $u->id,
                 fn (CompensationChanges $s, CompensationChange $c, User $u, array $d) => $s->returnToDraft($c, $u, (string) $d['note']), note: true),
             self::step('schedule', 'Execute (schedule)', 'heroicon-m-calendar', fn (CompensationChange $c, User $u) => $c->status === 'approved' && $u->hasPermission('compensation.execute') && CompensationDuties::mayAct($u->id, $c->proposed_by, [$c->reviewed_by, $c->approved_by, $c->scheduled_by]),
-                fn (CompensationChanges $s, CompensationChange $c, User $u) => $s->schedule($c, $u)),
+                fn (CompensationChanges $s, CompensationChange $c, User $u, array $d) => $s->schedule($c, $u, ArrearsQuestion::answer($d)),
+                fields: [ArrearsQuestion::field(fn (CompensationChange $c) => app(CompensationChanges::class)->arrearsReach($c))]),
             self::step('cancel', 'Cancel', 'heroicon-m-no-symbol', fn (CompensationChange $c, User $u) => in_array($c->status, ['draft', 'submitted', 'under_review'], true) && (int) $c->proposed_by === (int) $u->id
                 || in_array($c->status, ['draft', 'submitted', 'under_review', 'approved', 'scheduled'], true) && $u->hasPermission('compensation.approve') && (int) $c->proposed_by !== (int) $u->id,
                 fn (CompensationChanges $s, CompensationChange $c, User $u, array $d) => $s->cancel($c, $u, (string) $d['note']), note: true),
         ]);
     }
 
-    private static function step(string $name, string $label, string $icon, callable $visible, callable $run, ?bool $note = null): Action
+    private static function step(string $name, string $label, string $icon, callable $visible, callable $run, ?bool $note = null, array $fields = []): Action
     {
         return Action::make($name)->label($label)->icon($icon)->requiresConfirmation()
             ->visible(fn (CompensationChange $record) => $visible($record, auth()->user()))
-            ->schema($note === null ? [] : [Textarea::make('note')->label($note ? 'Reason' : 'Note (optional)')->required($note)->maxLength(2000)])
+            ->schema($note === null ? $fields : [Textarea::make('note')->label($note ? 'Reason' : 'Note (optional)')->required($note)->maxLength(2000)])
             ->action(fn (CompensationChange $record, array $data) => self::run(fn () => $run(app(CompensationChanges::class), $record, auth()->user(), $data), $label.': done'));
     }
 }

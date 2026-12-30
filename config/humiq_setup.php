@@ -290,7 +290,7 @@ return [
                 ['key' => 'payroll.negative_net_policy', 'group' => 'Payroll run', 'label' => 'When net pay comes out negative', 'type' => 'select', 'options' => ['block' => 'Stop the entry for review', 'allow' => 'Allow it']],
                 ['key' => 'payroll.whole_amounts', 'group' => 'Payroll run', 'label' => 'Pay every salary component in whole rupees', 'type' => 'boolean'],
                 ['key' => 'payroll.adjustments.require_approval', 'group' => 'Payroll run', 'label' => 'Payroll adjustments need approval', 'type' => 'boolean'],
-                ['key' => 'payroll.arrears.back_dated', 'group' => 'Payroll run', 'label' => 'Pay arrears when a salary is assigned or revised from a month already paid', 'type' => 'boolean', 'help' => 'Paid or recovered in the next open month, refused when off.'],
+                ['key' => 'payroll.arrears.back_dated', 'group' => 'Payroll run', 'label' => 'Pay arrears when a salary is assigned or revised from a month already paid', 'type' => 'boolean', 'help' => 'Asked each time. Off: such a date is refused.'],
                 ['key' => 'payroll.payslip.prefix', 'group' => 'Payslips', 'label' => 'Payslip number prefix', 'type' => 'text', 'max' => 10],
                 ['key' => 'payroll.payslip.pdf_password', 'group' => 'Payslips', 'label' => 'Protect payslip PDFs with a password', 'type' => 'boolean', 'help' => 'First 4 letters of the name in capitals, then last 4 of the PAN, else of the code.'],
                 ['key' => 'payroll.encashment_basis', 'group' => 'Leave encashment and bonus', 'label' => 'Leave encashment is paid on', 'type' => 'select', 'options' => ['basic' => 'Basic', 'basic_da' => 'Basic + DA', 'gross' => 'Gross']],

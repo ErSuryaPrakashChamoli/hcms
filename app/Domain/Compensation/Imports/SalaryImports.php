@@ -182,7 +182,7 @@ final class SalaryImports
 
         return ['columns' => $columns, 'notes' => [
             'A Hike % is on CTC, gross or take-home, as you choose.',
-            'A date in a closed month brings arrears, if Setup → Payroll allows it.',
+            'A date in a closed month asks about arrears, if Setup → Payroll allows it.',
             'Pay changes only after other people approve and execute the cycle.',
         ]];
     }

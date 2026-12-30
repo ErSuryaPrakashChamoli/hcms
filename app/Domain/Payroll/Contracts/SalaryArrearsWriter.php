@@ -19,11 +19,12 @@ interface SalaryArrearsWriter
 
     /**
      * The finalised months of the employee a change dated $from reaches, and the month that would pay the arrears.
-     * Reads without locking (previews and upload checks); null when no finalised month is reached.
+     * Reads without locking (previews and upload checks) unless $current, which reads the runs as committed now
+     * inside the transaction that wrote the change; null when no finalised month is reached.
      *
      * @return array{through: string, months: list<array{period_id: int, label: string, start: string, end: string}>, payout: string}|null
      */
-    public function reach(int $employeeId, CarbonInterface $from): ?array;
+    public function reach(int $employeeId, CarbonInterface $from, bool $current = false): ?array;
 
     /**
      * Record the arrears of a change already written into the timeline (inside the transaction that wrote it).

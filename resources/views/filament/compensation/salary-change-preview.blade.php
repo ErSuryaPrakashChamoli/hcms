@@ -44,7 +44,7 @@
             {{-- Owner, 2026-11-27: a date in a month whose payroll is already finalised. --}}
             @if ($arr['enabled'])
                 <x-pos.step-banner tone="pending" icon="heroicon-o-banknotes" data-arrears-preview
-                    :title="'Arrears for '.($arr['count'] === 1 ? $arr['first'] : $arr['first'].' to '.$arr['last']).' are paid in '.$arr['payout'].' payroll'"
+                    :title="'Arrears for '.($arr['count'] === 1 ? $arr['first'] : $arr['first'].' to '.$arr['last']).': asked before they are paid in '.$arr['payout'].' payroll'"
                     :sub="'Payslips finalised through '.$arr['through_label'].' stay as issued.'">
                     @if (abs($arr['monthly']) >= 0.5)
                         <p class="pos-sal-arrears-estimate">About <strong>{{ \App\Filament\Support\Compensation\SalaryFormat::signed($arr['estimate'], $arr['currency']) }}</strong>

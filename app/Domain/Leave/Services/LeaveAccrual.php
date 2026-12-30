@@ -60,6 +60,85 @@ final class LeaveAccrual
     }
 
     /**
+     * "Correct joining date" (JoiningDateCorrections): the leave year's credits as the policy gives them from the corrected
+     * date. $employee carries the new date; $old is the one the credits on file were worked out from. Credits not on file yet
+     * are posted as accrue() posts them; those on file are brought to the new figure by one entry per leave type, never
+     * edited. A leave type whose credits are not what the policy gave (`check`: changed by hand, another policy, capped) is
+     * left for HR. Credits an opening balance covers stay as they are. Without $write nothing is posted (the preview).
+     *
+     * @return list<array{code: string, name: string, days: float, check: bool}> only the leave types that change
+     */
+    public function joiningMoved(Employee $employee, Carbon $old, bool $write = false, ?string $reason = null): array
+    {
+        $asOf = now()->startOfDay();
+        $period = $this->years->periodFor($asOf);
+        $start = $this->years->start($period);
+        $new = $employee->joining_date->copy()->startOfDay();
+        $old = $old->copy()->startOfDay();
+        $prefix = "joined-{$period}-";
+        $changes = [];
+
+        foreach ($this->entitlements->for($employee, $asOf) as $code => $rule) {
+            $type = LeaveType::query()->where('code', $code)->where('status', 'active')->first();
+            if ($type === null || (float) $rule['days'] <= 0) {
+                continue;
+            }
+            $slices = ['monthly' => 12, 'quarterly' => 4, 'half_yearly' => 2][$rule['accrual_frequency']] ?? null;
+            $plan = fn (Carbon $joined): array => match (true) {
+                $joined->gt($asOf) => [],
+                $slices !== null => $this->periodicPlan($rule, $period, $start, $joined, $asOf, $slices),
+                default => $this->annualPlan($rule, $period, $start, $joined),
+            };
+            [$before, $after] = [$plan($old), $plan($new)];
+
+            $entries = LeaveLedgerEntry::query()->where('employee_id', $employee->id)->where('leave_type_id', $type->id)->where('period_year', $period)
+                ->orderBy('id')->toBase()->get(OpeningBalances::COLUMNS);
+            ['opening' => $opening, 'current' => $current] = OpeningBalances::split($entries);
+            $keys = array_keys($before + $after);
+            $posted = $current->where('type', 'accrual')->whereIn('accrual_key', $keys);
+            $onFile = $posted->pluck('accrual_key')->all();
+            $sum = fn (array $slices): float => round(array_sum(array_column(array_intersect_key($slices, array_flip($onFile)), 'days')), 2);
+            $given = round((float) $posted->sum(fn (object $e) => (float) $e->days)
+                + (float) $current->where('type', 'accrual')->filter(fn (object $e) => str_starts_with((string) $e->accrual_key, $prefix) || ($slices !== null && str_starts_with((string) $e->accrual_key, "rounding-{$slices}-{$period}")))->sum(fn (object $e) => (float) $e->days), 2);
+
+            $correction = 0.0;
+            $check = false;
+            if (abs($sum($after) - $sum($before)) >= 0.005) {
+                $check = abs($given - $sum($before)) >= 0.005;
+                $correction = $check ? 0.0 : round($sum($after) - $given, 2);
+            }
+            $cap = (float) ($rule['credit_cap'] ?? 0);
+            $room = $cap > 0 ? max(0.0, $cap - (float) $this->balances->balance($employee, $type, $period)->available()) : null;
+            if ($room !== null && $correction > 0) {
+                $correction = min($correction, $room);
+            }
+            $known = $entries->pluck('accrual_key')->filter()->all();
+            $fresh = round(array_sum(array_map(fn (string $key) => in_array($key, $known, true) || ($opening !== null && OpeningBalances::covers($opening, $after[$key]['date'])) ? 0.0 : $after[$key]['days'], array_keys($after))), 2);
+            if ($room !== null) {
+                $fresh = min($fresh, max(0.0, $room - max(0.0, $correction)));
+            }
+
+            if ($write && abs($correction) >= 0.005) {
+                $key = $prefix.($entries->filter(fn (object $e) => str_starts_with((string) $e->accrual_key, $prefix))->count() + 1);
+                $entry = $this->balances->post($employee, $type, $period, 'accrual', $correction, null, 'Joining date corrected: '.$old->format('j M Y').' to '.$new->format('j M Y'), $key, $asOf->toDateString());
+                if ($entry !== null) {
+                    $this->audit->record(AuditAction::LeaveBalanceAdjusted, 'leave', $entry, changes: [['field' => "{$type->code} credited ({$period})", 'before' => self::figure($given), 'after' => self::figure($given + $correction)]],
+                        reason: $reason, entityLabel: $employee->auditLabel().' · '.$type->code, metadata: ['employee_id' => $employee->id, 'entry_type' => 'accrual', 'correction' => 'joining_date']);
+                }
+            }
+            $days = round($correction + $fresh, 2);
+            if ($check || abs($days) >= 0.005) {
+                $changes[] = ['code' => (string) $type->code, 'name' => (string) $type->name, 'days' => $days, 'check' => $check];
+            }
+        }
+        if ($write) {
+            $this->accrue($employee, $asOf);
+        }
+
+        return $changes;
+    }
+
+    /**
      * Close $period for the employee: carry forward up to the limit, lapse the rest. HROne parity TX-8a: $codes limits
      * the close to those leave types (the "Carry forward leaves" screen); null closes every type, as always.
      *
@@ -177,6 +256,17 @@ final class LeaveAccrual
 
     private function annual(Employee $employee, LeaveType $type, array $rule, int $period, Carbon $periodStart, Carbon $joined): int
     {
+        $written = 0;
+        foreach ($this->annualPlan($rule, $period, $periodStart, $joined) as $key => $slice) {
+            $written += $this->credit($employee, $type, $period, $slice['days'], $key, $slice['date'], 'Annual credit', $rule);
+        }
+
+        return $written;
+    }
+
+    /** @return array<string, array{days: float, date: Carbon}> accrual key => the year's one credit */
+    private function annualPlan(array $rule, int $period, Carbon $periodStart, Carbon $joined): array
+    {
         $days = (float) $rule['days'];
         $start = $joined->gt($periodStart) ? $joined : $periodStart;
 
@@ -195,7 +285,7 @@ final class LeaveAccrual
             }
         }
 
-        return $this->credit($employee, $type, $period, self::rounded($days, $rule), "annual-{$period}", $start, 'Annual credit', $rule);
+        return ["annual-{$period}" => ['days' => self::rounded($days, $rule), 'date' => $start]];
     }
 
     /**
@@ -205,6 +295,18 @@ final class LeaveAccrual
      * what is due to its end less what was due before it, to two places. Months credited rounded are put right once (correct()).
      */
     private function periodic(Employee $employee, LeaveType $type, array $rule, int $period, Carbon $periodStart, Carbon $joined, Carbon $asOf, int $slices): int
+    {
+        $plan = $this->periodicPlan($rule, $period, $periodStart, $joined, $asOf, $slices);
+        $written = $this->correct($employee, $type, $period, $rule, $plan, $asOf, "rounding-{$slices}-{$period}");
+        foreach ($plan as $key => $slice) {
+            $written += $this->credit($employee, $type, $period, $slice['days'], $key, $slice['date'], 'Periodic accrual', $rule);
+        }
+
+        return $written;
+    }
+
+    /** @return array<string, array{days: float, old: float, date: Carbon}> accrual key => the slice due by $asOf */
+    private function periodicPlan(array $rule, int $period, Carbon $periodStart, Carbon $joined, Carbon $asOf, int $slices): array
     {
         $perSlice = (float) $rule['days'] / $slices;
         $months = intdiv(12, $slices);
@@ -233,12 +335,7 @@ final class LeaveAccrual
             $plan["{$slices}-{$period}-{$i}"] = ['days' => round(round($due, 2) - $before, 2), 'old' => self::rounded($oldShare, $rule), 'date' => $sliceStart->max($joined)];
         }
 
-        $written = $this->correct($employee, $type, $period, $rule, $plan, $asOf, "rounding-{$slices}-{$period}");
-        foreach ($plan as $key => $slice) {
-            $written += $this->credit($employee, $type, $period, $slice['days'], $key, $slice['date'], 'Periodic accrual', $rule);
-        }
-
-        return $written;
+        return $plan;
     }
 
     /**
