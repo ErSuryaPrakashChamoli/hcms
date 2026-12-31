@@ -112,7 +112,8 @@ final class UpcomingJoinerActions
             ->modalDescription(fn (Employee $record) => 'Now expected on '.(UpcomingJoiners::expectedDate($record)?->format('d M Y') ?? 'no date').'. Probation and onboarding dates move with it.')
             ->modalSubmitActionLabel('Change date')
             ->schema([
-                DatePicker::make('joining_date')->label('New joining date')->native(false)->required()->minDate(now()->startOfDay()),
+                DatePicker::make('joining_date')->label('New joining date')->native(false)->required()
+                    ->defaultFocusedDate(fn (Employee $record) => UpcomingJoiners::expectedDate($record)),
                 Textarea::make('reason')->label('Reason')->required()->maxLength(500)->rows(3),
             ])
             ->action(fn (Employee $record, array $data) => ServiceDeskActions::run(

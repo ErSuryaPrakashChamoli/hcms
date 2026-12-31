@@ -35,7 +35,7 @@ use RuntimeException;
  *
  * - The expected joining date is `expected_joining_date` (offers handed over by a recruitment system) or, for someone hired
  *   with a future joining date, `joining_date` (the planned date until "Mark as joined" sets the real one).
- * - "Change expected joining date" (employee.lifecycle and the record's view): only before joining, never earlier than today,
+ * - "Change expected joining date" (employee.lifecycle and the record's view): only before joining, to a past date too,
  *   with a reason. The date, the probation end, the hire's position and reporting lines that start on the old date (when they
  *   are the only ones) and the not-yet-started onboarding items (Onboarding::reschedule) move with it; on the timeline.
  * - "Mark as not joining" (owner decision WRK-1 / D-WO1, the recommended option): the end state not_joined, from the
@@ -146,12 +146,12 @@ final class UpcomingJoiners
     }
 
     /**
-     * "Change expected joining date" (§23.3.1 #13). HR gives a date from today on; a recruitment system may also give one
-     * that is over ($allowPast), the day the person really joined.
+     * "Change expected joining date" (§23.3.1 #13). HR and a recruitment system may both give a date that is over, the day
+     * the person really joined (owner, 2026-12-31).
      *
      * @return array{employee: Employee, onboarding_items: int, rows_moved: int}
      */
-    public function changeJoiningDate(Employee $employee, CarbonInterface|string $date, string $reason, ?User $actor, bool $allowPast = false): array
+    public function changeJoiningDate(Employee $employee, CarbonInterface|string $date, string $reason, ?User $actor): array
     {
         $employee->refresh();
         if (($refusal = $this->refusal($actor, $employee)) !== null) {
@@ -162,9 +162,6 @@ final class UpcomingJoiners
             throw new RuntimeException('Give a reason of at most 500 characters.');
         }
         $new = Carbon::parse($date)->startOfDay();
-        if (! $allowPast && $new->lt(now()->startOfDay())) {
-            throw new RuntimeException('The new joining date cannot be earlier than today.');
-        }
         $old = self::expectedDate($employee);
         if ($old !== null && $old->equalTo($new)) {
             throw new RuntimeException('That is already the expected joining date.');

@@ -6340,7 +6340,7 @@ hires (not joined yet)" preset of Employees stays. Row actions (and the Employee
 
 **Change expected joining date (§23.3.1 #13).** `App\Domain\Employment\Services\UpcomingJoiners::changeJoiningDate($employee, $date,
 $reason, $actor)`: `employee.lifecycle` (the `transition` policy), the record's `view` and access scope; only for a pre-joiner (refused
-once joined — "has already joined" — or when not joined); the new date not earlier than today and different from the current one; a
+once joined — "has already joined" — or when not joined); the new date, past or to come (past since 2026-12-31), different from the current one; a
 reason (≤ 500). One transaction: `expected_joining_date` (and `joining_date` when it holds the planned date), the probation end (same
 number of months from the new date when it was N months from the old one, otherwise shifted by the same days), the hire's position row
 and each reporting line that start on the old date — only when it is the employee's only row of its kind and still open (anything
@@ -6425,7 +6425,7 @@ list `not_joining_reasons`. Route `employees.documents.zip`. Job listed in `docs
 **Tests.** `tests/Feature/HroneParity/UpcomingJoinersTest.php` (defaults: a future hire as before, no task, no mail, not a rule event,
 the engine and the 360's state change refusing `not_joined`; the register — expected date, days to join, onboarding, background check,
 documents pending, order, the organisation filter on the planned position, the desk link, the audited CSV, `employee.view` alone
-refused, the access scope; changing the date — refusals (earlier than today, no reason, no right, already joined), the onboarding items
+refused, the access scope; changing the date — a past date taken, refusals (no reason, no right, already joined), the onboarding items
 not started moved and the closed one kept, probation end, position and line re-dated, timeline and audit; not joining — reason list
 and "other" note, onboarding cancelled and nothing deleted, no joining date, position and line ended, the manager's team, sign-in
 suspended, never in `employed()`, the headcount (also marked after the planned date) or a payroll population, the not-joining filter,

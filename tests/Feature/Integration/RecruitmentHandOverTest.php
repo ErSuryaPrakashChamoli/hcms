@@ -234,8 +234,9 @@ it('moves the joining date through Upcoming joiners, to a past date too', functi
     expect(($this->event)('evt-3')->status)->toBe('succeeded')->and($employee->refresh()->expected_joining_date->toDateString())->toBe('2026-12-01')
         ->and($employee->positions()->sole()->effective_from->toDateString())->toBe('2026-12-01');
 
-    // HR moving the date by hand still gives one from today on.
-    expect(fn () => app(UpcomingJoiners::class)->changeJoiningDate($employee, '2026-11-20', 'Typed wrongly', null))->toThrow(RuntimeException::class, 'cannot be earlier than today');
+    // HR may give a past date by hand too.
+    app(UpcomingJoiners::class)->changeJoiningDate($employee, '2026-11-20', 'Joined earlier', $this->hr);
+    expect($employee->refresh()->expected_joining_date->toDateString())->toBe('2026-11-20');
 });
 
 it('keeps the joining date HR moved here when RMS later repeats its own date, and follows a real change from RMS', function () {

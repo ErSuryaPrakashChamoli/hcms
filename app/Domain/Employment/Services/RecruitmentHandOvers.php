@@ -644,7 +644,7 @@ final class RecruitmentHandOvers
             return false;
         }
         try {
-            $this->joiners->changeJoiningDate($employee, $date, "Joining date changed in {$system->name}", null, allowPast: true);
+            $this->joiners->changeJoiningDate($employee, $date, "Joining date changed in {$system->name}", null);
         } catch (RuntimeException $e) {
             throw new IntegrationRejected($e->getMessage(), 'unprocessable');
         }

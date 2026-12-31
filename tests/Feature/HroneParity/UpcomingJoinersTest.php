@@ -199,8 +199,7 @@ it('changes the expected joining date with a reason, moving onboarding, probatio
     $probation = $asha->refresh()->probation_end_date->toDateString();
 
     $service = app(UpcomingJoiners::class);
-    expect(fn () => $service->changeJoiningDate($asha, '2026-10-19', 'Earlier', $this->hr))->toThrow(RuntimeException::class, 'earlier than today')
-        ->and(fn () => $service->changeJoiningDate($asha, '2026-11-05', '', $this->hr))->toThrow(RuntimeException::class, 'reason')
+    expect(fn () => $service->changeJoiningDate($asha, '2026-11-05', '', $this->hr))->toThrow(RuntimeException::class, 'reason')
         ->and(fn () => $service->changeJoiningDate($asha, '2026-11-05', 'Notice period', tenantUser($this->tenant, ['employee.view'])))->toThrow(RuntimeException::class, 'lifecycle right');
 
     Livewire::test(UpcomingJoinersPage::class)->callTableAction('changeJoiningDate', $asha, ['joining_date' => '2026-11-05', 'reason' => 'Serving notice at the current employer'])->assertHasNoTableActionErrors();
@@ -221,6 +220,21 @@ it('changes the expected joining date with a reason, moving onboarding, probatio
     expect(fn () => $service->changeJoiningDate($joined, '2026-11-01', 'Late', $this->hr))->toThrow(RuntimeException::class, 'has already joined');
     Livewire::test(ViewEmployee::class, ['record' => $joined->getRouteKey()])->assertActionHidden('changeJoiningDate')->assertActionHidden('markNotJoining');
     Livewire::test(ViewEmployee::class, ['record' => $asha->getRouteKey()])->assertActionVisible('changeJoiningDate');
+});
+
+it('takes a joining date that is over, moving everything with it', function () {
+    wo4Template();
+    $asha = wo4Hire('Asha', 'Rao', '2026-10-25', [], [], $this->manager);
+
+    Livewire::test(UpcomingJoinersPage::class)->callTableAction('changeJoiningDate', $asha, ['joining_date' => '2026-10-12', 'reason' => 'Joined earlier than recorded'])->assertHasNoTableActionErrors();
+
+    $asha->refresh();
+    expect($asha->joining_date->toDateString())->toBe('2026-10-12')->and($asha->expected_joining_date->toDateString())->toBe('2026-10-12')
+        ->and($asha->probation_end_date->toDateString())->toBe('2027-04-12')
+        ->and($asha->lifecycle_state->isPreJoining())->toBeTrue()
+        ->and(OnboardingPlan::query()->where('employee_id', $asha->id)->sole()->anchor_date->toDateString())->toBe('2026-10-12')
+        ->and(EmployeePosition::query()->where('employee_id', $asha->id)->sole()->effective_from->toDateString())->toBe('2026-10-12')
+        ->and(ReportingRelationship::query()->where('employee_id', $asha->id)->sole()->effective_from->toDateString())->toBe('2026-10-12');
 });
 
 it('marks a joiner as not joining: reason, onboarding cancelled, nothing deleted, never employed, still found by the rehire check', function () {

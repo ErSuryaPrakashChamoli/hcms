@@ -7031,3 +7031,10 @@ summary.pos-pay-line:focus-visible { outline: 2px solid var(--pos-focus); outlin
     .pos-beside-side { order: 0; --pos-doc-room: calc(100dvh - var(--pos-sticky-top) - 150px); }
     .pos-beside.is-open dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* Owner, 2026-12-31: a date field shows a calendar before it is clicked. Drawn on the input itself, so clicking it opens the calendar. */
+.fi-fo-date-time-picker:has(.fi-fo-date-time-picker-month-select) .fi-fo-date-time-picker-trigger {
+    padding-inline-end: 40px; cursor: pointer;
+    background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='1.5' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5'/%3E%3C/svg%3E") no-repeat right 12px center / 20px 20px;
+}
+.fi-fo-date-time-picker .fi-fo-date-time-picker-trigger:disabled { cursor: default; }
